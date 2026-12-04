@@ -36,16 +36,11 @@ async def uc04_get_type_wells(
     container: MastersDependencyContainer = Depends(get_container),
 ):
     ag_mode, ag_anio, ag_q = _parse_version_tuple(req.versions.agrupa_pozos if req.versions else None)
-    curves = await run_in_threadpool(
-        lambda: container.load_type_wells(
+    def _compute():
+        curves = container.load_type_wells(
             release_id=req.release_id, mode=ag_mode, ejercicio_anio=ag_anio, quarter_code=ag_q
         )
-    )
-    return {
-        "status": "ok",
-        "escenario": req.escenario_pt,
-        "count": len(curves),
-        "curves": [
+        return [
             {
                 "archivo": c.archivo,
                 "p_tipo": c.p_tipo,
@@ -63,7 +58,14 @@ async def uc04_get_type_wells(
                 **c.compute_eur_totals(req.escenario_pt),
             }
             for c in curves
-        ],
+        ]
+
+    curves_payload = await run_in_threadpool(_compute)
+    return {
+        "status": "ok",
+        "escenario": req.escenario_pt,
+        "count": len(curves_payload),
+        "curves": curves_payload,
     }
 
 

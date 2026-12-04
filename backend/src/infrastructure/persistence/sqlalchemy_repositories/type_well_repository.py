@@ -11,6 +11,7 @@ from src.domain.entities.masters import (
     TypeWellCurveEntity,
     TypeWellMonthlyPoint,
 )
+from src.domain.services.join_engines import normalize_file_key
 from src.infrastructure.persistence.models import (
     TypeWellHeaderModel,
     TypeWellMonthlyPointModel,
@@ -38,8 +39,14 @@ class SqlAlchemyTypeWellRepository(SqlServerRepositoryBase):
         with self._open_session() as db:
             with db.begin():
                 anio_rel, quarter_rel = resolve_release_period(db, release_id)
-                fkeys = list({c.archivo_key[:150] for c in curves if c.archivo_key})
                 file_name_norm = (nombre_archivo[:255] if nombre_archivo else None)
+                canonical_fkey = normalize_file_key(nombre_archivo)[:150] if nombre_archivo else ""
+                fkeys = list(
+                    {
+                        *(c.archivo_key[:150] for c in curves if c.archivo_key),
+                        *([canonical_fkey] if canonical_fkey else []),
+                    }
+                )
                 del_conds = []
                 if fkeys:
                     for fk_chunk in sqlserver_chunked_ids(fkeys):
@@ -69,7 +76,7 @@ class SqlAlchemyTypeWellRepository(SqlServerRepositoryBase):
                 count = 0
                 seen = set()
                 for c in curves:
-                    fkey = c.archivo_key[:150]
+                    fkey = (canonical_fkey or c.archivo_key)[:150]
                     pkey = c.p_tipo_key[:120]
                     if (fkey, pkey) in seen:
                         continue
@@ -146,16 +153,21 @@ class SqlAlchemyTypeWellRepository(SqlServerRepositoryBase):
             pts_by_id: Dict[int, List[TypeWellMonthlyPoint]] = {}
             for hdr_chunk in sqlserver_chunked_ids(hdr_ids):
                 pts_rows = db.execute(
-                    select(TypeWellMonthlyPointModel)
+                    select(
+                        TypeWellMonthlyPointModel.type_well_id,
+                        TypeWellMonthlyPointModel.periodo_mes,
+                        TypeWellMonthlyPointModel.oil_m3_d,
+                        TypeWellMonthlyPointModel.gas_km3_d,
+                    )
                     .where(TypeWellMonthlyPointModel.type_well_id.in_(hdr_chunk))
                     .order_by(TypeWellMonthlyPointModel.type_well_id, TypeWellMonthlyPointModel.periodo_mes)
-                ).scalars().all()
-                for p in pts_rows:
-                    pts_by_id.setdefault(p.type_well_id, []).append(
+                ).all()
+                for tw_id, per_mes, oil_v, gas_v in pts_rows:
+                    pts_by_id.setdefault(tw_id, []).append(
                         TypeWellMonthlyPoint(
-                            periodo=int(p.periodo_mes),
-                            oil_m3_d=float(p.oil_m3_d),
-                            gas_km3_d=float(p.gas_km3_d),
+                            periodo=int(per_mes),
+                            oil_m3_d=float(oil_v),
+                            gas_km3_d=float(gas_v),
                         )
                     )
             return [

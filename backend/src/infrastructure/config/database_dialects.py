@@ -58,6 +58,8 @@ class MariaDbDialectStrategy:
     def engine_kwargs(self, echo: bool = False, driver: Optional[str] = None) -> Dict[str, Any]:
         return {
             "echo": echo,
+            "pool_size": 10,
+            "max_overflow": 20,
             "pool_pre_ping": True,
             "pool_recycle": 3600,
         }
@@ -189,6 +191,7 @@ class SqlServerDialectStrategy:
             "max_overflow": 20,
             "pool_pre_ping": True,
             "pool_recycle": 1800,
+            "fast_executemany": True,
         }
         if not self._supports_modern_tls_attrs(resolved_driver):
             kwargs["use_setinputsizes"] = False

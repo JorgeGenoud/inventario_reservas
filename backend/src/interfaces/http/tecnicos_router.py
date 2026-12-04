@@ -148,36 +148,28 @@ async def uc05_export_technical_volumes(
             include_post_fc_profiles=False,
             include_full_data=True,
         )
-        return TecnicosDomainService.evaluate(records, filtered, criteria)
+        res = TecnicosDomainService.evaluate(records, filtered, criteria)
+        rows = res.get("full_data", [])
+        headers = list(rows[0].keys()) if rows else [
+            "UMR ID", "Archivo", "Pozo/Perfil", "Cat_Actual", "AdR", "Area", "FECHA", "Fin de Concesión"
+        ]
+        from src.infrastructure.loaders.polars_excel_adapters import PolarsXlsxWriterStreamingExporter
 
-    res = await run_in_threadpool(_compute)
-    rows = res.get("full_data", [])
-    headers = list(rows[0].keys()) if rows else [
-        "UMR ID", "Archivo", "Pozo/Perfil", "Cat_Actual", "AdR", "Area", "FECHA", "Fin de Concesión"
-    ]
+        if fmt == "xlsx":
+            return PolarsXlsxWriterStreamingExporter.export_rows_to_xlsx(
+                rows, headers, sheet_name="Volumenes Tecnicos"
+            )
+        return PolarsXlsxWriterStreamingExporter.export_rows_to_tsv(rows, headers)
 
+    buf = await run_in_threadpool(_compute)
     if fmt == "xlsx":
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "Volumenes Tecnicos"
-        ws.append(headers)
-        for row in rows:
-            ws.append([row.get(h, "") for h in headers])
-        buf = io.BytesIO()
-        wb.save(buf)
-        buf.seek(0)
         return StreamingResponse(
             buf,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": 'attachment; filename="volumenes_tecnicos.xlsx"'},
         )
-
-    lines = ["\t".join(headers)]
-    for row in rows:
-        lines.append("\t".join(str(row.get(h, "")) for h in headers))
-    txt_bytes = io.BytesIO("\n".join(lines).encode("utf-8"))
     return StreamingResponse(
-        txt_bytes,
+        buf,
         media_type="text/tab-separated-values; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="volumenes_tecnicos.txt"'},
     )

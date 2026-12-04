@@ -34,6 +34,21 @@ from src.interfaces.http.rate_limiter import limiter
 router = APIRouter(tags=["masters-pipeline"])
 
 
+def _serialize_placemark(pm: Any) -> Dict[str, Any]:
+    """Serialización directa de PoligonoKmz evitando copy.deepcopy de dataclasses.asdict."""
+    return {
+        "source_kmz": pm.source_kmz,
+        "name": pm.name,
+        "geometry_type": pm.geometry_type,
+        "coordinates_xy": pm.coordinates_xy,
+        "holes_xy": pm.holes_xy,
+        "line_color": pm.line_color,
+        "fill_color": pm.fill_color,
+        "line_width": pm.line_width,
+        "predominant_adr": pm.predominant_adr,
+    }
+
+
 @router.get("/masters/kmz", summary="UC-07: Maestro Polígonos 04-Poligonos KMZ con huecos (innerBoundaryIs), estilos KML y AdR vecina")
 async def uc07_get_kmz_layers(
     kmz_file: str = Query(default="AREAS.kmz"),
@@ -54,10 +69,10 @@ async def uc07_get_kmz_layers(
             all_wells = container.load_enriched_inventory()
             placemarks = SpatialKmzDomainService.attach_predominant_adr(placemarks, all_wells)
         avail = container.kmz_repo.list_kmz_layer_names()
-        return placemarks, avail
+        return [_serialize_placemark(pm) for pm in placemarks], avail
 
     try:
-        placemarks, avail = await run_in_threadpool(_compute)
+        placemarks_payload, avail = await run_in_threadpool(_compute)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -68,13 +83,13 @@ async def uc07_get_kmz_layers(
         "target_epsg": target_epsg,
         "max_points": max_points if simplify else None,
         "available_kmz_files": avail,
-        "count": len(placemarks),
-        "placemarks": [asdict(pm) for pm in placemarks],
+        "count": len(placemarks_payload),
+        "placemarks": placemarks_payload,
     }
 
 
 @router.post("/masters/pa-compare", summary="UC-08: Maestro 05-PA y Cruce Reservas vs Plan Anual (UMR||DBU)")
-async def uc08_compare_reservas_vs_pa(
+def uc08_compare_reservas_vs_pa(
     req: MultiFilterInventoryRequest,
     container: MastersDependencyContainer = Depends(get_container),
 ):

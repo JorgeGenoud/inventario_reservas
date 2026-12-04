@@ -139,16 +139,74 @@ class ExcelResRecLoaderAdapter:
             next((i for i, t in enumerate(col_tokens) if "FLUIDO" in t), None),
         )
         idx_lg = next((i for i, t in enumerate(col_tokens) if t == "LIQUIDOGAS"), None)
+        idx_adr = next(
+            (i for i, t in enumerate(col_tokens) if t in ("AREADERESERVAS", "AREARESERVAS", "ADR")),
+            None,
+        )
+        idx_concesion = next(
+            (i for i, t in enumerate(col_tokens) if "CONCESION" in t),
+            None,
+        )
+        idx_operador = next(
+            (i for i, t in enumerate(col_tokens) if t == "OPERADOR"),
+            None,
+        )
+        idx_participacion = next(
+            (i for i, t in enumerate(col_tokens) if "PARTICIPACION" in t or t == "WI"),
+            None,
+        )
+        idx_resrec = next(
+            (i for i, t in enumerate(col_tokens) if t in ("RESREC", "RESOREC", "TIPORESREC")),
+            None,
+        )
+        idx_met_gross = next(
+            (i for i, t in enumerate(col_tokens) if "METRICOGROSS" in t),
+            None,
+        )
+        idx_met_net = next(
+            (i for i, t in enumerate(col_tokens) if "METRICONET" in t),
+            None,
+        )
         idx_imp_gross = next(
-            (i for i, t in enumerate(col_tokens) if "IMPERIALGROSS" in t or "OIL" in t),
+            (i for i, t in enumerate(col_tokens) if "IMPERIALGROSS" in t),
+            next((i for i, t in enumerate(col_tokens) if "OIL" in t), None),
+        )
+        idx_imp_net = next(
+            (i for i, t in enumerate(col_tokens) if "IMPERIALNET" in t),
             None,
         )
         idx_boe_gross = next(
-            (i for i, t in enumerate(col_tokens) if "BOEGROSS" in t or "BOE" in t),
+            (i for i, t in enumerate(col_tokens) if "BOEGROSS" in t),
+            next((i for i, t in enumerate(col_tokens) if "BOE" in t and "NET" not in t), None),
+        )
+        idx_boe_net = next(
+            (i for i, t in enumerate(col_tokens) if "BOENET" in t),
             None,
         )
         if idx_umr is None:
             return []
+
+        def _val_str(row: Sequence[Any], idx: Optional[int], default: str = "") -> str:
+            if idx is None or idx >= len(row):
+                return default
+            return _to_clean_str(row[idx]) or default
+
+        def _val_float(row: Sequence[Any], idx: Optional[int]) -> float:
+            if idx is None or idx >= len(row):
+                return 0.0
+            v = _to_float_or_none(row[idx])
+            return float(v) if v is not None else 0.0
+
+        def _classify_resrec(explicit_val: str, categoria_val: str) -> str:
+            exp = explicit_val.strip().upper()
+            if exp in ("RES", "RESERVA", "RESERVAS"):
+                return "Res"
+            if exp in ("REC", "RECURSO", "RECURSOS"):
+                return "Rec"
+            cat = categoria_val.strip().upper()
+            if cat.startswith(("C1", "C2", "C3", "U1", "U2", "U3", "REC", "PROSP", "CONT")):
+                return "Rec"
+            return "Res"
 
         records: List[ResRecVolumeRecord] = []
         for r in rows_iter:
@@ -157,20 +215,41 @@ class ExcelResRecLoaderAdapter:
             umr_val = _to_clean_str(r[idx_umr])
             if not umr_val:
                 continue
-            imp_val = (_to_float_or_none(r[idx_imp_gross]) if (idx_imp_gross is not None and idx_imp_gross < len(r)) else None) or 0.0
-            boe_val = (_to_float_or_none(r[idx_boe_gross]) if (idx_boe_gross is not None and idx_boe_gross < len(r)) else None) or 0.0
-            lg_flag = (_to_clean_str(r[idx_lg]) if (idx_lg is not None and idx_lg < len(r)) else "") or ""
+            cat_val = _val_str(r, idx_cat, "N/D")
+            flu_val = _val_str(r, idx_flu, "N/D")
+            lg_flag = _val_str(r, idx_lg, "")
             is_gas = lg_flag.upper() == "G"
+
+            met_gross = round(_val_float(r, idx_met_gross), 6)
+            met_net = round(_val_float(r, idx_met_net), 6)
+            imp_gross = round(_val_float(r, idx_imp_gross), 6)
+            imp_net = round(_val_float(r, idx_imp_net), 6)
+            boe_gross = round(_val_float(r, idx_boe_gross), 6)
+            boe_net = round(_val_float(r, idx_boe_net), 6)
+            part_val = round(_val_float(r, idx_participacion), 6)
+            resrec_val = _classify_resrec(_val_str(r, idx_resrec, ""), cat_val)
+
             records.append(
                 ResRecVolumeRecord(
                     marco=marco_norm,
                     archivo=file_name,
                     umr_id=umr_val,
-                    categoria=(_to_clean_str(r[idx_cat]) if (idx_cat is not None and idx_cat < len(r)) else None) or "N/D",
-                    fluido=(_to_clean_str(r[idx_flu]) if (idx_flu is not None and idx_flu < len(r)) else None) or "N/D",
-                    volumen_oil_mmbbl=0.0 if is_gas else round(imp_val, 4),
-                    volumen_gas_bcf=round(imp_val, 4) if is_gas else 0.0,
-                    volumen_boe_mmboe=round(boe_val, 4),
+                    categoria=cat_val,
+                    fluido=flu_val,
+                    volumen_oil_mmbbl=0.0 if is_gas else round(imp_gross, 4),
+                    volumen_gas_bcf=round(imp_gross, 4) if is_gas else 0.0,
+                    volumen_boe_mmboe=round(boe_gross, 4),
+                    adr=_val_str(r, idx_adr, ""),
+                    concesion=_val_str(r, idx_concesion, ""),
+                    operador=_val_str(r, idx_operador, ""),
+                    participacion=part_val,
+                    resrec=resrec_val,
+                    vol_metrico_gross=met_gross,
+                    vol_imperial_gross=imp_gross,
+                    vol_boe_gross=boe_gross,
+                    vol_metrico_net=met_net,
+                    vol_imperial_net=imp_net,
+                    vol_boe_net=boe_net,
                 )
             )
         return records

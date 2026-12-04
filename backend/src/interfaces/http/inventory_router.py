@@ -42,7 +42,7 @@ router = APIRouter(tags=["masters-pipeline"])
 
 
 @router.get("/masters/status", summary="UC-01: Estado de los 6 maestros en base de datos (DER_v1)")
-async def uc01_get_masters_status(container: MastersDependencyContainer = Depends(get_container)):
+def uc01_get_masters_status(container: MastersDependencyContainer = Depends(get_container)):
     active_dbms = settings.active_dbms
     releases = [
         r for r in container.release_repo.list_releases()
@@ -75,7 +75,7 @@ async def uc01_get_masters_status(container: MastersDependencyContainer = Depend
 
 
 @router.get("/filter/options", summary="UC-02: Opciones dinámicas de los 17 filtros del Sidebar")
-async def uc02_get_filter_options(
+def uc02_get_filter_options(
     marco: str = Query(default="SEC"),
     category_mode: str = Query(default="NUEVA"),
     inventory_mode: str = Query(default="ACTUAL"),
@@ -116,42 +116,44 @@ async def uc03_get_enriched_inventory(
         total_visible_count = len(all_visible)
         visible = all_visible[: req.limit] if req.limit is not None else all_visible
 
-        # Enriquecer flags reales por pozo: PA y QA/QC
-        pa_dbu_set = set()
-        try:
-            pa_wells = container.load_pa()
-            pa_cmp = AnnualPlanMatchingDomainService.compare_pa_vs_inventory(pa_wells, visible)
-            for item in pa_cmp.get("matched_items", []):
-                if item.get("pozo_dbu"):
-                    pa_dbu_set.add(str(item["pozo_dbu"]).strip().upper())
-        except Exception:
-            pass
+        # Enriquecer flags reales por pozo: PA y QA/QC cacheados por lote/marco (ADR-037)
+        inv_sig = (req.release_id, inv_mode, inv_anio, inv_q, len(all_wells))
+        ag_mode, ag_anio, ag_q = _parse_version_tuple(req.versions.agrupa_pozos if req.versions else None)
 
-        qaqc_by_pozo = {}
-        try:
-            ag_mode, ag_anio, ag_q = _parse_version_tuple(req.versions.agrupa_pozos if req.versions else None)
-            type_wells = container.load_type_wells(mode=ag_mode, ejercicio_anio=ag_anio, quarter_code=ag_q)
-            audit = QaqcAuditDomainService().run_full_audit(visible, marco=req.marco, type_wells=type_wells)
-            for rule in audit.get("rules", []):
-                r_name = rule.get("rule_name") or rule.get("rule") or rule.get("rule_id") or "Anomalía QA/QC"
-                for item in rule.get("items", []):
-                    p = str(item.get("pozo_dbu", "")).strip().upper()
-                    if p and p not in qaqc_by_pozo:
-                        qaqc_by_pozo[p] = r_name
-        except Exception:
-            pass
+        def _build_pa_set() -> set[str]:
+            pa_set: set[str] = set()
+            try:
+                pa_wells = container.load_pa()
+                pa_cmp = AnnualPlanMatchingDomainService.compare_pa_vs_inventory(pa_wells, all_wells)
+                for item in pa_cmp.get("matched_items", []):
+                    if item.get("pozo_dbu"):
+                        pa_set.add(str(item["pozo_dbu"]).strip().upper())
+            except Exception:
+                pass
+            return pa_set
 
-        return kpis, visible, total_visible_count, pa_dbu_set, qaqc_by_pozo
+        def _build_qaqc_map() -> Dict[str, str]:
+            qmap: Dict[str, str] = {}
+            try:
+                type_wells = container.load_type_wells(mode=ag_mode, ejercicio_anio=ag_anio, quarter_code=ag_q)
+                audit = QaqcAuditDomainService().run_full_audit(all_wells, marco=req.marco, type_wells=type_wells)
+                for rule in audit.get("rules", []):
+                    r_name = rule.get("rule_name") or rule.get("rule") or rule.get("rule_id") or "Anomalía QA/QC"
+                    for item in rule.get("items", []):
+                        p = str(item.get("pozo_dbu", "")).strip().upper()
+                        if p and p not in qmap:
+                            qmap[p] = r_name
+            except Exception:
+                pass
+            return qmap
 
-    kpis, visible, total_visible_count, pa_dbu_set, qaqc_by_pozo = await run_in_threadpool(_compute)
+        pa_dbu_set = container.enrichment_cache.get_or_compute_pa_set(("PA", inv_sig), _build_pa_set)
+        qaqc_by_pozo = container.enrichment_cache.get_or_compute_qaqc_map(
+            ("QAQC", inv_sig, req.marco, ag_mode, ag_anio, ag_q),
+            _build_qaqc_map,
+        )
 
-    return {
-        "status": "ok",
-        "kpis": kpis,
-        "count": len(visible),
-        "total_visible_count": total_visible_count,
-        "truncated": len(visible) < total_visible_count,
-        "wells": [
+        wells_payload = [
             {
                 "pozo_dbu": w.pozo_dbu,
                 "pad": w.pad,
@@ -187,12 +189,22 @@ async def uc03_get_enriched_inventory(
                 "ep": [w.trajectory.ep_x, w.trajectory.ep_y],
             }
             for w in visible
-        ],
-    }
+        ]
+
+        return {
+            "status": "ok",
+            "kpis": kpis,
+            "count": len(wells_payload),
+            "total_visible_count": total_visible_count,
+            "truncated": len(wells_payload) < total_visible_count,
+            "wells": wells_payload,
+        }
+
+    return await run_in_threadpool(_compute)
 
 
 @router.post("/masters/classification-summary", summary="UC-10: Motor 2 - Resumen acumulativo 1P/2P/3P y 1C/2C/3C (SEC/PRMS)")
-async def uc10_get_classification_summary(
+def uc10_get_classification_summary(
     req: MultiFilterInventoryRequest,
     include_proved_developed: bool = Query(default=True),
     container: MastersDependencyContainer = Depends(get_container),
@@ -212,7 +224,7 @@ async def uc10_get_classification_summary(
 
 
 @router.get("/masters/versions", summary="UC-13: Árbol de versiones ACTUAL (año actual) e HISTORICO (< año actual)")
-async def uc13_get_source_versions(
+def uc13_get_source_versions(
     inventory_mode: str = Query(default="ACTUAL"),
     inventory_year: Optional[str] = Query(default=None),
     inventory_version: Optional[str] = Query(default=None),
@@ -325,7 +337,7 @@ async def uc13_get_source_versions(
 
 
 @router.post("/masters/activity-by-year", summary="UC-14: Pieza 2 - Actividad por Año (Oil/Gas x Categoría) y Frames de Animación")
-async def uc14_get_activity_by_year(
+def uc14_get_activity_by_year(
     req: MultiFilterInventoryRequest,
     include_existing_no_year: bool = Query(default=True),
     container: MastersDependencyContainer = Depends(get_container),

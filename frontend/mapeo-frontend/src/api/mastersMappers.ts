@@ -120,7 +120,7 @@ export function projectToSvgViewBox(
   const dy = Math.max(1, bounds.maxY - bounds.minY);
   const svgX = 115 + ((x - bounds.minX) / dx) * 740;
   const svgY = 475 - ((y - bounds.minY) / dy) * 390;
-  return [Number(svgX.toFixed(1)), Number(svgY.toFixed(1))];
+  return [Math.round(svgX * 10) / 10, Math.round(svgY * 10) / 10];
 }
 
 export function mapEnrichedDtoToWellRecords(

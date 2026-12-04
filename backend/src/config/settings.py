@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     # Entorno
     app_env: str = "development"
     debug: bool = Field(default=False)
+    sqlalchemy_echo: bool = Field(default=False, alias="SQLALCHEMY_ECHO")
     log_level: str = "INFO"
 
     # Selector de motor desde .env: SQL_SERVER="TRUE" o DBMS="sqlserver"|"mariadb"

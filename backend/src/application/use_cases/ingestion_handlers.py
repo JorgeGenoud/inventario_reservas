@@ -86,10 +86,40 @@ class InventoryIngestionHandler:
             as_draft=(job.draft == "TRUE"),
             upload_id=job.job_id,
         )
+
+        # Extraer y persistir también las curvas reales de la hoja PozosTipo del mismo archivo de inventario
+        pt_curves_loaded = 0
+        try:
+            curves = container.type_well_loader.load_type_well_curves(staged)
+            if curves:
+                from src.config.app_config import App_config
+
+                rev_base = f"Upload_{Path(job.filename).stem}"[:42]
+                rel_pt = container.release_repo.upsert_period_release(
+                    domain_code="POZOS_TIPO",
+                    marco_code="AMBOS",
+                    ejercicio_anio=job.ejercicio_anio or 2026,
+                    quarter_code=job.quarter_code or "Q3",
+                    revision_label=f"{rev_base}_PT"[:50],
+                    sha256_manifest=file_sha,
+                    nombre_archivo=job.filename,
+                    reference_year=App_config.anio_actual,
+                    reference_quarter=App_config.q_actual,
+                    as_draft=(job.draft == "TRUE"),
+                )
+                pt_curves_loaded = container.type_well_repo.save_type_well_curves(
+                    rel_pt.release_id, curves, nombre_archivo=job.filename
+                )
+                res["pozos_tipo_curves_count"] = pt_curves_loaded
+        except Exception:
+            # No bloquear la ingesta principal de inventario si un archivo puntual carece de hoja PozosTipo válida
+            pt_curves_loaded = 0
+
+        extra_pt = f", {pt_curves_loaded} curvas Pozos Tipo" if pt_curves_loaded > 0 else ""
         return IngestionExecutionResult(
             records_loaded=int(res.get("wells_count", 0)),
             custom_result=res,
-            custom_message=f"{job.filename} procesado ({res.get('wells_count', 0)} pozos).",
+            custom_message=f"{job.filename} procesado ({res.get('wells_count', 0)} pozos{extra_pt}).",
         )
 
 

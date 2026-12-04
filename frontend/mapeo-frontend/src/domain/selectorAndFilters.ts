@@ -411,16 +411,101 @@ export function computeAllDynamicFilterOptions(
     }
     return EMPTY_FILTERS;
   }
+
+  // Optimización O(N) en una sola pasada (ADR-038):
+  // Si un pozo falla en 0 filtros activos, aporta a las 17 dimensiones;
+  // si falla exactamente en 1 filtro k, aporta solo a la dimensión k (equivalente a exclude_key).
+  const activeSets: Partial<Record<keyof FilterState, Set<string>>> = {};
+  for (const spec of FILTER_FIELD_SPECS) {
+    const arr = filters[spec.key];
+    if (arr && arr.length > 0) {
+      activeSets[spec.key] = new Set(arr);
+    }
+  }
+  const activeKeys = Object.keys(activeSets) as Array<keyof FilterState>;
+
+  const buckets: Record<keyof FilterState, Set<string>> = {
+    hub: new Set(),
+    tipoArea: new Set(),
+    adr: new Set(),
+    area: new Set(),
+    fluido: new Set(),
+    archivoFuente: new Set(),
+    tipoInventario: new Set(),
+    umrId: new Set(),
+    trimestre: new Set(),
+    nivel: new Set(),
+    poti: new Set(),
+    categoria: new Set(),
+    pad: new Set(),
+    pozo: new Set(),
+    anio: new Set(),
+    zona: new Set(),
+    cambio: new Set(),
+  };
+
+  for (let i = 0; i < wells.length; i += 1) {
+    const w = wells[i];
+    if (soloConCambio && !resolveHasFrameworkChange(w, marco)) {
+      continue;
+    }
+
+    const cat = resolveActiveCategory(w, marco, categoryMode);
+    const anioStr = String(w.anio);
+    const vals: Record<keyof FilterState, string | undefined> = {
+      hub: w.hub,
+      tipoArea: w.tipoArea,
+      adr: w.adr,
+      area: w.area,
+      fluido: w.fluido,
+      archivoFuente: w.archivoFuente,
+      tipoInventario: w.tipoInventario,
+      umrId: w.umrId,
+      trimestre: w.trimestre,
+      nivel: w.nivel,
+      poti: w.poti,
+      categoria: cat,
+      pad: w.pad,
+      pozo: w.pozoDbu,
+      anio: anioStr,
+      zona: w.zona,
+      cambio: w.cambioCategoria,
+    };
+
+    let failedKey: keyof FilterState | null = null;
+    let failCount = 0;
+    for (let j = 0; j < activeKeys.length; j += 1) {
+      const k = activeKeys[j];
+      const set = activeSets[k]!;
+      const v = vals[k];
+      if (v === undefined || !set.has(v)) {
+        failCount += 1;
+        failedKey = k;
+        if (failCount > 1) break;
+      }
+    }
+
+    if (failCount === 0) {
+      for (let j = 0; j < FILTER_FIELD_SPECS.length; j += 1) {
+        const k = FILTER_FIELD_SPECS[j].key;
+        const raw = vals[k];
+        if (raw !== undefined && raw !== null) {
+          const trimmed = raw.trim();
+          if (trimmed !== '') buckets[k].add(trimmed);
+        }
+      }
+    } else if (failCount === 1 && failedKey !== null) {
+      const raw = vals[failedKey];
+      if (raw !== undefined && raw !== null) {
+        const trimmed = raw.trim();
+        if (trimmed !== '') buckets[failedKey].add(trimmed);
+      }
+    }
+  }
+
   const result: Record<keyof FilterState, string[]> = { ...EMPTY_FILTERS };
   for (const spec of FILTER_FIELD_SPECS) {
-    result[spec.key] = extractOptionsForDimension(
-      wells,
-      spec.key,
-      filters,
-      marco,
-      categoryMode,
-      soloConCambio
-    );
+    result[spec.key] = sortOptionsForKey(spec.key, Array.from(buckets[spec.key]));
   }
   return result;
 }

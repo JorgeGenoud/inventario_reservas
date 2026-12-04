@@ -44,13 +44,33 @@ class SqlAlchemyResRecRepository(SqlServerRepositoryBase):
                         "marco_code": r.marco.strip().upper()[:10],
                         "source_filename": r.archivo[:255],
                         "umr_id": r.umr_id[:40],
+                        "area_reservas": (r.adr or "")[:120] or None,
+                        "concesion_nombre": (r.concesion or "")[:150] or None,
+                        "operador_nombre": (r.operador or "")[:120] or None,
+                        "participacion_wi": Decimal(str(round(float(r.participacion or 0.0), 6))),
+                        "res_rec_tipo": ((r.resrec or "Res").strip() or "Res")[:15],
                         "categoria_reservas": r.categoria[:40],
                         "nombre_fluido": r.fluido[:80],
+                        "vol_metrico_gross": Decimal(str(round(float(r.vol_metrico_gross or 0.0), 6))),
+                        "vol_metrico_neto": Decimal(str(round(float(r.vol_metrico_net or 0.0), 6))),
                         "vol_imperial_gross": Decimal(
-                            str(round(float(r.volumen_gas_bcf if r.volumen_gas_bcf > 0 else r.volumen_oil_mmbbl), 6))
+                            str(
+                                round(
+                                    float(
+                                        r.vol_imperial_gross
+                                        if r.vol_imperial_gross != 0.0
+                                        else (r.volumen_gas_bcf if r.volumen_gas_bcf != 0.0 else r.volumen_oil_mmbbl)
+                                    ),
+                                    6,
+                                )
+                            )
                         ),
-                        "vol_boe_gross": Decimal(str(round(float(r.volumen_boe_mmboe), 6))),
-                        "liquido_gas_flag": "G" if r.volumen_gas_bcf > 0 and r.volumen_oil_mmbbl == 0 else "L",
+                        "vol_imperial_neto": Decimal(str(round(float(r.vol_imperial_net or 0.0), 6))),
+                        "vol_boe_gross": Decimal(
+                            str(round(float(r.vol_boe_gross if r.vol_boe_gross != 0.0 else r.volumen_boe_mmboe), 6))
+                        ),
+                        "vol_boe_neto": Decimal(str(round(float(r.vol_boe_net or 0.0), 6))),
+                        "liquido_gas_flag": "G" if abs(r.volumen_gas_bcf) > 0 and r.volumen_oil_mmbbl == 0 else "L",
                     }
                     for r in records
                 ]

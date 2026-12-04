@@ -30,7 +30,7 @@ class Base(DeclarativeBase):
 
 # Estrategia de dialecto resuelta vía DIP desde .env (MariaDB o SQL Server)
 _strategy = settings.database_strategy
-_echo = settings.app_env == "development"
+_echo = settings.sqlalchemy_echo
 _engine_kwargs = _strategy.engine_kwargs(echo=_echo, driver=settings.database_driver)
 
 # Engine síncrono portable (recibe objeto `URL` construido con `URL.create`)

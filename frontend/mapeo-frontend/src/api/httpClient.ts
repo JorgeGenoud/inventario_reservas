@@ -10,6 +10,7 @@ const stack = createBackendConnectivityStack({ apiBase: API_BASE });
 
 export const httpClient = stack.httpClient;
 export const connectivityMonitor = stack.connectivityMonitor;
+export const invalidateMastersHttpCache = stack.invalidateHttpCache;
 
 export interface FetchJsonOptions {
   readonly method?: HttpMethod;

@@ -100,14 +100,7 @@ class FastExcelPolarsReaderStrategy:
             import fastexcel  # noqa: F401
             return True
         except ImportError:
-            cash_call_sp = Path("C:/proyectos/cash_call/backend/.venv/Lib/site-packages")
-            if cash_call_sp.exists() and str(cash_call_sp) not in sys.path:
-                sys.path.append(str(cash_call_sp))
-            try:
-                import fastexcel  # noqa: F401
-                return True
-            except ImportError:
-                return False
+            return False
 
     @classmethod
     def read_sheet_to_polars(
@@ -157,3 +150,36 @@ class PolarsXlsxWriterStreamingExporter:
         df.write_csv(buffer, separator="\t")
         buffer.seek(0)
         return buffer
+
+    @classmethod
+    def export_rows_to_xlsx(
+        cls,
+        rows: list[dict] | tuple[dict, ...],
+        headers: list[str] | tuple[str, ...],
+        sheet_name: str = "Datos",
+    ) -> BytesIO:
+        """Implementa TabularExportPort: exporta lista de dicts a XLSX streaming con XlsxWriter."""
+        if rows:
+            df = pl.DataFrame(
+                {h: [r.get(h, "") for r in rows] for h in headers},
+                strict=False,
+            )
+        else:
+            df = pl.DataFrame({h: pl.Series(name=h, values=[], dtype=pl.Utf8) for h in headers})
+        return cls.export_dataframe_to_bytes(df, sheet_name=sheet_name)
+
+    @classmethod
+    def export_rows_to_tsv(
+        cls,
+        rows: list[dict] | tuple[dict, ...],
+        headers: list[str] | tuple[str, ...],
+    ) -> BytesIO:
+        """Implementa TabularExportPort: exporta lista de dicts a TSV UTF-8 en memoria."""
+        if rows:
+            df = pl.DataFrame(
+                {h: [r.get(h, "") for r in rows] for h in headers},
+                strict=False,
+            )
+        else:
+            df = pl.DataFrame({h: pl.Series(name=h, values=[], dtype=pl.Utf8) for h in headers})
+        return cls.export_dataframe_to_tsv_bytes(df)

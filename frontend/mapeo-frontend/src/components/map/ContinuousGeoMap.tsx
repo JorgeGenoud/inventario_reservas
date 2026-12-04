@@ -200,6 +200,8 @@ export const ContinuousGeoMap: React.FC<ContinuousGeoMapProps> = ({
     return { minVal: min, maxVal: max, spanVal: Math.max(1e-6, max - min) };
   }, [validWells, getValue]);
 
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+
   const handlePointerEnter = useCallback(
     (w: WellRecord, val: number, e: React.MouseEvent) => {
       const rect = containerRef.current?.getBoundingClientRect();
@@ -220,9 +222,14 @@ export const ContinuousGeoMap: React.FC<ContinuousGeoMapProps> = ({
   );
 
   const handlePointerMove = useCallback((e: React.MouseEvent) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setHovered((prev) => (prev ? { ...prev, x: e.clientX - rect.left, y: e.clientY - rect.top } : null));
+    const tooltipEl = tooltipRef.current;
+    const containerEl = containerRef.current;
+    if (!tooltipEl || !containerEl) return;
+    const rect = containerEl.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    tooltipEl.style.left = `${Math.min(x + 14, (containerEl.clientWidth || 1200) - 260)}px`;
+    tooltipEl.style.top = `${Math.max(12, y - 100)}px`;
   }, []);
 
   const downloadPng = useCallback(() => {
@@ -759,6 +766,7 @@ export const ContinuousGeoMap: React.FC<ContinuousGeoMapProps> = ({
       ===================================================== */}
       {hovered && (
         <div
+          ref={tooltipRef}
           style={{
             position: 'absolute',
             left: `${Math.min(hovered.x + 14, (containerRef.current?.clientWidth || 1200) - 260)}px`,

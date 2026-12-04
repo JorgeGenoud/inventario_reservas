@@ -1,6 +1,6 @@
 # Índice Maestro de Architecture Decision Records (ADRs) — `new_mapeo`
 
-**Actualizado:** 03/12/2026 — Catálogo completo (**36 ADRs**, `ADR-001` a `ADR-036`)
+**Actualizado:** 04/12/2026 — Catálogo completo (**38 ADRs**, `ADR-001` a `ADR-038`)
 centralizado y versionado en Git dentro de `docs/adr/`.
 
 | ID | Título | Estado |
@@ -41,5 +41,7 @@ centralizado y versionado en Git dentro de `docs/adr/`.
 | [ADR-034](ADR-034-ingesta-multigeometry-linestring-y-render-fluidos-kmz.md) | Extracción Completa `MultiGeometry` (`LineString`) y Paridad de Fluidos KMZ | `ACCEPTED / IMPLEMENTED` |
 | [ADR-035](ADR-035-paridad-actividad-por-ano-oil-gas-y-detalle-categoria.md) | Paridad 1:1 de Actividad por Año (Oil / Gas) y Tablas de Detalle por Categoría | `ACCEPTED / IMPLEMENTED` |
 | [ADR-036](ADR-036-paridad-resumen-clasificacion-sec-prms.md) | Paridad 1:1 del Resumen de Clasificación de Pozos SEC / PRMS | `ACCEPTED / IMPLEMENTED` |
+| [ADR-037](ADR-037-optimizacion-transporte-http-concurrencia-y-cache-backend.md) | Optimización de Transporte HTTP, Concurrencia y Caché Hexagonal en Backend | `ACCEPTED / IMPLEMENTED` |
+| [ADR-038](ADR-038-optimizacion-renderizado-svg-red-cache-y-bundle-frontend.md) | Optimización de Renderizado SVG, Caché HTTP Hexagonal y Bundle en Frontend | `ACCEPTED / IMPLEMENTED` |
 
 *\* `ADR-030`: Volúmenes Técnicos y tablas `v10` están activos en producción local; `Sha256DeduplicationService` está implementado y probado al 100 %, pendiente de cableado en el router de ingesta.*

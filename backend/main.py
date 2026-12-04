@@ -20,8 +20,11 @@ for mod in list(sys.modules.keys()):
         del sys.modules[mod]
 
 from contextlib import asynccontextmanager
+import threading
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -43,8 +46,16 @@ async def lifespan(app: FastAPI):
     # Cargar Singleton App_config desde el DBMS activo (MariaDB / SQL Server) al arrancar
     App_config.cargar()
     from src.bootstrap.container import init_app_container
-    init_app_container(app)
+    container = init_app_container(app)
     print(f"[BOOTSTRAP] App_config cargado ({settings.active_dbms}). q_actual = '{App_config.q_actual}'")
+
+    def _prewarm() -> None:
+        try:
+            container.load_enriched_inventory(mode="ACTUAL")
+        except Exception:
+            pass
+
+    threading.Thread(target=_prewarm, name="mapeo-prewarm", daemon=True).start()
     yield
 
 # Crear la aplicación FastAPI
@@ -54,12 +65,16 @@ app = FastAPI(
     description="API para gestión de inventario de reservas (MariaDB / SQL Server)",
     docs_url="/docs",
     redoc_url="/redoc",
+    default_response_class=JSONResponse,
     lifespan=lifespan,
 )
 
 # Rate limiting liviano (solo endpoints decorados explícitamente, nunca ingesta admin)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Compresión GZip para payloads JSON grandes (ADR-037)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 # Configurar CORS usando settings desde .env
 app.add_middleware(

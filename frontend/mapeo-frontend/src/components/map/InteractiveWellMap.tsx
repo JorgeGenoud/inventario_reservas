@@ -143,8 +143,9 @@ export const InteractiveWellMap: React.FC<InteractiveWellMapProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const tooltipWrapperRef = useRef<HTMLDivElement | null>(null);
+  const hoverPosRef = useRef<{ x: number; y: number }>({ x: 16, y: 54 });
   const [hoveredWell, setHoveredWell] = useState<WellRecord | null>(null);
-  const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null);
   const [hoveredGroup, setHoveredGroup] = useState<{ name: string; count: number } | null>(null);
 
   const {
@@ -291,10 +292,12 @@ export const InteractiveWellMap: React.FC<InteractiveWellMapProps> = ({
   const updateCursorHoverPos = (e: React.MouseEvent) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    setHoverPos({
-      x: Math.min(rect.width - 280, Math.max(8, e.clientX - rect.left)),
-      y: Math.min(rect.height - 170, Math.max(46, e.clientY - rect.top)),
-    });
+    const x = Math.min(rect.width - 280, Math.max(8, e.clientX - rect.left));
+    const y = Math.min(rect.height - 170, Math.max(46, e.clientY - rect.top));
+    hoverPosRef.current = { x, y };
+    if (tooltipWrapperRef.current) {
+      tooltipWrapperRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
   };
 
   const handleDownloadPng = () => {
@@ -750,7 +753,19 @@ export const InteractiveWellMap: React.FC<InteractiveWellMapProps> = ({
       </svg>
 
       {hoveredWell && (
-        <WellHoverTooltip well={hoveredWell} marco={marco} categoryMode={categoryMode} pos={hoverPos} />
+        <div
+          ref={tooltipWrapperRef}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            transform: `translate3d(${hoverPosRef.current.x}px, ${hoverPosRef.current.y}px, 0)`,
+            pointerEvents: 'none',
+            zIndex: 1000,
+          }}
+        >
+          <WellHoverTooltip well={hoveredWell} marco={marco} categoryMode={categoryMode} pos={{ x: 0, y: 0 }} />
+        </div>
       )}
 
       {!hoveredWell && hoveredGroup && (

@@ -85,7 +85,7 @@ class ExcelAgrupaPozosLoaderAdapter:
     @classmethod
     def _is_pozos_tipo_sheet(cls, sheet_name: str) -> bool:
         s = cls._compact_token(sheet_name)
-        return "POZOSTIPO" in s or ("POZOS" in s and "TIPO" in s) or "LISTASPOZOS" in s
+        return "POZOSTIPO" in s or ("POZOS" in s and "TIPO" in s)
 
     @classmethod
     def _extract_p_tipo_params_from_grid(cls, grid: List[Tuple[Any, ...]]) -> Dict[str, Dict[str, Optional[float]]]:
@@ -220,81 +220,7 @@ class ExcelAgrupaPozosLoaderAdapter:
 
                 params_map = self._extract_p_tipo_params_from_grid(grid)
 
-                # Detectar formato Listas_Pozos xMov basándose en el nombre de la hoja
-                # (ej: "Listas_Pozos x Mov", "Listas Pozos SEC", etc.)
-                hoja_nombre = str(sheet_name).lower()
-                es_listas_pozos = (
-                    "listas_pozos" in hoja_nombre
-                    or "listas pozos" in hoja_nombre
-                )
-
-                if es_listas_pozos:
-                    # Formato Listas_Pozos xMov: los nombres de curva están en la fila 0,
-                    # columnas 0-5, y los datos en filas subsiguientes también en columnas 0-5.
-                    # No hay parámetros ARPS, usamos incr_p50_p90 = 0.0
-                    # Usamos el índice de fila como período (no hay datos de mes explícitos)
-                    for r_idx, row in enumerate(grid):
-                        if r_idx == 0:
-                            continue  # Saltar fila de encabezado
-                        if len(row) < 2:
-                            continue
-                        # Nombre de curva: usar la columna 0 compactada
-                        umr_val = self._compact_token(row[0]) if len(row) > 0 else ""
-                        if not umr_val:
-                            continue
-
-                        # Determinar el identificador de curva
-                        c_name = umr_val[:20]  # Limitar longitud
-
-                        # Extraer valores de gas y aceite de las columnas disponibles
-                        # Columna 4 típicamente es fluido (PD, PRO_PPER_PD)
-                        # Columnas 0-3 pueden tener valores numéricos o identificadores
-                        g_val = _to_float_or_none(row[2]) if len(row) > 2 and row[2] is not None else None
-                        o_val = _to_float_or_none(row[3]) if len(row) > 3 and row[3] is not None else None
-
-                        # Si no hay valores en columnas 2-3, intentar columnas 0-1
-                        if g_val is None and o_val is None:
-                            g_val = _to_float_or_none(row[0]) if len(row) > 0 and row[0] is not None else None
-                            o_val = _to_float_or_none(row[1]) if len(row) > 1 and row[1] is not None else None
-
-                        # Período: usar el número de fila (1-indexado) si no hay datos de mes
-                        per_num = r_idx  # usamos el índice de fila como período
-
-                        # Crear punto mensual
-                        pt = TypeWellMonthlyPoint(
-                            periodo=per_num,
-                            oil_m3_d=float(o_val or 0.0),
-                            gas_km3_d=float(g_val or 0.0),
-                        )
-
-                        # Buscar si ya existe esta curva
-                        existing_idx = None
-                        for i, existing in enumerate(curves):
-                            if existing.p_tipo == c_name and existing.archivo == file_path.name:
-                                existing_idx = i
-                                break
-
-                        if existing_idx is not None:
-                            # Agregar punto a la curva existente
-                            curves[existing_idx].points.append(pt)
-                        else:
-                            # Crear nueva curva con incr_p50_p90 = 0.0
-                            curves.append(
-                                TypeWellCurveEntity(
-                                    archivo=file_path.name,
-                                    p_tipo=c_name,
-                                    incr_p50_p90=0.0,
-                                    factor_fasb_bdp=None,
-                                    factor_ngl_bdp=None,
-                                    factor_gasol_bdp=None,
-                                    arps_params=None,
-                                    points=[pt],
-                                    nombre_archivo=file_path.name,
-                                )
-                            )
-                    return curves
-
-                # Formato original: cabecera PTIPO
+                # Formato canónico: hoja PozosTipo con cabecera PTIPO y perfiles mensuales Gas/Oil
                 mes_col = 8        # Columna I
                 first_gas_col = 9  # Columna J
                 n_cols = max((len(r) for r in grid[:30]), default=0)

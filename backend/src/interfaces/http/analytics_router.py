@@ -36,7 +36,7 @@ router = APIRouter(tags=["masters-pipeline"])
 
 
 @router.post("/masters/qaqc", summary="UC-09: Motor 1 - Auditoría QA/QC (7 reglas de calidad de datos)")
-async def uc09_run_qaqc_audit(
+def uc09_run_qaqc_audit(
     req: MultiFilterInventoryRequest,
     container: MastersDependencyContainer = Depends(get_container),
 ):
@@ -55,7 +55,7 @@ async def uc09_run_qaqc_audit(
 
 
 @router.post("/masters/legends-and-balance", summary="UC-11: Motor 3 - Leyenda Simple, Doble Entrada (Año x Color) y Balance Previa x Nueva")
-async def uc11_get_legends_and_balance(
+def uc11_get_legends_and_balance(
     req: MultiFilterInventoryRequest,
     color_mode: str = Query(default="CAT_RES"),
     container: MastersDependencyContainer = Depends(get_container),

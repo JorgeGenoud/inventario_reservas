@@ -54,11 +54,10 @@ def _reproject_ring(
 ) -> List[Tuple[float, float]]:
     if not coords:
         return []
-    out: List[Tuple[float, float]] = []
-    for x, y in coords:
-        nx, ny = transformer.transform(x, y)  # type: ignore[attr-defined]
-        out.append((round(float(nx), 6), round(float(ny), 6)))
-    return out
+    xs = [pt[0] for pt in coords]
+    ys = [pt[1] for pt in coords]
+    nxs, nys = transformer.transform(xs, ys)  # type: ignore[attr-defined]
+    return [(round(float(nx), 6), round(float(ny), 6)) for nx, ny in zip(nxs, nys)]
 
 
 def transform_kmz_placemarks(

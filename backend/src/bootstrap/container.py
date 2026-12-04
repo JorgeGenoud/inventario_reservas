@@ -55,6 +55,8 @@ from src.infrastructure.loaders.polars_excel_adapters import (
     PolarsParquetCacheDecorator,
     PolarsXlsxWriterStreamingExporter,
 )
+from src.infrastructure.cache.cached_release_repository import CachedMasterReleaseRepository
+from src.infrastructure.cache.inventory_enrichment_cache import InventoryEnrichmentCache
 from src.infrastructure.persistence.container import get_repositories
 
 
@@ -176,7 +178,7 @@ class MastersDependencyContainer:
         self.pa_loader: PuertoCargaPa = ExcelAnnualPlanLoaderAdapter(self.cache)
         # Repositorios DER_v1 resueltos dinámicamente por DBMS (MariaDB / SQL Server)
         repos = get_repositories(dbms=dbms)
-        self.release_repo = repos["release"]
+        self.release_repo = CachedMasterReleaseRepository(repos["release"])
         self.pivot_repo = repos["pivot"]
         self.inventory_repo = repos["inventory"]
         self.type_well_repo = repos["type_well"]
@@ -185,6 +187,7 @@ class MastersDependencyContainer:
         self.pa_repo = repos["pa"]
         self.kmz_repo = repos["kmz"]
         self.config_repo = repos["config"]
+        self.enrichment_cache = InventoryEnrichmentCache()
         self._db_mem_cache: TTLCache = TTLCache(maxsize=128, ttl=300)
         self._db_cache_lock = threading.RLock()
 
@@ -201,6 +204,9 @@ class MastersDependencyContainer:
     def invalidate_db_cache(self) -> None:
         with self._db_cache_lock:
             self._db_mem_cache.clear()
+        if hasattr(self.release_repo, "invalidate"):
+            self.release_repo.invalidate()
+        self.enrichment_cache.invalidate()
 
     def load_enriched_inventory(
         self,

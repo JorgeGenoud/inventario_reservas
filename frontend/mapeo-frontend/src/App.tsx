@@ -1,14 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button } from '@mui/material';
 import {
   ApiError,
-  BackendStatusIndicator,
   createNetworkError,
   isApiError,
-  useBackendConnectivity,
 } from '@mapeo/shared';
 import { WellRecord } from './data/mockData';
-import { connectivityMonitor } from './api/httpClient';
+import { connectivityMonitor, invalidateMastersHttpCache } from './api/httpClient';
+import { HeaderBackendStatus } from './components/ui/HeaderBackendStatus';
 import { MapeoTabs } from './components/ui/StreamlitWidgets';
 import { SectionErrorBoundary } from './components/ui/SectionErrorBoundary';
 import {
@@ -39,9 +38,16 @@ import {
   hasActiveFilters,
 } from './components/Sidebar';
 import { MapeoTab } from './components/tabs/MapeoTab';
-import { PozosTipoTab } from './components/tabs/PozosTipoTab';
-import { ResRecTab } from './components/tabs/ResRecTab';
-import { TecnicosTab } from './components/tabs/TecnicosTab';
+
+const PozosTipoTab = lazy(() =>
+  import('./components/tabs/PozosTipoTab').then((m) => ({ default: m.PozosTipoTab }))
+);
+const ResRecTab = lazy(() =>
+  import('./components/tabs/ResRecTab').then((m) => ({ default: m.ResRecTab }))
+);
+const TecnicosTab = lazy(() =>
+  import('./components/tabs/TecnicosTab').then((m) => ({ default: m.TecnicosTab }))
+);
 import { useSelectorAndFilters } from './hooks/useSelectorAndFilters';
 import { useAsyncFileIngestion } from './hooks/useAsyncFileIngestion';
 import { AsyncJobsProgressTray } from './components/ui/AsyncJobsProgressTray';
@@ -160,8 +166,6 @@ export default function App() {
   const [mainTab, setMainTab] = useState<MainTab>('Mapeo de Inventario');
 
   // Live Backend State (Hexagonal + Polars API)
-  const { snapshot: connectivity, checkNow: checkBackendHealth } =
-    useBackendConnectivity(connectivityMonitor);
   const [queryError, setQueryError] = useState<ApiError | null>(null);
   const [loadingInventory, setLoadingInventory] = useState(true);
   const [loadProgress, setLoadProgress] = useState<number>(15);
@@ -336,7 +340,8 @@ export default function App() {
     setPartialWarnings([]);
   }, [activeFilterDto, mainTab, refreshTick]);
 
-  // Carga núcleo común (inventario + EUR) con AbortController para cancelar filtros obsoletos
+  // Carga núcleo desacoplada (ADR-038): renderiza el mapa apenas llega /inventory/enriched
+  // sin bloquearse esperando /well-eur-gor-analytics (que se resuelve en segundo plano).
   useEffect(() => {
     let mounted = true;
     const controller = new AbortController();
@@ -345,29 +350,30 @@ export default function App() {
     setLoadingStage('Consultando inventario de pozos...');
     setQueryError(null);
 
-    Promise.all([
-      mastersApi.getEnrichedInventory(activeFilterDto, controller.signal),
-      mastersApi.getWellEurGorAnalytics(activeFilterDto, controller.signal).catch((err) => {
-        if (mounted && !controller.signal.aborted) reportPartialError('Analítica EUR/GOR', err);
-        return null;
-      }),
-    ])
-      .then(([res, eurRes]) => {
+    const applyEurToWells = (
+      wells: WellRecord[],
+      eurMap: Map<string, { eur_oil_kbbl: number; eur_gas_mm3: number }>
+    ): WellRecord[] =>
+      wells.map((w) => {
+        const hit = eurMap.get(w.pozoDbu.trim().toUpperCase());
+        if (!hit) return w;
+        return { ...w, eurOilKbbl: hit.eur_oil_kbbl, eurGasMm3: hit.eur_gas_mm3 };
+      });
+
+    let eurMapReady: Map<string, { eur_oil_kbbl: number; eur_gas_mm3: number }> | null = null;
+    let inventoryLoaded = false;
+
+    mastersApi
+      .getEnrichedInventory(activeFilterDto, controller.signal)
+      .then((res) => {
         if (!mounted || controller.signal.aborted) return;
+        inventoryLoaded = true;
         setQueryError(null);
         setLiveKpis(res.kpis);
-        if (eurRes) setLiveEurAnalytics(eurRes);
-        const eurMap = new Map<string, { eur_oil_kbbl: number; eur_gas_mm3: number }>();
-        if (Array.isArray(eurRes?.wells_eur)) {
-          for (const item of eurRes.wells_eur) {
-            if (!item?.pozo_dbu) continue;
-            eurMap.set(String(item.pozo_dbu).trim().toUpperCase(), {
-              eur_oil_kbbl: Number(item.eur_oil_kbbl ?? 0),
-              eur_gas_mm3: Number(item.eur_gas_mm3 ?? 0),
-            });
-          }
-        }
-        const mapped = mapEnrichedDtoToWellRecords(Array.isArray(res?.wells) ? res.wells : [], eurMap);
+        const mapped = mapEnrichedDtoToWellRecords(
+          Array.isArray(res?.wells) ? res.wells : [],
+          eurMapReady ?? undefined
+        );
         setLiveWells(mapped.wells);
         setLiveGeoBounds(mapped.bounds);
         if (!hasActiveFilters(appliedFilters) && !soloConCambio) {
@@ -375,9 +381,7 @@ export default function App() {
         }
         setLoadProgress(100);
         setLoadingStage('Datos listos para visualización');
-        setTimeout(() => {
-          if (mounted) setLoadingInventory(false);
-        }, 250);
+        setLoadingInventory(false);
       })
       .catch((err) => {
         if (!mounted || controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) return;
@@ -394,11 +398,38 @@ export default function App() {
         setLoadingInventory(false);
       });
 
+    mastersApi
+      .getWellEurGorAnalytics(activeFilterDto, controller.signal)
+      .then((eurRes) => {
+        if (!mounted || controller.signal.aborted || !eurRes) return;
+        setLiveEurAnalytics(eurRes);
+        const eurMap = new Map<string, { eur_oil_kbbl: number; eur_gas_mm3: number }>();
+        if (Array.isArray(eurRes.wells_eur)) {
+          for (const item of eurRes.wells_eur) {
+            if (!item?.pozo_dbu) continue;
+            eurMap.set(String(item.pozo_dbu).trim().toUpperCase(), {
+              eur_oil_kbbl: Number(item.eur_oil_kbbl ?? 0),
+              eur_gas_mm3: Number(item.eur_gas_mm3 ?? 0),
+            });
+          }
+        }
+        eurMapReady = eurMap;
+        if (inventoryLoaded && eurMap.size > 0) {
+          setLiveWells((prev) => applyEurToWells(prev, eurMap));
+          if (!hasActiveFilters(appliedFilters) && !soloConCambio) {
+            setBaseWells((prev) => applyEurToWells(prev, eurMap));
+          }
+        }
+      })
+      .catch((err) => {
+        if (mounted && !controller.signal.aborted) reportPartialError('Analítica EUR/GOR', err);
+      });
+
     return () => {
       mounted = false;
       controller.abort();
     };
-  }, [activeFilterDto, refreshTick]);
+  }, [activeFilterDto, refreshTick, reportPartialError]);
 
   // Carga lazy exclusiva para la pestaña activa `mainTab` (evita fan-out de 7+ requests)
   useEffect(() => {
@@ -474,8 +505,11 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [mapConfig.kmzDetail, mapConfig.kmzEpsg]);
 
+  const loadedUncertaintyKmzRef = useRef<Set<string>>(new Set());
+
   // Invalidar caché local de capas KMZ al cambiar detalle, EPSG o al refrescar datos
   useEffect(() => {
+    loadedUncertaintyKmzRef.current.clear();
     setLiveKmzPolygons(null);
     setLiveFluidosPolygons(null);
     setUncertaintyKmzMap({});
@@ -535,7 +569,8 @@ export default function App() {
     ];
     let mounted = true;
     for (const [enabled, fname] of specs) {
-      if (enabled && !uncertaintyKmzMap[fname]) {
+      if (enabled && !loadedUncertaintyKmzRef.current.has(fname)) {
+        loadedUncertaintyKmzRef.current.add(fname);
         mastersApi
           .getKmzLayers(fname, false, false, kmzQueryParams.maxPoints, kmzQueryParams.targetEpsg)
           .then((r) => {
@@ -544,6 +579,7 @@ export default function App() {
             }
           })
           .catch((err) => {
+            loadedUncertaintyKmzRef.current.delete(fname);
             if (mounted) reportPartialError(`Capa KMZ ${fname}`, err);
           });
       }
@@ -561,7 +597,6 @@ export default function App() {
     mapConfig.showRpOilRestoZonaAKmz,
     mapConfig.showRpOilRestoZonaBKmz,
     mapConfig.showRpOilRestoZonaCKmz,
-    uncertaintyKmzMap,
     kmzQueryParams.maxPoints,
     kmzQueryParams.targetEpsg,
     reportPartialError,
@@ -601,6 +636,11 @@ export default function App() {
     }, 3200);
   };
 
+  const forceRefresh = useCallback(() => {
+    invalidateMastersHttpCache();
+    setRefreshTick((t) => t + 1);
+  }, []);
+
   const {
     jobs: asyncJobs,
     submitFile: handleUploadMasterFile,
@@ -608,7 +648,7 @@ export default function App() {
     dismissJob: dismissAsyncJob,
   } = useAsyncFileIngestion((completedJob) => {
     notify(`Procesamiento finalizado: ${completedJob.filename} (${completedJob.masterFolder})`);
-    setRefreshTick((t) => t + 1);
+    forceRefresh();
   });
 
   return (
@@ -721,15 +761,12 @@ export default function App() {
             <div style={{ borderLeft: '2px solid #7FD4FA', paddingLeft: '0.85rem' }}>
               <h1 className="st-title">🗺️ Mapa de Inventario ({marco})</h1>
               <p className="st-caption" style={{ margin: '0.15rem 0 0 0' }}>
-                <BackendStatusIndicator
-                  snapshot={connectivity}
+                <HeaderBackendStatus
+                  monitor={connectivityMonitor}
                   isLoadingData={loadingInventory}
                   loadingLabel="⏳ Cargando inventario real..."
                   onlineLabel={`🟢 Conectado (${filteredWells.length.toLocaleString('es-AR')} pozos reales)`}
-                  onRetry={() => {
-                    void checkBackendHealth();
-                    setRefreshTick((t) => t + 1);
-                  }}
+                  onRetry={forceRefresh}
                 />
               </p>
             </div>
@@ -741,7 +778,7 @@ export default function App() {
           />
         </div>
 
-        {queryError && connectivity.status !== 'offline' && (
+        {queryError && (
           <Alert
             severity="error"
             sx={{ my: 1, borderRadius: '0.5rem' }}
@@ -751,7 +788,7 @@ export default function App() {
                 size="small"
                 onClick={() => {
                   setQueryError(null);
-                  setRefreshTick((t) => t + 1);
+                  forceRefresh();
                 }}
               >
                 Reintentar
@@ -902,29 +939,35 @@ export default function App() {
 
         {mainTab === 'Pozos Tipo' && (
           <SectionErrorBoundary sectionName="Pozos Tipo">
-            <PozosTipoTab
-              wells={filteredWells}
-              liveCurves={liveCurves}
-              liveEurAnalytics={liveEurAnalytics}
-              liveKmzPolygons={liveKmzPolygons}
-              liveFluidosPolygons={liveFluidosPolygons}
-              mapConfig={mapConfig}
-            />
+            <Suspense fallback={<div style={{ padding: '1.5rem', color: '#52657A', fontSize: '0.88rem' }}>Cargando Pozos Tipo...</div>}>
+              <PozosTipoTab
+                wells={filteredWells}
+                liveCurves={liveCurves}
+                liveEurAnalytics={liveEurAnalytics}
+                liveKmzPolygons={liveKmzPolygons}
+                liveFluidosPolygons={liveFluidosPolygons}
+                mapConfig={mapConfig}
+              />
+            </Suspense>
           </SectionErrorBoundary>
         )}
         {mainTab === 'Volumenes RES-REC' && (
           <SectionErrorBoundary sectionName="Volúmenes RES-REC">
-            <ResRecTab wells={filteredWells} marco={marco} liveResRec={liveResRec} />
+            <Suspense fallback={<div style={{ padding: '1.5rem', color: '#52657A', fontSize: '0.88rem' }}>Cargando Volúmenes RES-REC...</div>}>
+              <ResRecTab wells={filteredWells} marco={marco} liveResRec={liveResRec} />
+            </Suspense>
           </SectionErrorBoundary>
         )}
         {mainTab === 'Volumenes TÉCNICOS' && (
           <SectionErrorBoundary sectionName="Volúmenes TÉCNICOS">
-            <TecnicosTab
-              wells={filteredWells}
-              marco={marco}
-              activeFilterDto={activeFilterDto}
-              liveTecnicos={liveTecnicos}
-            />
+            <Suspense fallback={<div style={{ padding: '1.5rem', color: '#52657A', fontSize: '0.88rem' }}>Cargando Volúmenes TÉCNICOS...</div>}>
+              <TecnicosTab
+                wells={filteredWells}
+                marco={marco}
+                activeFilterDto={activeFilterDto}
+                liveTecnicos={liveTecnicos}
+              />
+            </Suspense>
           </SectionErrorBoundary>
         )}
       </main>

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode, useCallback } from 'react';
 import { AppConfig } from '../../domain/models/AppConfig';
 
 export interface RolloverQuarterResult {
@@ -28,8 +28,10 @@ const AppConfigContext = createContext<AppConfigContextValue | undefined>(undefi
 export const AppConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState<boolean>(true);
+  const lastFetchedAtRef = useRef<number>(0);
 
   const fetchConfig = useCallback(async () => {
+    lastFetchedAtRef.current = Date.now();
     try {
       const res = await fetch('/api/v1/config');
       if (res.ok) {
@@ -48,9 +50,11 @@ export const AppConfigProvider: React.FC<{ children: ReactNode }> = ({ children 
   useEffect(() => {
     fetchConfig();
 
-    // Propagación a clientes (Punto 6): al recuperar el foco de la ventana se revalida
+    // Propagación a clientes (Punto 6): revalida al recuperar foco con throttle de 30s (ADR-038)
     const onFocus = () => {
-      fetchConfig();
+      if (Date.now() - lastFetchedAtRef.current >= 30_000) {
+        void fetchConfig();
+      }
     };
     window.addEventListener('focus', onFocus);
     return () => {

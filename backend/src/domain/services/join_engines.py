@@ -23,12 +23,16 @@ from src.domain.entities.masters import (
 )
 
 
+_RE_MULTISPACE = re.compile(r"\s+")
+_RE_EXCEL_FLOAT_INT = re.compile(r"\d+\.0")
+
+
 def normalize_key(value: Optional[str]) -> str:
     """Normaliza llaves eliminando sufijos .0 de Excel y espacios repetidos."""
     if value is None:
         return ""
-    text = re.sub(r"\s+", " ", str(value).strip()).upper()
-    if re.fullmatch(r"\d+\.0", text):
+    text = _RE_MULTISPACE.sub(" ", str(value).strip()).upper()
+    if _RE_EXCEL_FLOAT_INT.fullmatch(text):
         text = text[:-2]
     return text
 
