@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+HISTORY_FOLDER_NAME = "HISTORICO"
+CURRENT_VERSION_LABEL = "ACTUAL"
+INCOMPLETE_UPLOAD_MARKER = ".carga_inventario_en_curso"
+
+
+def natural_version_key(value: object) -> tuple[str | int, ...]:
+    """Build a case-insensitive key for sorting version labels naturally."""
+    text = str(value or "").strip().upper()
+    parts = re.split(r"(\d+)", text)
+    return tuple(int(part) if part.isdigit() else part for part in parts)
+
+
+def valid_excel_files(
+    folder: str | Path,
+    recursive: bool = True,
+) -> list[Path]:
+    """List valid Excel files, excluding Office lock files."""
+    root = Path(folder)
+    if not root.exists() or not root.is_dir():
+        return []
+
+    iterator = root.rglob("*") if recursive else root.iterdir()
+    valid_extensions = {".xlsx", ".xlsm", ".xlsb", ".xls"}
+
+    return [
+        item
+        for item in iterator
+        if item.is_file()
+        and item.suffix.lower() in valid_extensions
+        and not item.name.startswith("~$")
+    ]
+
+
+def history_versions(
+    history_root: str | Path,
+    year: str,
+) -> list[str]:
+    """List versions with valid Excel sources, newest natural label first."""
+    year_folder = Path(history_root) / str(year)
+    if not year_folder.exists():
+        return []
+
+    versions = [
+        item.name
+        for item in year_folder.iterdir()
+        if item.is_dir()
+        and not (item / INCOMPLETE_UPLOAD_MARKER).exists()
+        and valid_excel_files(item, recursive=True)
+    ]
+    return sorted(versions, key=natural_version_key, reverse=True)
+
+
+def history_years(history_root: str | Path) -> list[str]:
+    """List four-digit years that contain at least one valid version."""
+    root = Path(history_root)
+    if not root.exists():
+        return []
+
+    years = [
+        item.name
+        for item in root.iterdir()
+        if item.is_dir()
+        and re.fullmatch(r"\d{4}", item.name)
+        and history_versions(root, item.name)
+    ]
+    return sorted(years, key=natural_version_key, reverse=True)

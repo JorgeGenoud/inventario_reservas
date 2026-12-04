@@ -1,0 +1,405 @@
+"""Streamlit UI for the RESERVAS vs PA dashboard."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+from src.visualization.pa_dashboard import (
+    PA_NO_CATEGORY_COLOR,
+    _build_pa_area_coverage_figure,
+    _build_pa_level_year_figure,
+    _build_pa_schedule_figure,
+    _build_pa_year_category_figure,
+    _pa_category_sort_key,
+    _pa_is_reserve_category,
+    _pa_level_year_base,
+    _pa_level_year_excel,
+    _pa_level_year_html,
+    _pa_level_year_table,
+    _pa_no_category_counts,
+    _pa_series_color,
+    _pa_sorted_series,
+)
+
+PaUniverse = tuple[pd.DataFrame, pd.DataFrame, dict[str, Any], dict[str, int]]
+PaUniverseBuilder = Callable[..., PaUniverse]
+KpiRowRenderer = Callable[..., None]
+
+
+def _render_pa_level_year_category(pa_unique, marco):
+    """Cantidad de pozos PA por Nivel, Año PEM y Categoría (pozos únicos)."""
+    show_detail = st.toggle(
+        "Calcular detalle Nivel × Año × Categoría",
+        value=False,
+        key="pa_level_year_enabled",
+        help="Se calcula solo cuando lo activás, para no frenar el resto de la sección.",
+    )
+    if not show_detail:
+        st.caption("Detalle en espera. Activá el control para verlo.")
+        return
+    data = pa_unique.dropna(subset=["Año PEM"])
+    if data.empty:
+        st.info("No hay fechas PEM válidas para armar el detalle.")
+        return
+    records = tuple(zip(
+        data["__dbu_key__"].astype(str),
+        data["Año PEM"].astype(int),
+        data["Fluido"].astype(str),
+        data["Categoría"].astype(str),
+        data["Nivel"].astype(str),
+    ))
+    fluids = [f for f in ["Oil", "Gas", "Otros", "Sin dato"] if data["Fluido"].eq(f).any()]
+    view_options = ["Total"] + fluids if len(fluids) > 1 else fluids
+    c1, c2, c3 = st.columns([1.3, 1.6, 1.6], gap="medium")
+    with c1:
+        fluid_view = st.radio("Fluido", view_options, horizontal=True, key="pa_level_year_fluid")
+    with c2:
+        show_mode = st.radio("Mostrar", ["Gráfico", "Tabla", "Ambos"], horizontal=True, key="pa_level_year_show")
+    with c3:
+        layout = st.radio(
+            "Tabla agrupada por", ["Nivel → Año", "Nivel → Categoría"],
+            horizontal=True, key="pa_level_year_layout",
+            disabled=(show_mode == "Gráfico"),
+        )
+    counts, niveles, years, categories = _pa_level_year_base(records, fluid_view)
+    if counts.empty:
+        st.info("Sin pozos para el fluido elegido.")
+        return
+    total_wells = int(counts["Pozos"].sum())
+    st.caption(
+        f"{total_wells:,} pozos PA únicos (Pozo DBU) · {len(niveles)} niveles · "
+        f"{len(years)} años PEM · {len(categories)} categorías {marco}. "
+        "Respeta filtros generales y el Año PEM elegido arriba."
+    )
+    # Aviso de pozos Sin categoría dentro de la vista elegida.
+    level_data = data if fluid_view == "Total" else data.loc[data["Fluido"].eq(fluid_view)]
+    _render_pa_no_category_note(level_data)
+    if show_mode in ("Gráfico", "Ambos"):
+        fig = _build_pa_level_year_figure(counts, niveles, years, categories, fluid_view)
+        st.plotly_chart(fig, width="stretch", config={"displaylogo": False}, key="pa_level_year_chart")
+    if show_mode in ("Tabla", "Ambos"):
+        table, second, value_cols = _pa_level_year_table(counts, tuple(niveles), tuple(years), tuple(categories), layout)
+        st.markdown(_pa_level_year_html(table, second, value_cols), unsafe_allow_html=True)
+        st.download_button(
+            "Descargar detalle Nivel × Año × Categoría",
+            data=_pa_level_year_excel(table),
+            file_name="pa_nivel_anio_categoria.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="download_pa_level_year",
+        )
+
+
+def render_pa_note(total, not_found=0, map_mode=False):
+    """Nota naranja compacta: solo aparece si hay pozos Sin categoría."""
+    if not total:
+        return
+    if map_mode:
+        text = f"PA: <b>{total:,} pozo(s) Sin categoría</b>."
+        if not_found:
+            text += (
+                f" {not_found:,} no se dibujan en el mapa ni se cuentan en la columna PA "
+                "porque no coinciden con ningún Pozo DBU del inventario."
+            )
+    else:
+        text = f"Incluye <b>{total:,} pozo(s) PA Sin categoría</b> (en naranja)"
+        if not_found:
+            text += f", de los cuales {not_found:,} no coinciden con ningún Pozo DBU del inventario"
+        text += "."
+    st.markdown(
+        "<div style='margin:0.25rem 0 0.75rem 0;padding:0.45rem 0.70rem;"
+        f"border-left:4px solid {PA_NO_CATEGORY_COLOR};background:#FFF4E5;"
+        "border-radius:6px;color:#7C2D12;font-size:0.84rem;line-height:1.4;'>"
+        f"⚠️ {text}</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _render_pa_no_category_note(pa_unique):
+    total, not_found = _pa_no_category_counts(pa_unique)
+    render_pa_note(total, not_found)
+
+
+def _render_pa_inline_content(
+    inventory_df: pd.DataFrame,
+    filtered_inventory_df: pd.DataFrame,
+    marco: str,
+    *,
+    data_dir: Path,
+    build_pa_universe: PaUniverseBuilder,
+    render_kpi_row: KpiRowRenderer,
+) -> None:
+    """Sección RESERVAS vs PA integrada debajo del Balance de Categorías."""
+    pa_path = data_dir / "05-PA" / "DATOS PA.xlsx"
+    if not pa_path.exists():
+        st.warning("No se encontró 05-PA/DATOS PA.xlsx.")
+        return
+    calculate_pa = st.toggle(
+        "Calcular y mostrar análisis",
+        value=False,
+        key="calculate_pa_inline",
+        help="Carga el Excel PA y calcula KPI, gráficos y tablas únicamente bajo pedido.",
+    )
+    if not calculate_pa:
+        st.caption("El análisis permanece en espera. Activá el control para calcularlo.")
+        return
+
+    with st.spinner("Actualizando comparación RESERVAS vs PA..."):
+        pa_all, _pa_rows_all, info, _stats_all = build_pa_universe(
+            inventory_df, filtered_inventory_df, marco, years=None
+        )
+    if pa_all.empty:
+        st.info("No hay pozos PA dentro de la selección actual de filtros generales.")
+        return
+
+    years = sorted(int(v) for v in pa_all["Año PEM"].dropna().unique())
+    control_1, control_2, control_3 = st.columns([2.2, 1.3, 1.5], gap="medium")
+    with control_1:
+        year_sel = st.multiselect(
+            "Año PEM",
+            years,
+            default=years,
+            key="pa_inline_years",
+            help="Afecta KPI, gráficos, tablas y también el resaltado PA del mapa.",
+        )
+    with control_2:
+        st.toggle(
+            "Resaltar pozos PA en el mapa",
+            value=bool(st.session_state.get("show_pa_on_main_map", False)),
+            key="show_pa_on_main_map",
+            help="Borde fucsia en las ramas PA del mapa principal. El color interior sigue siendo la categoría.",
+        )
+    with control_3:
+        st.toggle(
+            "Atenuar pozos fuera del PA",
+            value=bool(st.session_state.get("pa_dim_non_pa", True)),
+            key="pa_dim_non_pa",
+            disabled=not st.session_state.get("show_pa_on_main_map", False),
+            help="Deja en segundo plano los pozos que no están en el PA de los años elegidos.",
+        )
+
+    pa_unique, pa_rows, info, stats = build_pa_universe(
+        inventory_df, filtered_inventory_df, marco, years=year_sel or None
+    )
+    if pa_unique.empty:
+        st.info("No hay pozos PA para los años seleccionados.")
+        return
+
+    total = int(len(pa_unique))
+    with_category = int(pa_unique["Con categoría"].sum())
+    no_category = total - with_category
+    ups_count = int(pa_unique["Es UPS"].sum())
+    not_found_count = int((~pa_unique["En inventario"]).sum())
+    upcoming = int(pa_unique["Días a PEM"].between(0, 90).sum())
+    coverage = with_category / total if total else 0.0
+    # Pozos en Reservas = Pozo DBU únicos con categoría de Reservas
+    # (Probadas + Probables + Posibles). Recursos (C1/C2/C3/U) no cuentan.
+    reserve_mask = _pa_is_reserve_category(pa_unique["Categoría"]) & ~pa_unique["Es UPS"]
+    in_reserves = int(pa_unique.loc[reserve_mask, "__dbu_key__"].nunique())
+    total_unique_dbu = int(pa_unique["__dbu_key__"].nunique())
+    not_in_reserves = total_unique_dbu - in_reserves
+    reserves_share = in_reserves / total_unique_dbu if total_unique_dbu else 0.0
+    visible = pa_unique.loc[~pa_unique["Es UPS"] & pa_unique["En inventario"]]
+    oil_map = int(visible["Fluido"].eq("Oil").sum())
+    gas_map = int(visible["Fluido"].eq("Gas").sum())
+    other_map = int(len(visible)) - oil_map - gas_map
+
+    render_kpi_row([
+        ("Pozos PA", f"{total_unique_dbu:,}", "Pozos únicos del PA dentro de filtros y años elegidos, incluidos los que no se encuentran en el inventario."),
+        ("Pozos en Reservas", f"{in_reserves:,}",
+         f"Pozo DBU únicos del PA con categoría de Reservas {marco}: Probadas + Probables + Posibles."),
+        ("Fuera de Reservas", f"{not_in_reserves:,}",
+         "Pozos del PA en Recursos (C1/C2/C3/U), sin categoría, UPS o no encontrados en el inventario."),
+        ("% en Reservas", f"{reserves_share:.1%}", "Pozos en Reservas / Pozos PA."),
+        ("PEM ≤ 90 días", f"{upcoming:,}"),
+    ], columns=5)
+
+    reconcile = f"Leyenda del mapa: Oil {oil_map:,} + Gas {gas_map:,}"
+    if other_map:
+        reconcile += f" + Otros {other_map:,}"
+    reconcile += f" = {oil_map + gas_map + other_map:,} pozos PA."
+    if ups_count:
+        reconcile += f" Además hay {ups_count:,} pozo(s) PA en UPS, que no se dibujan en el mapa."
+    if not_found_count:
+        reconcile += (
+            f" Además hay {not_found_count:,} pozo(s) PA sin cruce con el inventario "
+            "(no coinciden con ningún Pozo DBU): se cuentan en Pozos PA, sin categoría, "
+            "y no se dibujan en el mapa (ver QA/QC)."
+        )
+    if stats.get("duplicates"):
+        reconcile += (
+            f" Se unificaron {stats['duplicates']:,} registro(s) del PA que repetían el mismo Pozo DBU "
+            "(ver QA/QC)."
+        )
+    st.caption(reconcile)
+
+    fig_year = _build_pa_year_category_figure(pa_unique, marco)
+    fig_area, area_summary = _build_pa_area_coverage_figure(pa_unique)
+    chart_1, chart_2 = st.columns(2, gap="large")
+    with chart_1:
+        if fig_year is not None:
+            st.plotly_chart(fig_year, width="stretch", config={"displaylogo": False})
+            _render_pa_no_category_note(pa_unique)
+        else:
+            st.info("No hay fechas PEM válidas para el gráfico por año.")
+    with chart_2:
+        st.plotly_chart(fig_area, width="stretch", config={"displaylogo": False})
+        _render_pa_no_category_note(pa_unique)
+
+    series_order = _pa_sorted_series(pa_unique["Serie categoría"])
+    color_map = {name: _pa_series_color(name) for name in series_order}
+
+    tab_summary, tab_level_year, tab_schedule, tab_detail, tab_qaqc = st.tabs(
+        [
+            "Resumen por categoría",
+            "Nivel × Año × Categoría",
+            "Calendario PEM",
+            "Detalle PA",
+            "QA/QC",
+        ],
+        on_change="rerun",
+        key="reservas_pa_dashboard_tabs",
+    )
+    if tab_level_year.open:
+        with tab_level_year:
+            _render_pa_level_year_category(pa_unique, marco)
+    if tab_summary.open:
+        with tab_summary:
+            summary_cat = (
+                pa_unique.groupby("Categoría")
+                .agg(**{
+                    "Pozos PA": ("__dbu_key__", "nunique"),
+                    "Oil": ("Fluido", lambda s: int(s.eq("Oil").sum())),
+                    "Gas": ("Fluido", lambda s: int(s.eq("Gas").sum())),
+                    "PEM mínima": ("FECHA_PEM_PA", "min"),
+                    "PEM máxima": ("FECHA_PEM_PA", "max"),
+                })
+                .reset_index()
+            )
+            summary_cat = summary_cat.sort_values(
+                "Categoría", key=lambda s: s.map(_pa_category_sort_key)
+            ).reset_index(drop=True)
+            summary_cat["% PA"] = summary_cat["Pozos PA"] / max(1, summary_cat["Pozos PA"].sum())
+            st.dataframe(
+                summary_cat, width="stretch", hide_index=True,
+                column_config={
+                    "% PA": st.column_config.ProgressColumn("% PA", min_value=0, max_value=1, format="%.1f%%"),
+                    "PEM mínima": st.column_config.DateColumn("PEM mínima", format="DD/MM/YYYY"),
+                    "PEM máxima": st.column_config.DateColumn("PEM máxima", format="DD/MM/YYYY"),
+                },
+            )
+            _render_pa_no_category_note(pa_unique)
+            st.markdown("#### Resumen por Área")
+            area_table = (
+                area_summary.rename(columns={"Total": "Pozos PA", "Con": "Con categoría", "Sin": "Sin categoría / UPS"})
+                .sort_values("Pozos PA", ascending=False)
+                .reset_index()
+            )
+            area_table["Cobertura"] = area_table["Con categoría"] / area_table["Pozos PA"].replace(0, np.nan)
+            st.dataframe(
+                area_table, width="stretch", hide_index=True,
+                column_config={
+                    "Cobertura": st.column_config.ProgressColumn("Cobertura", min_value=0, max_value=1, format="%.1f%%"),
+                },
+            )
+    if tab_schedule.open:
+        with tab_schedule:
+            fig_schedule = _build_pa_schedule_figure(pa_unique, series_order, color_map)
+            if fig_schedule is None:
+                st.info("No hay fechas PEM válidas.")
+            else:
+                st.plotly_chart(fig_schedule, width="stretch", config={"displaylogo": False})
+                _render_pa_no_category_note(pa_unique)
+    if tab_detail.open:
+        with tab_detail:
+            detail_cols = [c for c in [
+                "POZO PA", "INV_Pozo DBU", "INV_UMR ID", "INV_AdR", "INV_Area", "INV_Pad",
+                "INV_Fluido Principal", "Nivel", "INV_CatRes_Nueva", "INV_CatRes_PRMS_Nueva",
+                "FECHA_PEM_PA", "Días a PEM", "Estado PEM", "Estado cruce"
+            ] if c in pa_rows.columns]
+            detail = pa_rows[detail_cols].rename(columns={
+                "INV_Pozo DBU": "Pozo DBU", "INV_UMR ID": "UMR ID", "INV_AdR": "AdR",
+                "INV_Area": "Area", "INV_Pad": "Pad", "INV_Fluido Principal": "Fluido",
+                "INV_CatRes_Nueva": "Categoría SEC", "INV_CatRes_PRMS_Nueva": "Categoría PRMS",
+            })
+            st.dataframe(
+                detail, width="stretch", hide_index=True, height=520,
+                column_config={"FECHA_PEM_PA": st.column_config.DateColumn("Fecha PEM", format="DD/MM/YYYY")},
+            )
+            _render_pa_no_category_note(pa_unique)
+    if tab_qaqc.open:
+        with tab_qaqc:
+            qaqc = pd.DataFrame([
+                ["Registros PA visibles", int(len(pa_rows))],
+                ["Pozos PA únicos (Pozo DBU)", total],
+                ["Registros que repiten Pozo DBU", int(stats.get("duplicates", 0))],
+                ["Pozos PA en UPS (no se dibujan)", ups_count],
+                ["Pozos PA sin cruce con inventario", not_found_count],
+                ["Fechas PEM vacías", int(pa_unique["FECHA_PEM_PA"].isna().sum())],
+                ["Sin categoría válida", no_category],
+                ["Cruce solo por Pozo DBU", int(pa_unique["Estado cruce"].eq("Pozo DBU").sum())],
+            ], columns=["Control", "Cantidad"])
+            st.dataframe(qaqc, width="content", hide_index=True)
+            missing = pa_unique.loc[~pa_unique["En inventario"]]
+            if not missing.empty:
+                st.warning("Pozos del PA que no coinciden con ningún Pozo DBU del inventario:")
+                st.dataframe(
+                    missing[[c for c in ["POZO PA", "Pozo DBU", "UMR ID", "INV_AdR", "INV_Area", "FECHA_PEM_PA"] if c in missing.columns]]
+                    .rename(columns={"Pozo DBU": "Pozo DBU (PA)", "INV_AdR": "AdR (por UMR)", "INV_Area": "Area (por UMR)"}),
+                    width="stretch", hide_index=True,
+                    column_config={"FECHA_PEM_PA": st.column_config.DateColumn("Fecha PEM", format="DD/MM/YYYY")},
+                )
+            repeated = pa_rows.loc[pa_rows["__dbu_key__"].duplicated(keep=False)]
+            if not repeated.empty:
+                st.warning("Registros del PA que apuntan al mismo Pozo DBU (se cuentan una sola vez):")
+                st.dataframe(
+                    repeated[[c for c in ["POZO PA", "INV_Pozo DBU", "UMR ID", "FECHA_PEM_PA"] if c in repeated.columns]]
+                    .rename(columns={"INV_Pozo DBU": "Pozo DBU"}),
+                    width="stretch", hide_index=True,
+                )
+
+    st.markdown("#### Conclusiones ejecutivas")
+    conclusions = [
+        f"La selección contiene **{total_unique_dbu:,} pozos PA**; **{in_reserves:,} están en Reservas {marco}** ({reserves_share:.1%}).",
+        f"Hay **{no_category:,} pozos PA sin categoría válida** en la selección actual.",
+        f"Existen **{upcoming:,} pozos con PEM dentro de los próximos 90 días**.",
+    ]
+    if not pa_unique["Año PEM"].dropna().empty:
+        top_year = int(pa_unique["Año PEM"].value_counts().idxmax())
+        conclusions.append(f"El año con mayor actividad PA es **{top_year}**.")
+    if not area_summary.empty:
+        top_area = area_summary["Total"].idxmax()
+        conclusions.append(
+            f"El Área con más posiciones PA es **{top_area}**, con **{int(area_summary.loc[top_area, 'Total']):,} pozos**."
+        )
+    for conclusion in conclusions:
+        st.markdown(f"- {conclusion}")
+
+
+def render_pa_inline_section(
+    inventory_df: pd.DataFrame,
+    filtered_inventory_df: pd.DataFrame,
+    marco: str,
+    *,
+    data_dir: Path,
+    build_pa_universe: PaUniverseBuilder,
+    render_kpi_row: KpiRowRenderer,
+) -> None:
+    """Contenedor desplegable y cálculo bajo demanda de RESERVAS vs PA."""
+    with st.expander(
+        "📅 RESERVAS vs PA",
+        expanded=False,
+    ):
+        _render_pa_inline_content(
+            inventory_df,
+            filtered_inventory_df,
+            marco,
+            data_dir=data_dir,
+            build_pa_universe=build_pa_universe,
+            render_kpi_row=render_kpi_row,
+        )

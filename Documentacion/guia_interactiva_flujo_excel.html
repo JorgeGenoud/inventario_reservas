@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avances técnicos y flujo de datos | App Reservas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172f40;
+      --muted: #4c6471;
+      --blue: #005b83;
+      --teal: #00796d;
+      --line: #cbdce3;
+      --surface: #ffffff;
+      --canvas: #f1f6f7;
+      --orange: #8a4904;
+      --shadow: 0 12px 30px rgba(25, 55, 70, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font: 16px/1.6 "Segoe UI", Arial, sans-serif; }
+    a { color: #005b83; text-underline-offset: .18em; overflow-wrap: anywhere; }
+    a:hover { color: #003b57; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #d27b12; outline-offset: 3px; }
+    .skip { position: absolute; left: 1rem; top: -5rem; z-index: 20; padding: .5rem; background: white; }
+    .skip:focus { top: .5rem; }
+    .hero { color: white; background: linear-gradient(125deg, #003a59, #006b7c 65%, #147d70); padding: 3rem max(1.25rem, calc((100% - 1380px)/2)); }
+    .hero .eyebrow { color: #b7edf0; }
+    .hero h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1.08; letter-spacing: -.035em; max-width: 20ch; margin: .45rem 0 1rem; }
+    .hero p { max-width: 67ch; font-size: 1.12rem; margin-bottom: 1.3rem; }
+    .hero a { color: white; }
+    .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-weight: 750; font-size: .75rem; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .hero-meta span { border: 1px solid rgba(255,255,255,.5); border-radius: 999px; padding: .25rem .75rem; font-size: .86rem; }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 1.4rem 1.25rem 4rem; }
+    .side { padding: .85rem 1rem; margin-bottom: 1.5rem; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; }
+    .side details { padding: 0; margin: 0; border: 0; }
+    .side nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .3rem 1rem; padding-top: .75rem; }
+    .side a { display: block; padding: .25rem 0; font-size: .92rem; }
+    main { min-width: 0; }
+    section { scroll-margin-top: 1rem; margin-bottom: 1.5rem; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: clamp(1.15rem, 3vw, 2rem); }
+    h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.2; margin: .25rem 0 1rem; letter-spacing: -.02em; }
+    h3 { font-size: 1.12rem; line-height: 1.3; margin: 1rem 0 .45rem; }
+    p { margin: .55rem 0 1rem; }
+    .muted, .source, .small { color: var(--muted); font-size: .9rem; }
+    .source { margin-top: .9rem; }
+    .tag { display: inline-block; padding: .15rem .55rem; border-radius: 999px; background: #dceff0; color: #075e5a; font-size: .76rem; font-weight: 750; }
+    .tag.future { background: #fff0d9; color: #7a4000; }
+    .tag.evidence { background: #e6edf9; color: #314d83; }
+    .callout { padding: .9rem 1rem; background: #e9f4f4; border-left: 4px solid var(--teal); border-radius: 0 10px 10px 0; margin: 1rem 0; }
+    .callout.warn { background: #fff4e5; border-color: #b96908; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .8rem; }
+    .card { border: 1px solid var(--line); border-radius: 13px; padding: 1rem; background: #fbfdfd; min-width: 0; }
+    .card h3 { margin-top: .1rem; }
+    .card p:last-child { margin-bottom: 0; }
+    .flow { display: flex; align-items: stretch; gap: .45rem; flex-wrap: wrap; margin: 1.15rem 0; }
+    .flow-step { flex: 1 1 96px; min-width: 0; border: 1px solid #aed0d4; border-radius: 12px; padding: .75rem; background: #edf8f7; }
+    .flow-step strong { display: block; line-height: 1.2; }
+    .arrow { align-self: center; color: var(--teal); font-weight: bold; font-size: 1.25rem; }
+    .diagram { margin: 1.2rem 0; }
+    .diagram-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #f7fbfc; }
+    .diagram svg { display: block; width: 100%; min-width: 1000px; height: auto; font-family: "Segoe UI", Arial, sans-serif; }
+    .diagram .node-source { fill: #e8f3fb; stroke: #8eb6cb; }
+    .diagram .node-process { fill: #fff; stroke: #9ab0ba; }
+    .diagram .node-file { fill: #e7f5ee; stroke: #87b9a2; }
+    .diagram .node-memory { fill: #f2f1fb; stroke: #b4acd2; }
+    .diagram .node-output { fill: #fff4e5; stroke: #d3b382; }
+    .diagram .connector { fill: none; stroke: #54717e; stroke-width: 2; marker-end: url(#flow-arrow); }
+    .diagram .optional { stroke: #8062a4; stroke-dasharray: 6 4; }
+    .diagram .node-title { fill: #173c4a; font-weight: 700; font-size: 15px; }
+    .diagram .node-text { fill: #304d5b; font-size: 13px; }
+    .diagram .lane-title { fill: #405e6d; font-weight: 700; font-size: 14px; letter-spacing: .03em; }
+    .tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+    .tabs button, .action { background: white; color: var(--blue); border: 1px solid #8aadb9; border-radius: 8px; padding: .45rem .75rem; font-weight: 650; }
+    .tabs button[aria-pressed="true"] { color: white; background: var(--blue); border-color: var(--blue); }
+    .tabs button:hover, .action:hover { box-shadow: 0 0 0 2px #c5e1e5; }
+    .stage { border-radius: 12px; background: #f2f7f9; padding: 1rem 1.1rem; min-height: 10rem; }
+    .stage h3 { margin-top: 0; }
+    .stage[hidden] { display: none; }
+    table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+    th, td { padding: .75rem .65rem; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+    th { background: #edf4f6; }
+    .table-wrap { overflow-x: auto; }
+    details { border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem; margin: .65rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    details > :last-child { margin-bottom: .1rem; }
+    code { background: #edf3f5; color: #173c4a; padding: .05rem .25rem; border-radius: 4px; overflow-wrap: anywhere; }
+    .metrics strong { display: block; font-size: 1.55rem; color: var(--blue); line-height: 1.2; }
+    .compare-key { font-weight: 700; color: var(--blue); }
+    .questions label { display: flex; gap: .6rem; align-items: baseline; margin: .55rem 0; }
+    input[type="checkbox"] { accent-color: var(--teal); }
+    textarea { width: 100%; min-height: 6rem; border: 1px solid #91aeba; border-radius: 8px; padding: .6rem; }
+    .footer { margin-top: 2rem; color: var(--muted); font-size: .88rem; }
+    @media (max-width: 760px) {
+      .layout { display: block; }
+      .side { margin-bottom: 1rem; }
+      .arrow { display: none; }
+      .flow-step { flex-basis: 44%; }
+    }
+    @media print {
+      body { background: white; font-size: 11pt; }
+      .hero { color: #172f40; background: white; padding: 0 0 1rem; }
+      .hero .eyebrow, .hero a { color: #172f40; }
+      .hero-meta span { border-color: #999; }
+      .layout { display: block; padding: 0; }
+      .side, .tabs, .action, .skip { display: none; }
+      .panel { box-shadow: none; border: 1px solid #bbb; break-inside: avoid; }
+      .stage[hidden] { display: block; margin-top: .5rem; }
+      .diagram-scroll { overflow: visible; }
+      .diagram svg { min-width: 0; }
+      details { display: block; }
+      a { color: #172f40; }
+    }
+  </style>
+  <noscript><style>.tabs { display: none; } .stage[hidden] { display: block; margin-top: .5rem; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="hero">
+  <div class="eyebrow">Aplicación Mapeo Inventario Reservas</div>
+  <h1>Avances técnicos y flujo de datos</h1>
+  <p>Resumen del trabajo realizado y pendiente en la aplicación, seguido de una explicación de sus fuentes Excel, cachés, consultas y descargas.</p>
+  <div class="hero-meta"><span>Situación actual + opciones abiertas</span><span>Sin datos reales de pozos</span><span>Lectura sin conexión</span></div>
+</header>
+<div class="layout">
+  <aside class="side" id="indice" aria-label="Navegación">
+    <details>
+    <summary>Índice de contenidos</summary>
+    <nav>
+      <a href="#estado-trabajo">Resumen de avances y pendientes</a>
+      <a href="#panorama">Relevamiento: funcionamiento actual</a>
+      <a href="#mejoras-tecnicas-ui">Mejoras técnicas y de interfaz</a>
+      <a href="#modularizacion">Modularización: avances y pendientes</a>
+      <a href="#gestion-inventario">Gestión de Inventario: del Excel a ACTUAL</a>
+      <a href="#recorrido">1. Lectura paso a paso</a>
+      <a href="#fuentes">2. Fuentes y hojas</a>
+      <a href="#historico">2a. Selección de históricos</a>
+      <a href="#caches">3. Flujo y archivos derivados</a>
+      <a href="#comparar">4. Formatos y herramientas</a>
+      <a href="#piloto">5. Piloto y otras evaluaciones</a>
+      <a href="#descargas">6. Descargas</a>
+      <a href="#futuro">7. Conservación de fuentes</a>
+      <a href="#registro">7a. Registro de cargas</a>
+      <a href="#preguntas">8. Aspectos a definir</a>
+      <a href="#glosario">9. Glosario y documentos</a>
+    </nav>
+    </details>
+  </aside>
+  <main id="contenido">
+    <section class="panel" id="estado-trabajo">
+      <span class="tag evidence">Resumen del trabajo · avances hasta el 10/11/2026</span>
+      <h2>Trabajo realizado y pendiente</h2>
+      <p>El trabajo se centró en comprender y mejorar gradualmente la aplicación existente, procurando conservar sus cálculos y funcionalidades. La documentación y las pruebas mencionadas registran los resultados obtenidos en cada etapa; no equivalen a una puesta en producción ni a una aceptación general de todas las vistas.</p>
+      <div class="grid">
+        <article class="card">
+          <h3>Relevamiento y arranque local</h3>
+          <p>Se identificaron las fuentes, dependencias y pantallas; se configuró el entorno local y se comprobó el arranque y la visualización inicial de la aplicación.</p>
+        </article>
+        <article class="card">
+          <h3>Mejoras técnicas y de interfaz</h3>
+          <p>Se ajustaron navegación y legibilidad, se incorporaron mediciones y se difirió la carga de algunas secciones. También se ensayó un piloto Parquet + DuckDB para Volúmenes Técnicos.</p>
+        </article>
+        <article class="card">
+          <h3>Modularización parcial</h3>
+          <p>Se separaron partes de cálculos, caché e interfaz en módulos más acotados. <code>app.py</code> continúa siendo el punto de entrada y aún concentra responsabilidades importantes.</p>
+        </article>
+        <article class="card">
+          <h3>Gestión de Inventario</h3>
+          <p>Se agregó una gestión local para cargar Inventario por lote a una nueva versión histórica y promoverlo a ACTUAL con revisión, respaldo y registro. El usuario probó el recorrido con un ejemplo ficticio.</p>
+          <p class="small"><strong>Pendiente:</strong> validar el flujo con el equipo y acordar reglas completas de negocio, conservación, identidad y ampliación a otras fuentes.</p>
+        </article>
+      </div>
+      <div class="callout warn"><strong>Qué falta acordar:</strong> prioridades de la modularización restante, validación visual y funcional pendiente, condiciones del servidor y reglas de negocio para ampliar la carga de Excel. El piloto de datos y las alternativas de persistencia compartida son evaluaciones, no una arquitectura aprobada.</div>
+      <p class="source">Fuentes: <a href="Inventario_y_plan_modularizacion_app.md">inventario y plan de modularización</a> · <a href="Bitacora_puesta_en_marcha_local.md">puesta en marcha local</a> · <a href="Seguimiento_Epica_356065/bitacora-mejoras-tecnicas-357083.md">bitácora técnica</a>.</p>
+    </section>
+
+    <section class="panel" id="panorama">
+      <span class="tag">Hoy · comportamiento observado</span>
+      <h2>Relevamiento: cómo funciona la aplicación hoy</h2>
+      <p>La aplicación lee planillas Excel, organiza parte de su información en tablas y prepara mapas, indicadores y descargas. Para evitar repetir algunas lecturas y cálculos, también conserva copias preparadas llamadas <strong>cachés</strong>.</p>
+      <div class="flow" aria-label="Flujo general de datos">
+        <div class="flow-step"><strong>1. Fuentes</strong>Excel en carpetas</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>2. Lectura</strong>Hojas y columnas</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>3. Preparación</strong>Limpiar y relacionar</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>4. Uso</strong>Filtrar y visualizar</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>5. Salida</strong>Descargar resultados</div>
+      </div>
+      <div class="callout"><strong>La clave:</strong> la aplicación puede recibir un lote de Excel de Inventario desde el navegador y guardarlo como una nueva versión histórica. Luego puede promoverse explícitamente a ACTUAL con mapeo y respaldo. «Actualizar» significa limpiar determinadas cachés y volver a consultar las fuentes; no significa subir ni promover archivos.</div>
+      <p>Por defecto se usan las fuentes <strong>actuales</strong>. También pueden seleccionarse versiones históricas de Inventario, Agrupa Pozos y RES-REC, cuando están disponibles. La aplicación puede combinar esas fuentes por separado.</p>
+      <p class="source">Más detalle: <a href="analisis_manejo_archivos_excel.md">relevamiento del manejo de Excel</a> · <a href="../app.py#L13218">selector de versiones en app.py</a>.</p>
+    </section>
+
+    <section class="panel" id="mejoras-tecnicas-ui">
+      <span class="tag">Implementado, validado o pendiente según cada caso</span>
+      <h2>Mejoras técnicas y de interfaz</h2>
+      <p>Los siguientes puntos resumen cambios y verificaciones documentados entre octubre y el 6 de noviembre de 2026. Las cifras de pruebas o tiempos pertenecen a los escenarios indicados y no se suman entre etapas.</p>
+      <div class="grid">
+        <article class="card">
+          <h3>Arranque y ubicación de datos</h3>
+          <p>Se preparó un entorno local y se validó el inicio de Streamlit y la vista inicial. Las rutas de fuentes y caché pueden configurarse por separado.</p>
+          <p class="small"><strong>Límite:</strong> la prueba local utilizó acceso desde la propia computadora; no constituye un despliegue productivo ni habilita acceso corporativo por red.</p>
+        </article>
+        <article class="card">
+          <h3>Navegación y legibilidad</h3>
+          <p>Se ajustó la navegación principal, la indicación de carga y el bloqueo temporal durante cambios de sección. Se recuperaron los modos claro y oscuro y se corrigió el contraste de títulos de expansores.</p>
+          <p class="small"><strong>Pendiente:</strong> confirmar visualmente el ajuste más reciente del ancho del panel lateral con el zoom reducido indicado en la bitácora.</p>
+        </article>
+        <article class="card">
+          <h3>Carga bajo demanda</h3>
+          <p>Algunas secciones y subpestañas se preparan al abrirlas; Pozos Tipo dejó de cargarse durante el arranque de Mapeo si no se selecciona esa sección.</p>
+          <p class="small"><strong>Alcance:</strong> esto evita trabajo que podría no utilizarse, pero traslada parte del tiempo a la primera apertura y no prueba una mejora global por sí solo.</p>
+        </article>
+        <article class="card">
+          <h3>Cachés y errores</h3>
+          <p>Se reforzaron firmas de fuentes, el guardado atómico de PKL y el registro técnico de algunos fallos. La caché puede ubicarse fuera de la carpeta de código.</p>
+          <p class="small"><strong>Límite:</strong> las firmas usan metadatos y las cachés no reemplazan un registro de cargas ni una política de históricos.</p>
+        </article>
+        <article class="card">
+          <h3>Pruebas y diagnóstico</h3>
+          <p>Se incorporaron pruebas automatizadas con datos sintéticos, pruebas de navegación y marcas de tiempo para separar etapas de carga, filtros y cálculos.</p>
+          <p class="small"><strong>Alcance:</strong> los resultados fueron registrados por etapa; no verifican automáticamente todos los datos reales, escenarios o condiciones futuras del servidor.</p>
+        </article>
+        <article class="card">
+          <h3>Compatibilidad de la interfaz</h3>
+          <p>Se actualizaron usos de opciones y componentes de Streamlit y se centralizaron estilos globales para facilitar su mantenimiento.</p>
+          <p class="small"><strong>Pendiente:</strong> seguir validando la presentación en las secciones afectadas y revisar más adelante el HTML dinámico generado desde Python.</p>
+        </article>
+      </div>
+      <h3>Medición y piloto de Volúmenes Técnicos</h3>
+      <p>Se instrumentaron tiempos y se identificó QA/QC como una etapa relevante en algunas recargas de Mapeo. Por separado, se comparó la ruta existente pandas/PKL con un piloto opcional Parquet + DuckDB para datos técnicos de gran volumen. El detalle y las condiciones de la comparación están en <a href="#piloto">la sección del piloto</a>.</p>
+      <div class="callout warn"><strong>Resultado y límite:</strong> el piloto mostró resultados útiles en escenarios locales concretos y conserva pandas/PKL como ruta predeterminada. Quedan por definir la operación de snapshots, las mediciones comparables en el entorno de destino y la adopción, si corresponde. No se debe presentar como una mejora demostrada para toda la aplicación.</div>
+      <h3>Próximos pasos para acordar</h3>
+      <ol>
+        <li>Priorizar las próximas extracciones de código y completar las validaciones funcionales y visuales pendientes.</li>
+        <li>Repetir mediciones comparables donde aporten una decisión, distinguiendo carga de datos, cálculos, gráficos y descargas.</li>
+        <li>Definir con los responsables de infraestructura la operación del servidor, acceso, permisos, respaldo y recuperación antes de una publicación productiva.</li>
+        <li>Acordar reglas completas de recepción, validación, trazabilidad y conservación de Excel antes de ampliar la carga y definir su operación estable.</li>
+      </ol>
+      <p class="source">Detalle: <a href="Bitacora_puesta_en_marcha_local.md">bitácora de puesta en marcha</a> · <a href="Seguimiento_Epica_356065/bitacora-mejoras-tecnicas-357083.md">cambios, mediciones y verificaciones</a> · <a href="Seguimiento_Epica_356065/recomendacion-piloto-parquet-duckdb.md">recomendación del piloto</a> · <a href="../assets/app.css">estilos de la aplicación</a>.</p>
+    </section>
+
+    <section class="panel" id="modularizacion">
+      <span class="tag">Implementado parcialmente · continuidad propuesta</span>
+      <h2>Modularización: avances y trabajo pendiente</h2>
+      <p><strong>Modularizar</strong> significa organizar el programa en piezas con responsabilidades más claras. Es similar a separar la lectura de datos, los cálculos y la construcción de pantallas para poder mantener y probar cada parte sin tener que modificar todo junto. El objetivo no es cambiar resultados de negocio ni reducir líneas por sí mismo.</p>
+      <div class="flow" aria-label="Organización general del código">
+        <div class="flow-step"><strong>app.py</strong>Inicio, navegación y coordinación</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Datos y caché</strong>Rutas, fuentes y almacenamiento derivado</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Cálculos</strong>Reglas y tablas preparadas</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Interfaz</strong>Secciones y componentes visuales</div>
+      </div>
+      <p class="small">El esquema muestra responsabilidades, no una secuencia única de ejecución: la aplicación combina estos módulos según la sección utilizada.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Área</th><th>Avances realizados</th><th>Qué continúa pendiente</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Configuración, fuentes y caché</strong></td><td>Se organizaron las rutas, la búsqueda de versiones de fuentes y la persistencia de caché de Inventario y Pozos Tipo en módulos dedicados.</td><td>Seguir delimitando dependencias y revisar por separado la compatibilidad de formatos e invalidación de caché.</td></tr>
+            <tr><td><strong>Clasificaciones y QA/QC</strong></td><td>Se separaron convenciones de clasificación, colores y preparación de categorías por pozo; también el resumen SEC/PRMS y el balance Previa/Nueva.</td><td>Continuar caracterizando y separando responsabilidades sin alterar categorías, unidades o resultados. Extraer código no demuestra, por sí mismo, una mejora de velocidad.</td></tr>
+            <tr><td><strong>Reservas vs PA</strong></td><td>Se separaron el cruce entre PA e Inventario, la preparación de datos y componentes de su interfaz y visualizaciones.</td><td>Mantener pruebas de los cruces y de sus consumidores al continuar la separación de otras secciones.</td></tr>
+            <tr><td><strong>RES-REC</strong></td><td>Se extrajeron el resumen de volúmenes y componentes como el contexto, indicadores, gráficos y tabla de presentación.</td><td>Completar gradualmente el resto del flujo y sus dependencias; parte permanece en <code>app.py</code>.</td></tr>
+            <tr><td><strong>Resto del tablero</strong></td><td><code>app.py</code> conserva la navegación principal y coordina las piezas ya separadas.</td><td>Delimitar y trasladar por etapas otras responsabilidades de Mapeo, Pozos Tipo y Volúmenes Técnicos; revisar después el HTML dinámico y simplificar la coordinación.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Cómo se propone continuar</summary>
+        <ol>
+          <li>Elegir una responsabilidad concreta y documentar qué datos recibe, qué devuelve y de qué estado depende.</li>
+          <li>Caracterizar su comportamiento con ejemplos y pruebas antes de moverla.</li>
+          <li>Extraerla de forma acotada, manteniendo <code>app.py</code> como coordinador y evitando dependencias circulares.</li>
+          <li>Comprobar filtros, cálculos, navegación y descargas afectados; documentar el resultado y los límites de la validación.</li>
+        </ol>
+        <p>Es un plan gradual sujeto a revisión. Modularización, optimización de rendimiento y diseño de la ingesta son trabajos relacionados, pero no son la misma tarea.</p>
+      </details>
+      <p class="source">Detalle y fases: <a href="Inventario_y_plan_modularizacion_app.md">inventario y plan de modularización</a> · Ejemplos: <a href="../src/cache/inventory_cache.py">caché de Inventario</a> · <a href="../src/pa/matching.py">cruce PA–Inventario</a> · <a href="../src/resrec/volume_summary.py">resumen RES-REC</a>.</p>
+    </section>
+
+    <section class="panel" id="gestion-inventario">
+      <span class="tag evidence">Implementación local · prueba con datos ficticios · 10/11/2026</span>
+      <h2>Gestión de Inventario: del Excel a ACTUAL</h2>
+      <p>Antes se dejaban los libros en carpetas y la app los leía. Ahora hay una pantalla amplia, <strong>Gestionar cargas de Inventario</strong>, para guardar una versión histórica y, si se decide, convertirla en ACTUAL. Son <strong>dos acciones separadas</strong>: cargar un archivo no cambia automáticamente el tablero actual.</p>
+      <div class="flow" aria-label="De la carga histórica a la consulta del inventario actual">
+        <div class="flow-step"><strong>1. Cargar</strong>Elegir libros, período y responsable declarado</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>2. Guardar</strong>Crear histórico nuevo sin cambiar ACTUAL</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>3. Revisar</strong>Relacionar libros y decidir qué conservar</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>4. Promover</strong>Respaldar y copiar según la decisión</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>5. Consultar</strong>Volver al tablero y leer ACTUAL</div>
+      </div>
+      <div class="grid">
+        <article class="card"><h3>ACTUAL</h3><p>Es el conjunto de libros que la app lee directamente de la carpeta de Inventario. No significa por sí solo que exista una aprobación corporativa.</p></article>
+        <article class="card"><h3>Histórico</h3><p>Es una carpeta por año y versión. Puede consultarse sin convertirla en ACTUAL; la selección de Inventario es independiente de otras fuentes.</p></article>
+        <article class="card"><h3>Respaldo</h3><p>Es una copia del ACTUAL anterior guardada aparte. Protege la operación, pero <strong>no aparece automáticamente en el selector histórico</strong>.</p></article>
+        <article class="card"><h3>Registro</h3><p>La app registra intentos y promociones en SQLite local, con fecha, responsable declarado y resultado. No comprueba identidad ni reemplaza un respaldo corporativo.</p></article>
+      </div>
+      <details open>
+        <summary>¿Qué revisa la carga y qué no puede asegurar?</summary>
+        <p>Recibe uno o más <code>.xlsx</code>/<code>.xlsm</code>, comprueba el tipo de libro, la hoja <code>Inventario-Crono</code> y columnas básicas de identificación y coordenadas en la segunda fila. Rechaza una versión existente y duplicados de nombre o contenido dentro del lote. Conserva los libros y nombres originales.</p>
+        <p><strong>La persona declara que el lote está completo:</strong> la app no comprueba que estén todas las áreas ni valida cada fila o regla de negocio. La carga no ejecuta el procesamiento de Inventario. Una carpeta marcada como incompleta queda oculta y requiere revisión.</p>
+      </details>
+      <details open>
+        <summary>¿Cómo funciona el mapeo antes de convertir en ACTUAL?</summary>
+        <p>Para cada libro histórico se elige un libro actual que reemplazar o se indica que se agregará. Los actuales sin reemplazo se pueden conservar o retirar; conservarlos puede mezclar períodos. La tabla de revisión permite comprobar esas decisiones antes de confirmar.</p>
+        <p>Ejemplo: si <code>inventario_nuevo.xlsx</code> reemplaza <code>inventario_anterior.xlsx</code>, se retira el anterior y se copia el nuevo <strong>con su propio nombre</strong>. El mapeo no lo renombra. Los originales históricos no cambian.</p>
+      </details>
+      <details open>
+        <summary>¿Qué pasa con el ACTUAL anterior y si algo falla?</summary>
+        <p>Antes del cambio se guarda una copia verificable en <code>.mapeo_ingesta\respaldos</code> y se registra su ubicación. Si ocurre un error se intenta restaurar; si una interrupción deja la operación pendiente, la app bloquea la lectura y ofrece intentar recuperar el respaldo. Si hubo cambios externos, puede requerirse revisión manual.</p>
+        <p>El selector histórico muestra carpetas históricas, no respaldos. Si el ACTUAL anterior provenía de una versión histórica que aún existe, esa versión sigue consultable; si se colocó manualmente, puede no tener año ni nombre histórico. <strong>Pendiente:</strong> acordar cómo identificarlo, mostrarlo y revertir una promoción ya completada.</p>
+        <p class="small">La publicación de varios archivos no es una transacción atómica nativa. La coordinación cubre la aplicación principal, no ediciones manuales ni otras aplicaciones. Se necesita escritura en <code>.mapeo_ingesta</code>; no editar las carpetas durante la promoción.</p>
+      </details>
+      <details open>
+        <summary>¿Por qué aparece el aviso de HUB/AdR?</summary>
+        <p>La aplicación busca información del pivot mediante la combinación <strong>nombre del archivo + UMR ID</strong>. Si no encuentra el par, el pozo puede mostrarse, pero AdR, Área, HUB, Tipo de Área o Tipo de Inventario pueden quedar vacíos y afectar filtros o agrupaciones.</p>
+        <p>La advertencia de promoción comprueba si el <em>nombre</em> figura entre las claves válidas del pivot; no verifica todas las UMR. Que el nombre exista tampoco garantiza el cruce completo. Antes de usar datos reales se deben revisar ambas claves con el responsable, sin cambiar nombres o el pivot a ciegas.</p>
+        <div class="callout">En la prueba <code>2099/Q4-2099</code>, <code>inventario_historico.xlsx</code> era ficticio. El aviso por su nombre era esperable; se observó un pozo en el mapa y filtros sin opciones. No es una validación de resultados de negocio.</div>
+      </details>
+      <details open>
+        <summary>¿Tengo que presionar «Actualizar Inventario»?</summary>
+        <p><strong>Después de promover:</strong> si el refresco de sesión finalizó correctamente, no. Volvé al tablero: la sesión vuelve a ACTUAL y carga los datos o reutiliza una caché válida. Si el refresco falla, la app muestra una advertencia. Otras sesiones pueden mostrar la vista anterior hasta su próxima interacción.</p>
+        <p><strong>Después de cargar un histórico:</strong> elegí la versión en «Versiones de datos» y volvé al tablero; no hace falta pulsar el botón solo por haberla cargado. Presionar «Actualizar Inventario» fuerza la recarga de la fuente seleccionada, pero no mueve libros ni cambia qué versión es ACTUAL.</p>
+        <p>Un histórico también puede tener sus propios PKL. La firma de caché habitual usa metadatos de archivo; la huella SHA-256 de la revisión de promoción sirve para verificar contenido. Son controles distintos y ninguno sustituye el respaldo.</p>
+      </details>
+      <div class="callout warn"><strong>Qué se probó y qué falta:</strong> pasaron 87 pruebas focalizadas con libros ficticios y otras 16 tras aclarar los mensajes. El usuario probó localmente una carga y promoción ficticias; no es una aceptación integral de reglas de negocio ni de producción. Faltan la validación con casos representativos, identidad y permisos, política de respaldos y decisiones sobre el ACTUAL anterior. Los últimos mensajes de ayuda requieren una nueva comprobación visual.</div>
+      <p>La gestión de Inventario no actualiza Agrupa Pozos, RES-REC, los pivots ni los snapshots del piloto Parquet/DuckDB. La coincidencia temporal entre esas fuentes sigue siendo una decisión funcional.</p>
+      <p class="source">Guía detallada y evidencias: <a href="gestion_inventario_carga_y_promocion.md">Gestión de Inventario</a> · <a href="../README.md#carga-de-una-versi%C3%B3n-hist%C3%B3rica-de-inventario">instrucciones operativas</a> · <a href="Bitacora_puesta_en_marcha_local.md">bitácora local</a>.</p>
+    </section>
+
+    <section class="panel" id="recorrido">
+      <span class="tag">Interactivo</span>
+      <h2>1. Lectura y procesamiento paso a paso</h2>
+      <p>Elegí una etapa para ver qué ocurre. Este recorrido describe el camino principal; las reglas concretas varían según la fuente.</p>
+      <div class="tabs" role="group" aria-label="Etapas del recorrido">
+        <button type="button" aria-pressed="true" data-group="trip" data-target="trip-source">1 · Elegir fuente</button>
+        <button type="button" aria-pressed="false" data-group="trip" data-target="trip-read">2 · Leer</button>
+        <button type="button" aria-pressed="false" data-group="trip" data-target="trip-clean">3 · Normalizar</button>
+        <button type="button" aria-pressed="false" data-group="trip" data-target="trip-join">4 · Relacionar</button>
+        <button type="button" aria-pressed="false" data-group="trip" data-target="trip-use">5 · Mostrar</button>
+      </div>
+      <div class="stage" id="trip-source" data-panel-group="trip">
+        <h3>1 · Selección de la fuente</h3>
+        <p>La aplicación busca los datos en una <strong>carpeta principal</strong>. Por defecto utiliza la carpeta del proyecto, aunque puede configurarse otra ubicación mediante la variable de entorno <code>MAPEO_DATA_DIR</code> o al iniciar la aplicación con <code>-DataRoot</code>.</p>
+        <p>Dentro de esa carpeta, el usuario puede seleccionar fuentes <strong>ACTUALES o históricas</strong>. Al cambiar de versión, la aplicación reinicia algunos filtros y descarta parte de las tablas y gráficos preparados para la selección anterior. Luego carga los datos de la fuente elegida, que pueden provenir de una caché o de los Excel, según el caso.</p>
+        <p>Este cambio no borra los archivos Excel originales.</p>
+      </div>
+      <div class="stage" id="trip-read" data-panel-group="trip" hidden>
+        <h3>2 · Lectura de hojas y columnas</h3>
+        <p><code>Inventario-Crono</code>, <code>Inicio</code> y <code>DATOS</code> son nombres de <strong>hojas o pestañas dentro de un libro Excel</strong>, no nombres de archivos ni extensiones como <code>.xlsx</code> o <code>.xlsm</code>.</p>
+        <p>En el recorrido habitual, la app lee los libros <code>.xlsx</code>/<code>.xlsm</code> ubicados directamente en la carpeta de Inventario y busca en cada uno la hoja <code>Inventario-Crono</code>. Allí espera los nombres de las columnas en la <strong>segunda fila</strong>, por ejemplo <code>Pozo DBU</code>, <code>Pad</code> y <code>Nivel</code>. Si existe la hoja <code>Inicio</code>, puede obtener de ella información complementaria, como el área y el fluido.</p>
+        <p>El lector también contempla <code>DATOS</code>, otra hoja posible que usa una estructura anterior. <strong>Solo cuando recibe un archivo individual</strong> intenta leer esa hoja y le da prioridad si el libro también contiene <code>Inventario-Crono</code>. Al recorrer una carpeta, no utiliza <code>DATOS</code> como alternativa.</p>
+      </div>
+      <div class="stage" id="trip-clean" data-panel-group="trip" hidden>
+        <h3>3 · Normalización</h3>
+        <p>Normalizar significa preparar los datos para que la aplicación pueda utilizarlos. En Inventario, se recortan espacios en textos y encabezados, se convierten fechas y números y se calculan algunas columnas.</p>
+        <ul>
+          <li>Si falta una columna esperada, se crea vacía. Si una fecha o un número no se puede interpretar, se convierte en un valor vacío.</li>
+          <li>Se descartan las filas sin <code>Pozo DBU</code> o sin alguna de las coordenadas de Boca, LP o EP. Por ejemplo, si un libro tiene tres pozos y uno carece de una coordenada, podría continuar con los otros dos.</li>
+        </ul>
+        <p>El lector intenta aprovechar las filas válidas: <strong>no genera un reporte completo de cada fila descartada y su motivo</strong>. Si ningún libro de la carpeta aporta filas válidas, produce un error general.</p>
+        <h3>Resultado de la normalización</h3>
+        <p>La salida inmediata es un <strong>DataFrame de pandas</strong>: una tabla que la aplicación mantiene en memoria para realizar filtros, cruces, mapas y otras vistas. Si se leen varios libros de Inventario, primero normaliza sus filas y después reúne las válidas en una tabla consolidada.</p>
+        <p>Cuando necesita cargar Inventario y no recupera un PKL de disco, la app obtiene esa tabla —leyendo los Excel o reutilizando la caché de Streamlit— e <strong>intenta guardarla en un PKL antes de cruzarla con HUB/AdR y GOR</strong>. Si ya hay un PKL válido puede reutilizarlo; si falla el guardado, puede continuar con los datos en memoria.</p>
+        <div class="flow" aria-label="Salida de la normalización">
+          <div class="flow-step"><strong>Excel original</strong>Archivo de entrada</div><span class="arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><strong>DataFrame</strong>Inventario consolidado</div><span class="arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><strong>Caché</strong>Reutilizar o intentar guardar PKL</div><span class="arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><strong>Cruces y vistas</strong>HUB, GOR, filtros y mapas</div>
+        </div>
+        <p><strong>No todas las fuentes siguen la misma ruta:</strong> Pozos Tipo y la ruta pandas de Técnicos también tienen PKL propios; RES-REC, PA y los pivots usan sus propias cachés de Streamlit y pueden pasar a los cruces sin crear un PKL específico. El Excel original no se modifica. Un PKL no es un reporte de validación ni un Excel nuevo; las descargas se generan aparte.</p>
+      </div>
+      <div class="stage" id="trip-join" data-panel-group="trip" hidden>
+        <h3>4 · Cruce entre fuentes</h3>
+        <p>Se suman datos de otras fuentes: por ejemplo, HUB/AdR por archivo y UMR, y GOR por Pozo Tipo. Técnicos y RES-REC se relacionan con el inventario a través de UMR. Cada fuente tiene sus propias reglas y su tratamiento de errores y repetidos.</p>
+      </div>
+      <div class="stage" id="trip-use" data-panel-group="trip" hidden>
+        <h3>5 · Consultar y descargar</h3>
+        <p>La aplicación aplica los filtros de la pantalla y construye tablas, mapas y gráficos. Desde algunas vistas puede entregar un Excel nuevo o un TXT con los resultados; no son copias exactas del archivo original.</p>
+        <p><strong>Preparar y descargar son pasos distintos:</strong> en la pestaña Datos, los archivos no se preparan solo por filtrar. Al activar «Preparar archivos de descarga TXT / Excel», la app prepara ambos formatos en memoria, o reutiliza una copia en caché, antes de presionar «Descargar».</p>
+        <p>El clic en «Descargar» entrega el archivo al navegador. En los flujos revisados, el Excel de descarga no se guarda como archivo permanente en una carpeta del servidor; si se prepara y no se descarga, igualmente puede consumir tiempo y memoria. En otras secciones, el momento de preparación cambia.</p>
+        <p>La sección <a href="#descargas">Descargas</a> incluye una recomendación para evaluar este comportamiento.</p>
+      </div>
+      <noscript><p class="callout warn">JavaScript está desactivado: todas las etapas se muestran juntas en lugar de los botones interactivos.</p></noscript>
+      <p class="source">Código: <a href="../src/loaders/inventario_loader.py#L237">normalización</a> · <a href="../src/loaders/inventario_loader.py#L359">lectura de inventario</a> · <a href="../app.py#L14128">uso en la app</a>.</p>
+    </section>
+
+    <section class="panel" id="fuentes">
+      <span class="tag">Hoy · varias piezas</span>
+      <h2>2. Fuentes y hojas de entrada</h2>
+      <p>Cada familia de archivos aporta información diferente. Encontrar un archivo con extensión Excel no garantiza que contenga la hoja o las columnas esperadas.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fuente</th><th>Qué aporta</th><th>Qué se busca</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Inventario</strong></td><td>Pozos, categorías, coordenadas y atributos.</td><td><code>Inventario-Crono</code>; <code>Inicio</code> aporta metadatos. En archivo individual también se contempla <code>DATOS</code>.</td></tr>
+            <tr><td><strong>Pivot HUB / AdR</strong></td><td>Área y contexto del inventario.</td><td><code>01_Hub y AdR.xlsx</code>, hoja <code>AREAS</code>; vínculo por archivo + UMR ID.</td></tr>
+            <tr><td><strong>Pivot GOR</strong></td><td>GOR relacionado con Pozo Tipo.</td><td><code>00_GOR_PoTi.xlsx</code>, hoja <code>GOR_PoTi</code>; vínculo por P Tipo.</td></tr>
+            <tr><td><strong>Pozos Tipo</strong></td><td>Curvas y parámetros de referencia.</td><td>Hojas equivalentes a <code>PozosTipo</code> dentro de libros de inventario.</td></tr>
+            <tr><td><strong>Agrupa Pozos</strong></td><td>Base de Volúmenes Técnicos por SEC o PRMS.</td><td>Hoja equivalente a <code>Salida_Inventario</code> y columna UMR ID.</td></tr>
+            <tr><td><strong>RES-REC</strong></td><td>Información de reservas y recursos por SEC o PRMS.</td><td>Hoja equivalente a <code>Reservas y Recursos</code> y una columna de UMR.</td></tr>
+            <tr><td><strong>Plan Anual</strong></td><td>Pozos PA y fecha PEM para cruces con inventario.</td><td><code>DATOS PA.xlsx</code>, hoja <code>PA</code> y cuatro columnas requeridas.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>¿Qué pasa con errores y repetidos?</summary>
+        <p>Depende de la fuente. En Inventario algunas excepciones de lectura se capturan y los libros o filas sin datos válidos pueden omitirse; la concatenación no elimina automáticamente pozos repetidos entre libros. En GOR, un PoTi con valores distintos se informa como conflicto y se deja una fila. En HUB se conserva la primera fila por archivo + UMR. Técnicos reúne diagnósticos por archivo; RES-REC muestra diagnóstico cuando la base completa queda vacía.</p>
+        <p>No hay una única política común que garantice «archivo inválido rechazado sin afectar datos anteriores» para todas las fuentes. Eso es una necesidad a definir, no un comportamiento ya implementado.</p>
+      </details>
+      <details>
+        <summary>Una diferencia importante entre el selector y los lectores</summary>
+        <p>El selector histórico busca archivos recursivamente y acepta más extensiones que algunos lectores. Inventario, Técnicos y RES-REC leen archivos del nivel superior de sus carpetas respectivas y no comparten exactamente la misma lista de formatos. Una versión puede aparecer en el selector y aun así no resultar legible por el proceso correspondiente.</p>
+      </details>
+      <p class="source">Reglas completas y rutas: <a href="analisis_manejo_archivos_excel.md#otras-fuentes-le%C3%ADdas-por-la-app-principal">relevamiento de fuentes</a> · <a href="../src/loaders/source_versions.py#L17">selector de versiones</a>.</p>
+    </section>
+
+    <section class="panel" id="historico">
+      <span class="tag">Hoy · selección de versiones</span>
+      <h2>2a. Fuentes históricas y caché de Inventario</h2>
+      <p>La lista de históricos se construye a partir de <strong>carpetas y archivos Excel existentes</strong>. No utiliza un Excel de registro ni la existencia de un <code>.pkl</code> para decidir qué versiones mostrar. Las cargas nuevas de Inventario también quedan registradas en SQLite, pero ese registro no incluye automáticamente los históricos que ya existían.</p>
+      <div class="flow" aria-label="Descubrimiento actual de versiones históricas">
+        <div class="flow-step"><strong>Carpeta histórica</strong>Inventario / HISTORICO</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Año</strong>Carpeta de cuatro dígitos</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Versión</strong>Subcarpeta con algún Excel</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Selección</strong>La app apunta a esa carpeta</div>
+      </div>
+      <p>Por ejemplo, <code>01-Inventarios\HISTORICO\2025\Q4-2025</code> sería la carpeta de la versión elegida. La raíz puede variar según la configuración de <code>MAPEO_DATA_DIR</code>. El selector busca archivos con extensiones <code>.xlsx</code>, <code>.xlsm</code>, <code>.xlsb</code> o <code>.xls</code>, incluso en subcarpetas, e ignora archivos temporales de Office.</p>
+      <div class="callout warn"><strong>Aparecer en la lista no equivale a una validación funcional completa.</strong> El selector comprueba la presencia de archivos por extensión, no su contenido. El cargador nuevo comprueba estructura básica y oculta las versiones con cargas incompletas, pero el selector sigue mostrando históricos existentes no cargados por ese proceso. El lector de Inventario por carpeta consume <code>.xlsx</code> y <code>.xlsm</code> del nivel superior y busca <code>Inventario-Crono</code>.</div>
+      <h3>Qué ocurre al cambiar la selección de Inventario</h3>
+      <ol>
+        <li>Si cambia la combinación activa de fuentes, la app limpia parte del estado de la sesión y marca una recarga de Inventario.</li>
+        <li>En esa recarga <strong>omite la lectura directa del PKL de Inventario</strong> y llama al lector con caché de Streamlit para la ruta elegida.</li>
+        <li>Si Streamlit ya tiene el resultado para esa ruta y firma de metadatos, puede reutilizarlo; si no, lee y normaliza los Excel de la carpeta. Luego intenta guardar un PKL derivado para esa fuente.</li>
+        <li>En un rerun sin cambio puede reutilizar los datos ya cargados en la sesión. En otras cargas sin recarga forzada, si necesita cargar datos, puede intentar primero un PKL compatible; si no lo encuentra, consulta la caché de Streamlit y, si allí tampoco están, lee los Excel.</li>
+      </ol>
+      <p>La caché Streamlit de este lector usa la <strong>ruta y una firma de metadatos</strong>. Un cambio detectable en la carpeta provoca una nueva carga en la próxima interacción, pero no se calcula un hash completo de los libros: conservar exactamente tamaño y fecha puede ocultar un reemplazo externo. El lector también mantiene metadatos de hojas e <code>Inicio</code> por ruta, que se limpian al forzar la actualización y antes de leer cuando no hay un PKL válido.</p>
+      <p>Inventario, Agrupa Pozos y RES-REC se seleccionan por separado: puede verse Inventario histórico con Agrupa Pozos y RES-REC actuales. Los pivots HUB y GOR siguen su ubicación configurada. La selección por sí sola no certifica que todas las fuentes correspondan al mismo corte histórico.</p>
+      <p class="source">Código: <a href="../src/loaders/source_versions.py#L17">descubrimiento de versiones</a> · <a href="../src/ui/components/source_version_selector.py#L46">selector</a> · <a href="../app.py#L13269">cambio de contexto</a> · <a href="../app.py#L1255">carga de Inventario</a> · <a href="../src/loaders/inventario_loader.py#L359">lectura desde carpeta</a>.</p>
+    </section>
+
+    <section class="panel" id="caches">
+      <span class="tag">Hoy · copias para trabajar más rápido</span>
+      <h2>3. ¿Qué guardamos y dónde?</h2>
+      <p>Una <strong>caché</strong> es una copia preparada que se puede reutilizar para evitar parte de la lectura o el cálculo. No es necesariamente la fuente original ni un registro de auditoría.</p>
+      <h3>Flujo general por fuente</h3>
+      <p>El diagrama reúne las rutas principales de la app. Cada fila es una fuente o un proceso distinto; <strong>no todos se ejecutan juntos</strong>. Las cajas verdes representan archivos derivados en disco y las violetas, datos o cachés en memoria. La línea punteada indica el piloto opcional.</p>
+      <figure class="diagram">
+        <figcaption class="small">Flujo observado: fuentes, preparación, archivos derivados y utilización. Desplazá el diagrama horizontalmente si no se ve completo.</figcaption>
+        <div class="diagram-scroll" tabindex="0" role="region" aria-label="Diagrama desplazable de procesamiento y archivos">
+          <svg viewBox="0 0 1080 970" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Fuentes y archivos derivados de la aplicación</title>
+            <desc id="diagram-desc">Inventario y Pozos Tipo producen sus propias cachés PKL. Agrupa Pozos produce una caché PKL por marco y, solo en el piloto, un Parquet generado por separado desde ese PKL. RES-REC, los pivots y PA se procesan con cachés de Streamlit. Las vistas pueden generar descargas XLSX o TXT en memoria.</desc>
+            <defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#54717e"></path></marker></defs>
+            <text class="lane-title" x="20" y="30">FUENTE EXISTENTE</text>
+            <text class="lane-title" x="270" y="30">LECTURA Y PREPARACIÓN</text>
+            <text class="lane-title" x="520" y="30">CACHÉ / ARCHIVO DERIVADO</text>
+            <text class="lane-title" x="775" y="30">USO EN LA APLICACIÓN</text>
+
+            <rect class="node-source" x="20" y="55" width="215" height="95" rx="10"></rect>
+            <text x="32" y="78"><tspan class="node-title">Inventario · Excel</tspan><tspan class="node-text" x="32" dy="21">01-Inventarios</tspan><tspan class="node-text" x="32" dy="20">Inventario-Crono / Inicio</tspan></text>
+            <rect class="node-process" x="270" y="55" width="215" height="95" rx="10"></rect>
+            <text x="282" y="78"><tspan class="node-title">Lectura y normalización</tspan><tspan class="node-text" x="282" dy="21">Pozos y coordenadas</tspan><tspan class="node-text" x="282" dy="20">Conversión y filtros básicos</tspan></text>
+            <rect class="node-file" x="520" y="55" width="220" height="95" rx="10"></rect>
+            <text x="532" y="78"><tspan class="node-title">Caché de inventario · PKL</tspan><tspan class="node-text" x="532" dy="21">inventory_v2_umr_id_</tspan><tspan class="node-text" x="532" dy="20">..._&lt;firma&gt;.pkl</tspan></text>
+            <rect class="node-memory" x="775" y="55" width="235" height="95" rx="10"></rect>
+            <text x="787" y="78"><tspan class="node-title">Inventario en memoria</tspan><tspan class="node-text" x="787" dy="21">Vista, cruces y filtros</tspan><tspan class="node-text" x="787" dy="20">Mapas, QA/QC y otras secciones</tspan></text>
+            <path class="connector" d="M235 102 H270"></path><path class="connector" d="M485 102 H520"></path><path class="connector" d="M740 102 H775"></path>
+
+            <rect class="node-source" x="20" y="180" width="215" height="95" rx="10"></rect>
+            <text x="32" y="203"><tspan class="node-title">Pozos Tipo · Excel</tspan><tspan class="node-text" x="32" dy="21">Libros de inventario</tspan><tspan class="node-text" x="32" dy="20">Hojas tipo PozosTipo</tspan></text>
+            <rect class="node-process" x="270" y="180" width="215" height="95" rx="10"></rect>
+            <text x="282" y="203"><tspan class="node-title">Consolidación</tspan><tspan class="node-text" x="282" dy="21">Curvas y parámetros</tspan><tspan class="node-text" x="282" dy="20">Periodo, gas y oil</tspan></text>
+            <rect class="node-file" x="520" y="180" width="220" height="95" rx="10"></rect>
+            <text x="532" y="203"><tspan class="node-title">Cachés de Pozos Tipo · PKL</tspan><tspan class="node-text" x="532" dy="21">pozos_tipo_...pkl</tspan><tspan class="node-text" x="532" dy="20">pt_fig_cache__...pkl</tspan></text>
+            <rect class="node-memory" x="775" y="180" width="235" height="95" rx="10"></rect>
+            <text x="787" y="203"><tspan class="node-title">Curvas y figuras</tspan><tspan class="node-text" x="787" dy="21">Caché en sesión y visual</tspan><tspan class="node-text" x="787" dy="20">Detalle y gráficos</tspan></text>
+            <path class="connector" d="M235 227 H270"></path><path class="connector" d="M485 227 H520"></path><path class="connector" d="M740 227 H775"></path>
+
+            <rect class="node-source" x="20" y="305" width="215" height="95" rx="10"></rect>
+            <text x="32" y="328"><tspan class="node-title">Agrupa Pozos · Excel</tspan><tspan class="node-text" x="32" dy="21">02-Agrupa Pozos / SEC-PRMS</tspan><tspan class="node-text" x="32" dy="20">Hoja Salida_Inventario</tspan></text>
+            <rect class="node-process" x="270" y="305" width="215" height="95" rx="10"></rect>
+            <text x="282" y="328"><tspan class="node-title">Lectura técnica · pandas</tspan><tspan class="node-text" x="282" dy="21">Detectar hoja y UMR</tspan><tspan class="node-text" x="282" dy="20">Consolidar por marco</tspan></text>
+            <rect class="node-file" x="520" y="305" width="220" height="95" rx="10"></rect>
+            <text x="532" y="328"><tspan class="node-title">Caché técnica · PKL</tspan><tspan class="node-text" x="532" dy="21">tecnicos/agrupa_pozos_</tspan><tspan class="node-text" x="532" dy="20">SEC/PRMS_&lt;firma&gt;.pkl</tspan></text>
+            <rect class="node-memory" x="775" y="305" width="235" height="95" rx="10"></rect>
+            <text x="787" y="328"><tspan class="node-title">Ruta pandas · predeterminada</tspan><tspan class="node-text" x="787" dy="21">Base técnica en sesión</tspan><tspan class="node-text" x="787" dy="20">Filtros, resúmenes y perfiles</tspan></text>
+            <path class="connector" d="M235 352 H270"></path><path class="connector" d="M485 352 H520"></path><path class="connector" d="M740 352 H775"></path>
+
+            <rect class="node-process" x="270" y="445" width="215" height="95" rx="10"></rect>
+            <text x="282" y="468"><tspan class="node-title">Piloto · proceso separado</tspan><tspan class="node-text" x="282" dy="21">Generar desde PKL confiable</tspan><tspan class="node-text" x="282" dy="20">Una vez por versión</tspan></text>
+            <rect class="node-file" x="520" y="445" width="220" height="95" rx="10"></rect>
+            <text x="532" y="468"><tspan class="node-title">Snapshot · Parquet</tspan><tspan class="node-text" x="532" dy="21">tecnicos/parquet/</tspan><tspan class="node-text" x="532" dy="20">agrupa_pozos_...parquet</tspan></text>
+            <rect class="node-memory" x="775" y="445" width="235" height="95" rx="10"></rect>
+            <text x="787" y="468"><tspan class="node-title">Piloto · DuckDB + pandas</tspan><tspan class="node-text" x="787" dy="21">Consultar UMR seleccionadas</tspan><tspan class="node-text" x="787" dy="20">Resultado pandas en sesión</tspan></text>
+            <path class="connector optional" d="M630 400 V420 H377 V445"></path><path class="connector optional" d="M485 492 H520"></path><path class="connector optional" d="M740 492 H775"></path>
+
+            <rect class="node-source" x="20" y="585" width="215" height="95" rx="10"></rect>
+            <text x="32" y="608"><tspan class="node-title">RES-REC · Excel</tspan><tspan class="node-text" x="32" dy="21">03-RES-REC / SEC-PRMS</tspan><tspan class="node-text" x="32" dy="20">Reservas y Recursos</tspan></text>
+            <rect class="node-process" x="270" y="585" width="215" height="95" rx="10"></rect>
+            <text x="282" y="608"><tspan class="node-title">Lectura RES-REC</tspan><tspan class="node-text" x="282" dy="21">Buscar hoja y UMR</tspan><tspan class="node-text" x="282" dy="20">Consolidar por marco</tspan></text>
+            <rect class="node-memory" x="520" y="585" width="220" height="95" rx="10"></rect>
+            <text x="532" y="608"><tspan class="node-title">Caché Streamlit</tspan><tspan class="node-text" x="532" dy="21">Datos en memoria</tspan><tspan class="node-text" x="532" dy="20">No se genera PKL específico</tspan></text>
+            <rect class="node-memory" x="775" y="585" width="235" height="95" rx="10"></rect>
+            <text x="787" y="608"><tspan class="node-title">Vista RES-REC</tspan><tspan class="node-text" x="787" dy="21">Filtro por UMR del inventario</tspan><tspan class="node-text" x="787" dy="20">Tablas e indicadores</tspan></text>
+            <path class="connector" d="M235 632 H270"></path><path class="connector" d="M485 632 H520"></path><path class="connector" d="M740 632 H775"></path>
+
+            <rect class="node-source" x="20" y="710" width="215" height="95" rx="10"></rect>
+            <text x="32" y="733"><tspan class="node-title">Pivots y PA · Excel</tspan><tspan class="node-text" x="32" dy="21">00-Archivos_Pivot / 05-PA</tspan><tspan class="node-text" x="32" dy="20">HUB, GOR y Plan Anual</tspan></text>
+            <rect class="node-process" x="270" y="710" width="215" height="95" rx="10"></rect>
+            <text x="282" y="733"><tspan class="node-title">Lecturas independientes</tspan><tspan class="node-text" x="282" dy="21">Normalizar y validar claves</tspan><tspan class="node-text" x="282" dy="20">PA se carga bajo demanda</tspan></text>
+            <rect class="node-memory" x="520" y="710" width="220" height="95" rx="10"></rect>
+            <text x="532" y="733"><tspan class="node-title">Caché Streamlit</tspan><tspan class="node-text" x="532" dy="21">Según ruta y metadatos</tspan><tspan class="node-text" x="532" dy="20">No se genera PKL específico</tspan></text>
+            <rect class="node-memory" x="775" y="710" width="235" height="95" rx="10"></rect>
+            <text x="787" y="733"><tspan class="node-title">Cruces con inventario</tspan><tspan class="node-text" x="787" dy="21">Archivo + UMR, P Tipo o DBU</tspan><tspan class="node-text" x="787" dy="20">Vistas según la sección</tspan></text>
+            <path class="connector" d="M235 757 H270"></path><path class="connector" d="M485 757 H520"></path><path class="connector" d="M740 757 H775"></path>
+
+            <path d="M1010 102 H1040 M1010 227 H1040 M1010 352 H1040 M1010 492 H1040 M1010 632 H1040 M1010 757 H1040 M1040 102 V900" fill="none" stroke="#90a5af" stroke-width="2"></path>
+            <path class="connector" d="M1040 900 H800"></path>
+            <rect class="node-output" x="330" y="855" width="470" height="90" rx="10"></rect>
+            <text x="344" y="879"><tspan class="node-title">Resultados según la sección y los filtros</tspan><tspan class="node-text" x="344" dy="21">Mapas, tablas y gráficos · Descargas XLSX o TXT generadas en memoria</tspan><tspan class="node-text" x="344" dy="20">La descarga es un archivo nuevo; no reemplaza el Excel de entrada</tspan></text>
+          </svg>
+        </div>
+      </figure>
+      <div class="callout"><strong>Cómo leer las flechas:</strong> muestran las posibles relaciones entre etapas, no una escritura en cada interacción. Si ya hay datos en sesión o una caché válida, se reutilizan; si hace falta, se procesa la fuente y se intenta guardar la copia. Al cambiar la fuente de Inventario se omite la lectura directa del PKL y se consulta la caché de Streamlit o los Excel, como se explica en <a href="#historico">selección de históricos</a>. RES-REC, PA y pivots tienen rutas independientes. Una escritura fallida de caché no significa necesariamente que no se puedan usar los datos cargados.</div>
+      <h3>Archivos creados y su función</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tipo y ubicación habitual</th><th>Función y momento</th><th>Referencias</th></tr></thead>
+          <tbody>
+            <tr><td><code>inventory_v2_umr_id_...pkl</code></td><td>Pozo y coordenadas normalizados. Se guarda como caché persistente al leer Inventario si no hay una copia válida.</td><td><a href="../app.py#L1255">_get_loaded_inventory</a> · <a href="../src/cache/inventory_cache.py#L53">inventario en disco</a></td></tr>
+            <tr><td><code>pozos_tipo_...pkl</code></td><td>Curvas consolidadas; se crea al cargar Pozos Tipo cuando no se recupera una caché válida.</td><td><a href="../app.py#L1305">_get_loaded_pozos_tipo</a> · <a href="../src/pozos_tipo_consolidador.py#L306">consolidación</a></td></tr>
+            <tr><td><code>visual_payloads/pt_fig_cache__...pkl</code></td><td>Figuras de Pozos Tipo ya calculadas para un contexto. Se guarda cuando hay figuras para persistir; no contiene los Excel originales.</td><td><a href="../app.py#L1907">archivo visual</a> · <a href="../app.py#L1976">persistencia de figuras</a></td></tr>
+            <tr><td><code>tecnicos/agrupa_pozos_&lt;marco&gt;_&lt;firma&gt;.pkl</code></td><td>Base técnica y diagnósticos por SEC o PRMS. Al guardar, la lógica conserva las dos cachés técnicas más recientes por marco; eso no es una política de retención de Excel.</td><td><a href="../app.py#L9373">ruta de caché técnica</a> · <a href="../app.py#L9426">guardado</a></td></tr>
+            <tr><td><code>tecnicos/parquet/agrupa_pozos_&lt;marco&gt;_&lt;firma&gt;.parquet</code></td><td>Snapshot del piloto, generado por un proceso separado desde un PKL técnico confiable. DuckDB valida marco y firma antes de consultarlo.</td><td><a href="../src/cache/build_tecnicos_parquet.py#L12">generador</a> · <a href="../src/cache/tecnicos_parquet.py#L179">consulta</a></td></tr>
+            <tr><td><code>.tmp</code> junto a la caché</td><td>Archivo temporal durante la escritura atómica de PKL o Parquet; se reemplaza por el archivo final al completarse.</td><td><a href="../src/cache/pickle_store.py#L27">escritura PKL</a> · <a href="../src/cache/tecnicos_parquet.py#L130">escritura Parquet</a></td></tr>
+            <tr><td><code>.xlsx</code> / <code>.txt</code> de descarga</td><td>Resultado generado en memoria y entregado al navegador. No actualiza el Excel fuente ni es una caché de servidor.</td><td><a href="../src/utils/export_helpers.py#L8">generador Excel</a> · <a href="../app.py#L19325">botones de Datos</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Por defecto, las cachés persistentes se ubican bajo <code>.cache_mapa_inventario</code>; <code>MAPEO_CACHE_DIR</code> puede cambiar esa raíz. Algunos PKL incluyen metadatos y hay mensajes de logging. La nueva gestión agrega un registro local de cargas y promociones de Inventario, pero no constituye una auditoría corporativa completa de todas las fuentes.</p>
+      <details>
+        <summary>¿Cómo sabe la app que cambió un archivo?</summary>
+        <p>En varias fuentes calcula una «firma» con nombre, tamaño y fecha de modificación. Es rápida porque no revisa todo el contenido, pero si se reemplaza un archivo conservando exactamente tamaño y fecha, puede no detectar el cambio. Además, Inventario y Pozos Tipo mantienen datos en sesión; no hay que asumir que todos los cambios externos se reflejan inmediatamente.</p>
+        <p>El lector de Inventario conserva también nombres de hojas y metadatos de <code>Inicio</code> en una caché por ruta. <strong>Actualizar Inventario</strong> la limpia; también se limpia antes de obtener los datos cuando no hay un PKL válido. Esto no elimina la limitación de las firmas basadas en metadatos ante cambios externos no detectables.</p>
+        <p>Pozos Tipo busca libros en subcarpetas y excluye la carpeta <code>HISTORICO</code> al procesar la raíz ACTUAL. Su firma persistente considera los libros que efectivamente recorre. El botón de actualización limpia memoria, pero no elimina directamente su PKL: puede reutilizarse una copia persistente si la firma no cambió.</p>
+      </details>
+      <details>
+        <summary>¿Qué hace cada botón de actualización?</summary>
+        <ul>
+          <li><strong>Inventario:</strong> limpia cachés persistentes de Inventario y Pozos Tipo, caché de lectura del inventario y parte del estado derivado; solicita recarga.</li>
+          <li><strong>Pozos Tipo:</strong> limpia su caché de Streamlit y estado de sesión, no directamente su archivo PKL.</li>
+          <li><strong>RES-REC:</strong> limpia su caché Streamlit y estado asociado.</li>
+          <li><strong>Agrupa Pozos:</strong> limpia caché Streamlit, PKL técnicos y estado técnico de sesión.</li>
+        </ul>
+        <p>Ninguno de estos botones sube un Excel ni modifica el Excel de origen.</p>
+      </details>
+      <p class="source">Código: <a href="../src/cache/source_signatures.py#L20">firmas de fuente</a> · <a href="../src/cache/inventory_cache.py#L53">caché de inventario</a> · <a href="../app.py#L1015">botones de actualización</a> · <a href="../src/cache/build_tecnicos_parquet.py#L12">construcción separada del snapshot</a> · <a href="../src/cache/tecnicos_parquet.py#L179">consulta DuckDB</a>.</p>
+    </section>
+
+    <section class="panel" id="comparar">
+      <span class="tag">Interactivo · conceptos</span>
+      <h2>4. Formatos y herramientas de procesamiento</h2>
+      <p>No son cinco alternativas equivalentes. Algunas son <strong>herramientas</strong> y otras son <strong>formatos de archivo</strong>. Elegí una para conocer su papel.</p>
+      <div class="tabs" role="group" aria-label="Comparar conceptos">
+        <button type="button" aria-pressed="true" data-group="concept" data-target="concept-excel">Excel</button>
+        <button type="button" aria-pressed="false" data-group="concept" data-target="concept-pandas">Pandas</button>
+        <button type="button" aria-pressed="false" data-group="concept" data-target="concept-pickle">PKL</button>
+        <button type="button" aria-pressed="false" data-group="concept" data-target="concept-parquet">Parquet</button>
+        <button type="button" aria-pressed="false" data-group="concept" data-target="concept-duckdb">DuckDB</button>
+      </div>
+      <div class="stage" id="concept-excel" data-panel-group="concept"><h3>Excel · archivos de entrada</h3><p><span class="compare-key">Es:</span> un formato de planilla familiar para editar y compartir. Puede contener varias hojas y, según formato, fórmulas o macros.</p><p><span class="compare-key">Límite:</span> leer muchos libros grandes puede requerir trabajo; una exportación de la app no conserva necesariamente su estructura o macros.</p></div>
+      <div class="stage" id="concept-pandas" data-panel-group="concept" hidden><h3>Pandas · procesamiento en memoria</h3><p><span class="compare-key">Es:</span> una biblioteca de Python para leer, limpiar, unir, filtrar y calcular tablas en memoria.</p><p><span class="compare-key">Límite:</span> las tablas grandes y las copias intermedias pueden consumir mucha memoria. Pandas no es por sí mismo un archivo ni un repositorio histórico.</p></div>
+      <div class="stage" id="concept-pickle" data-panel-group="concept" hidden><h3>PKL · caché de objetos Python</h3><p><span class="compare-key">Es:</span> una serialización de objetos Python. Aquí se usa como caché local regenerable de datos procesados.</p><p><span class="compare-key">Límite:</span> generalmente se recupera el objeto completo y depende de Python; solo se deben cargar PKL confiables. No proporciona por sí mismo auditoría, permisos ni versionado de negocio.</p></div>
+      <div class="stage" id="concept-parquet" data-panel-group="concept" hidden><h3>Parquet · el archivo de tablas por columnas</h3><p><span class="compare-key">Es:</span> un formato de datos tabulares que permite compresión y puede facilitar la lectura de columnas o bloques necesarios.</p><p><span class="compare-key">Límite:</span> no es automáticamente una base transaccional, una política de retención ni una copia fiel del libro Excel original.</p></div>
+      <div class="stage" id="concept-duckdb" data-panel-group="concept" hidden><h3>DuckDB · motor de consultas</h3><p><span class="compare-key">Es:</span> un motor de consultas analíticas. En el piloto consulta las UMR seleccionadas sobre Parquet y entrega el resultado como tabla pandas.</p><p><span class="compare-key">Límite:</span> consultar un subconjunto no elimina el costo de procesar o mostrar muchas filas; su ventaja depende del caso y de si pandas ya tenía los datos en memoria.</p></div>
+      <p class="source">Lectura ampliada: <a href="Propuesta_optimizacion_performance_y_datos.md">análisis de performance y datos</a> · <a href="Seguimiento_Epica_356065/recomendacion-piloto-parquet-duckdb.md">recomendación del piloto</a>.</p>
+    </section>
+
+    <section class="panel" id="piloto">
+      <span class="tag evidence">Evidencia · piloto acotado</span>
+      <h2>5. ¿Qué se observó en la prueba?</h2>
+      <p>Se compararon rutas para <strong>Volúmenes Técnicos</strong>, no para toda la aplicación. Estos números son observaciones locales históricas; sirven para hacer preguntas, no son una promesa de rendimiento futuro.</p>
+      <h3>Por qué se eligió Volúmenes Técnicos</h3>
+      <p>Era un candidato concreto para investigar carga y memoria: en el relevamiento del 26/10/2026, las bases técnicas tenían aproximadamente <strong>1,73 millones de filas por marco</strong> y cada PKL ocupaba unos 218–219 MiB. La ruta pandas precargaba SEC y PRMS al entrar a la sección; los dos DataFrames base sumaban unos 2.184 MiB de memoria profunda, sin contar copias ni el resto del proceso.</p>
+      <p>Además, se habían registrado demoras perceptibles en esa sección y había filtros reales por UMR para comparar. Se eligió una fuente representativa y una prueba reversible, <strong>no porque estuviera demostrado que era el único cuello de botella de la aplicación</strong>. La memoria profunda de las tablas no equivale a la memoria total del proceso.</p>
+      <div class="grid metrics">
+        <article class="card"><strong>218–219,4 MiB</strong><p>Tamaño aproximado de los PKL de las bases técnicas comparadas.</p></article>
+        <article class="card"><strong>19,6–26,94 MiB</strong><p>Tamaño de los Parquet ZSTD de esas pruebas. Menor tamaño en disco no significa la misma reducción de RAM.</p></article>
+        <article class="card"><strong>13,56 s → 5,06 s</strong><p>Primera entrada a Técnicos: pandas → DuckDB en un recorrido local y una ejecución por ruta, con cachés disponibles.</p></article>
+      </div>
+      <div class="callout warn"><strong>Con cuidado:</strong> no fue una prueba fría desde Excel ni una medición en el servidor final. En una consulta puntual, pandas fue más rápido cuando la tabla completa ya estaba en memoria. Además, generar el Parquet tiene un costo y los resultados grandes siguen consumiendo memoria y tiempo al mostrarse.</div>
+      <details>
+        <summary>¿Se verificó que los datos coincidieran?</summary>
+        <p>En los casos SEC–ADCH_VM, PRMS–ADCH_VM y PRMS–SCH_VM se compararon 38 campos canónicos, orden y nulos; coincidieron en los escenarios documentados. También se revisaron las descargas del escenario PRMS/SCH_VM. Esto no demuestra equivalencia para todos los archivos, filtros y secciones.</p>
+      </details>
+      <details>
+        <summary>¿Cuál es el estado de la decisión?</summary>
+        <p>La recomendación documentada es conservar pandas/PKL como ruta predeterminada y mantener Parquet + DuckDB como piloto reversible y opcional. Para adoptarlo más ampliamente faltan una operación de snapshots por versión, criterios funcionales y mediciones representativas. No se decidió aún la arquitectura central.</p>
+      </details>
+      <h3>Otras evaluaciones y uso combinado</h3>
+      <details open>
+        <summary>¿Conviene evaluar otra fuente o sección?</summary>
+        <p><strong>Sí, si hay un problema medido o una necesidad funcional que lo justifique.</strong> Inventario es una fuente transversal y merece compararse si su lectura o preparación resulta costosa; también pueden evaluarse Pozos Tipo o RES-REC, pero no hay evidencia en este relevamiento para afirmar que pasar cualquiera de ellos a Parquet mejorará la aplicación.</p>
+        <p><strong>QA/QC es otro candidato, aunque no sea otra fuente Excel.</strong> En tres recargas cálidas documentadas, Mapeo tomó entre 7,681 y 8,852 s y QA/QC entre 4,176 y 5,051 s. Es un indicio para medir y revisar cálculos; cambiar el formato de almacenamiento no elimina automáticamente ese trabajo.</p>
+        <p>Antes de elegir, conviene separar tiempos de lectura, normalización, cruces, cálculos, gráficos y descarga; usar los mismos datos y filtros; y contrastar resultados de negocio, memoria y mantenimiento.</p>
+      </details>
+      <details open>
+        <summary>¿Conviene combinar tecnologías?</summary>
+        <p><strong>Ya hay una combinación en el piloto:</strong> el Excel se prepara con pandas, se obtiene un PKL técnico confiable, un proceso separado genera el Parquet y DuckDB consulta UMR; el resultado vuelve a pandas para la vista. No implica reemplazar todo pandas ni eliminar automáticamente el PKL.</p>
+        <p>Evaluar ambas rutas en paralelo puede servir para comparar y conservar una alternativa reversible, pero mantener PKL y Parquet también implica espacio, generación, control de versiones y operación. Si se selecciona DuckDB y falta el snapshot requerido, la ruta piloto informa el error; no debe asumirse un retorno automático a pandas.</p>
+        <p><strong>Decisión pendiente:</strong> conservar esa combinación, simplificarla o estudiar otra persistencia compartida requiere medir el flujo completo y acordar validación, trazabilidad, recuperación y operación. No hay un resultado general que demuestre que la combinación es siempre mejor.</p>
+      </details>
+      <details open>
+        <summary>¿Se puede generar Parquet sin pasar por PKL? ¿Sería más rápido?</summary>
+        <p><strong>Sí, es técnicamente posible.</strong> Tras leer y preparar los Excel, se podría escribir Parquet directamente desde el DataFrame en memoria. El PKL no es un requisito de Parquet. En el piloto de Volúmenes Técnicos se partió de un PKL ya disponible para poder comparar la alternativa sin rediseñar toda la carga; esa es la ruta implementada hoy, no la única posible.</p>
+        <div class="flow" aria-label="Comparación conceptual de rutas hacia Parquet">
+          <div class="flow-step"><strong>Piloto actual</strong>Excel → DataFrame → PKL → Parquet</div>
+          <div class="flow-step"><strong>Alternativa a evaluar</strong>Excel → DataFrame → Parquet</div>
+        </div>
+        <p><strong>Tiempo de preparación:</strong> la ruta directa podría ahorrar la escritura y posterior lectura del PKL si ese archivo no se necesita para otro propósito. Pero escribir Parquet, validar tipos y preparar los datos también lleva tiempo. Si se conserva el PKL por compatibilidad o recuperación, habría que contar el costo de ambos archivos.</p>
+        <p><strong>Tiempo de consulta:</strong> omitir el PKL al preparar la versión no garantiza que después la aplicación sea más rápida. Dependerá, entre otras cosas, de qué se consulta, cuántas filas se devuelven y si pandas ya tiene la tabla en memoria. Los ensayos anteriores compararon consultas con el snapshot disponible; <strong>no compararon de extremo a extremo las dos rutas de preparación</strong>.</p>
+        <p>Para saber si conviene, habría que medir ambas rutas con las mismas fuentes y reglas: lectura de Excel, transformación, escrituras, memoria, primera consulta y consultas posteriores; además, verificar que resultados y descargas coincidan. Es una alternativa pendiente de evaluación, no un cambio ya aprobado.</p>
+        <p class="source">Referencia: <a href="../src/cache/build_tecnicos_parquet.py#L12">generación del piloto desde PKL</a> · <a href="Seguimiento_Epica_356065/recomendacion-piloto-parquet-duckdb.md">alcance de las mediciones</a>.</p>
+      </details>
+      <details open>
+        <summary>¿Y combinar varias fuentes en una misma evaluación?</summary>
+        <p>También es posible estudiar un recorrido que incluya Inventario, Técnicos y RES-REC junto con sus cruces por UMR, además de los pivots necesarios. Es distinto de combinar herramientas: requiere medir el recorrido completo y verificar que las <strong>versiones, marcos, claves, filtros, resultados y descargas</strong> sean coherentes.</p>
+        <p>No se realizó esa comparación integral como parte del piloto técnico documentado. Antes habría que elegir casos representativos y acordar cómo se publican y actualizan las fuentes relacionadas.</p>
+      </details>
+      <p class="source">Fuente y condiciones de cada medición: <a href="Seguimiento_Epica_356065/recomendacion-piloto-parquet-duckdb.md#evidencia-que-respalda-la-recomendaci%C3%B3n">evidencia del piloto</a> · <a href="Seguimiento_Epica_356065/bitacora-mejoras-tecnicas-357083.md">bitácora</a> · <a href="Propuesta_optimizacion_performance_y_datos.md">análisis de otros costos y alternativas</a>.</p>
+    </section>
+
+    <section class="panel" id="descargas">
+      <span class="tag">Hoy · salida</span>
+      <h2>6. ¿Qué se descarga?</h2>
+      <p>Las pantallas construyen un <strong>archivo nuevo</strong> a partir de la tabla o el resumen visible. Un botón de descarga no modifica el libro original ni constituye una nueva carga.</p>
+      <div class="flow" aria-label="Flujo de descarga">
+        <div class="flow-step"><strong>Filtros</strong>Selección actual</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Tabla o resumen</strong>Datos preparados</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Archivo nuevo</strong>Excel o TXT en memoria</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Navegador</strong>Descarga del usuario</div>
+      </div>
+      <p><strong>Preparación y entrega:</strong> en la pestaña Datos, al activar «Preparar archivos de descarga TXT / Excel», se preparan ambos formatos en memoria antes del clic final, o se reutilizan desde la caché. Si la opción permanece activa y cambia la selección, la app puede preparar nuevos archivos o reutilizar copias. En Volúmenes Técnicos, la preparación de las descargas se realiza al activar la visualización de los datos completos. El momento varía según la sección.</p>
+      <p>En los flujos de descarga revisados, la aplicación prepara los bytes en memoria y no guarda deliberadamente un Excel de descarga permanente en una carpeta del servidor. Algunos resultados preparados pueden conservarse temporalmente en caché; si no se descargan, el tiempo de preparación y la memoria ya se utilizaron. Esto es distinto de los PKL de datos, que sí pueden guardarse en disco.</p>
+      <ul>
+        <li><strong>Excel:</strong> usualmente <code>.xlsx</code>, una hoja con el nombre de la vista y sin índice; ejemplos: <code>datos_filtrados.xlsx</code> / <code>Datos</code> y <code>curvas_pozos_tipo_consolidadas.xlsx</code> / <code>PozosTipo</code>.</li>
+        <li><strong>TXT:</strong> algunas salidas son texto alineado y otras son tabuladas; no son todas el mismo formato.</li>
+        <li>Los archivos nuevos no reproducen automáticamente las macros, fórmulas o el formato del Excel de origen.</li>
+      </ul>
+      <div class="callout warn"><strong>Recomendación a evaluar:</strong> preparar únicamente el formato solicitado y solo cuando el usuario necesite descargarlo. Podría evitar trabajo y uso de memoria para archivos que no se utilizan, aunque el usuario tendría que esperar durante la generación. Antes de decidir, conviene medir tiempos y memoria, revisar la experiencia en cada sección y comprobar que el contenido descargado siga siendo correcto. No es un cambio implementado ni una decisión aprobada.</div>
+      <p class="source">Lista de archivos y hojas: <a href="analisis_manejo_archivos_excel.md#descargas">inventario de descargas</a> · <a href="../src/utils/export_helpers.py#L8">generador compartido</a> · <a href="../app.py#L19246">preparación en Datos</a> · <a href="../app.py#L26283">datos completos de Técnicos</a>.</p>
+    </section>
+
+    <section class="panel" id="futuro">
+      <span class="tag future">Exploración · ninguna opción aprobada</span>
+      <h2>7. Alternativas de conservación de fuentes</h2>
+      <p>Son <strong>alternativas para conversar</strong>, no diseños aprobados ni una descripción del funcionamiento actual. La decisión depende de auditoría, recuperación, historia, uso de fórmulas y reglas del negocio.</p>
+      <div class="tabs" role="group" aria-label="Alternativas de conservación">
+        <button type="button" aria-pressed="true" data-group="option" data-target="option-all">Conservar originales</button>
+        <button type="button" aria-pressed="false" data-group="option" data-target="option-recent">Solo los más recientes</button>
+        <button type="button" aria-pressed="false" data-group="option" data-target="option-data">Conservar datos transformados</button>
+      </div>
+      <div class="stage" id="option-all" data-panel-group="option"><h3>Opción A · Conservar originales</h3><p>Guardar cada libro recibido en una ubicación autorizada, junto con el resultado procesado y sus registros de control.</p><p><strong>A favor:</strong> permite volver a examinar o reprocesar el original. <strong>A definir:</strong> almacenamiento, permisos, plazos, copias de seguridad y qué archivos cuentan como versión oficial.</p></div>
+      <div class="stage" id="option-recent" data-panel-group="option" hidden><h3>Opción B · Conservar solo los más recientes</h3><p>Retener, por ejemplo, las últimas N versiones por fuente o por período; el número y las excepciones todavía no están decididos.</p><p><strong>A favor:</strong> limita el volumen de originales. <strong>A definir:</strong> versiones históricas que deben permanecer, archivado externo, recuperación y autorización antes de eliminar versiones antiguas.</p></div>
+      <div class="stage" id="option-data" data-panel-group="option" hidden><h3>Opción C · Guardar datos transformados, no el Excel de largo plazo</h3><p>Recibir y validar un libro de manera temporal y conservar datos publicados, versiones, metadatos y registros de ejecución en una ubicación aprobada. El archivo temporal debería tener un ciclo de vida y eliminación acordados.</p><p><strong>A favor:</strong> puede reducir la cantidad de libros retenidos. <strong>A definir:</strong> una fuente alternativa confiable, respaldo, reprocesamiento y si se pierde algo necesario del Excel original.</p></div>
+      <div class="callout warn"><strong>Una huella no es una copia.</strong> Nombre, fecha, usuario, conteos, hash y logs ayudan a identificar y explicar una carga, pero no permiten reconstruir un Excel descartado ni sus fórmulas, macros, hojas o formato. Los datos transformados necesitan persistencia, respaldo, integridad, acceso e historial propios.</div>
+      <h3>Un ejemplo de lo que habría que decidir, no de lo que existe</h3>
+      <div class="flow" aria-label="Ejemplo conceptual de una futura carga">
+        <div class="flow-step"><strong>Recibir</strong>Archivo / origen temporal</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Validar</strong>Reglas y reporte</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Preparar</strong>Datos + trazabilidad</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Publicar</strong>Solo si se acepta</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="flow-step"><strong>Conservar</strong>Según política acordada</div>
+      </div>
+      <p>Esta secuencia representa una posibilidad para discutir. Hoy no existe en la app principal una transacción general de publicación que garantice todos esos pasos.</p>
+      <p class="source">Contexto de la iniciativa: <a href="CONTEXTO_Y_ESTADO.md">contexto y estado</a> · <a href="analisis_manejo_archivos_excel.md#casos-a-resolver-antes-de-dise%C3%B1ar-cambios">preguntas originales del relevamiento</a>.</p>
+    </section>
+
+    <section class="panel" id="registro">
+      <span class="tag">Carga inicial implementada · evolución pendiente</span>
+      <h2>7a. Registro de cargas y catálogo de versiones</h2>
+      <p>La sección <strong>Gestionar cargas de Inventario</strong> permite cargar una versión histórica y registrar los intentos en SQLite, separado de las cachés. También permite revisar y promover una versión a ACTUAL con respaldo y registro. Cargar no modifica ACTUAL ni ejecuta un ETL; la promoción es una acción separada.</p>
+      <div class="callout warn"><strong>Alcance:</strong> el registro cubre el nuevo cargador de Inventario, no los históricos preexistentes ni las otras fuentes. El usuario escribe su nombre: no hay verificación de identidad. La comprobación de libros es estructural; no acredita el contenido de todas las filas ni que el lote esté realmente completo.</div>
+      <div class="grid">
+        <article class="card"><h3>Catálogo de versiones</h3><p>Permitiría identificar qué conjunto de datos está disponible, su período y marco, si es oficial o preliminar, y su relación con otras fuentes. Una versión puede componerse de varios archivos.</p></article>
+        <article class="card"><h3>Registro de cargas</h3><p>Para el cargador inicial de Inventario conserva intentos, archivos y resultado. Aprobaciones, identidad verificada y auditoría centralizada quedan pendientes.</p></article>
+        <article class="card"><h3>Caché</h3><p>Es una copia derivada para acelerar consultas. Puede regenerarse o eliminarse; su existencia no demuestra quién aprobó una versión ni reemplaza el registro de cargas.</p></article>
+      </div>
+      <h3>Información adicional a considerar</h3>
+      <ul>
+        <li><strong>Identificación:</strong> identificador de carga y, si corresponde, de lote y de cada archivo; nombre, tipo de fuente, período, marco y versión de datos.</li>
+        <li><strong>Origen y responsables:</strong> origen o ubicación autorizada, usuario responsable cuando pueda identificarse, fechas de recepción y procesamiento, y responsable de aprobación si aplica.</li>
+        <li><strong>Contenido y reglas:</strong> tamaño y una huella de contenido para reconocer archivos idénticos o modificados; versión de las reglas de validación y transformación aplicadas.</li>
+        <li><strong>Resultado:</strong> estado de la carga, cantidades de archivos y filas procesadas, aceptadas o rechazadas cuando corresponda, advertencias, errores y acceso al detalle autorizado.</li>
+        <li><strong>Publicación:</strong> versión generada, relación con la versión anterior y otras fuentes, estado oficial o preliminar, fecha de publicación y ubicación de los datos conservados.</li>
+      </ul>
+      <p>Estos campos son ejemplos para acordar, no un esquema definitivo. Una huella de archivo ayuda a detectar contenido idéntico o distinto; <strong>no explica por sí sola qué datos cambiaron</strong> ni reconstruye un original que ya no se conserva.</p>
+      <h3>Ejemplo conceptual de resultados</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Intento ilustrativo</th><th>Resultado posible</th><th>Efecto esperado</th></tr></thead>
+          <tbody>
+            <tr><td>Archivos de Inventario para un período determinado</td><td>Validación aceptada y publicación autorizada</td><td>Registrar la nueva versión y su vínculo con el resultado publicado.</td></tr>
+            <tr><td>Nuevo intento con una columna requerida ausente</td><td>Validación rechazada, con motivo y detalle</td><td>Conservar el registro del intento; la versión previamente publicada no se modifica.</td></tr>
+            <tr><td>Reenvío de un archivo ya recibido</td><td>Posible duplicado detectado por huella y reglas acordadas</td><td>Registrar la detección y aplicar la decisión definida: bloquear, advertir o permitir.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Los ejemplos describen un proceso general a discutir. La implementación actual guarda históricos de Inventario y permite una promoción revisada a ACTUAL, pero no implementa un flujo de aprobación o ETL completo.</p>
+      <details>
+        <summary>Condiciones y decisiones pendientes</summary>
+        <ul>
+          <li>Definir quién puede cargar, consultar, aprobar y publicar; qué información sensible entra en el registro y qué acceso se permite al detalle de errores.</li>
+          <li>Confirmar la ubicación local autorizada de SQLite, sus controles de acceso, respaldo, retención y protección frente a alteraciones; evaluar persistencia compartida si se requiere.</li>
+          <li>Acordar cómo se relacionan los intentos por archivo y por lote, cuándo se publica una versión y cómo se conserva la anterior ante errores o fallas.</li>
+          <li>Decidir qué originales y datos transformados se conservan para recuperación o reprocesamiento. El registro, por sí solo, no sustituye un respaldo de datos.</li>
+          <li>Si se incorporan históricos existentes al catálogo, indicar que proceden de una importación inicial y marcar como desconocidos los responsables o fechas que no puedan verificarse; no inventar una historia de cargas.</li>
+        </ul>
+      </details>
+      <p class="source">Contexto: <a href="CONTEXTO_Y_ESTADO.md">ingesta y escenarios preliminares</a> · <a href="analisis_manejo_archivos_excel.md#casos-a-resolver-antes-de-dise%C3%B1ar-cambios">decisiones del relevamiento</a> · <a href="Propuesta_optimizacion_performance_y_datos.md">alternativas de persistencia</a>.</p>
+    </section>
+
+    <section class="panel questions" id="preguntas">
+      <span class="tag future">Para la reunión</span>
+      <h2>8. Aspectos pendientes de definición</h2>
+      <p>Marcá los temas conversados y anotá ideas. Las marcas y notas viven solo en esta página mientras permanece abierta: <strong>no se guardan ni se envían</strong>. Podés usar «Imprimir / guardar PDF» para conservar una copia local.</p>
+      <details open>
+        <summary>Entrada y reglas</summary>
+        <label><input type="checkbox"> ¿Quién entrega las fuentes, con qué frecuencia y por navegador o carpeta compartida?</label>
+        <label><input type="checkbox"> ¿Qué formatos, hojas, columnas, unidades y reglas son obligatorios por fuente y área?</label>
+        <label><input type="checkbox"> Si hay filas inválidas, ¿se rechaza el archivo completo, el lote o solo esas filas? ¿Quién puede aprobar excepciones?</label>
+        <label><input type="checkbox"> ¿Qué identifica una carga o un pozo repetido? ¿Se bloquea, se reemplaza o se mantiene con advertencia?</label>
+      </details>
+      <details open>
+        <summary>Conservación, historia y recuperación</summary>
+        <label><input type="checkbox"> ¿Es obligatorio conservar los Excel originales? ¿Quién es el dueño y por cuánto tiempo?</label>
+        <label><input type="checkbox"> Si conservamos solo versiones recientes, ¿cuántas, por fuente y período? ¿Qué históricos o excepciones no se pueden borrar?</label>
+        <label><input type="checkbox"> ¿Hay un repositorio externo confiable desde el cual recuperar el original? ¿Se necesitan sus fórmulas, macros o formato?</label>
+        <label><input type="checkbox"> ¿Qué debe poder restaurarse ante un error: último estado oficial, un trimestre histórico o un escenario preliminar?</label>
+        <label><input type="checkbox"> ¿Cómo identificar y consultar el ACTUAL anterior cuando solo existe su respaldo, especialmente si combina períodos o no se conoce su año?</label>
+        <label><input type="checkbox"> ¿Qué respaldo, prueba de restauración y plazo de recuperación son aceptables?</label>
+      </details>
+      <details open>
+        <summary>Publicación, evidencia y uso</summary>
+        <label><input type="checkbox"> ¿Quién puede cargar, validar, aprobar y publicar? ¿Cómo se separan oficial y preliminar?</label>
+        <label><input type="checkbox"> ¿Qué metadatos y logs se necesitan: origen, versión, usuario, fecha, hash, reglas, conteos, advertencias y resultado?</label>
+        <label><input type="checkbox"> ¿Quién puede consultar y aprobar el registro de cargas y el catálogo de versiones? ¿Qué plazo de conservación y respaldo necesitan?</label>
+        <label><input type="checkbox"> ¿Cómo se consulta y exporta el reporte de errores sin exponer información innecesaria?</label>
+        <label><input type="checkbox"> ¿Qué vistas, filtros, totales y descargas deben compararse para aceptar un cambio?</label>
+        <label><input type="checkbox"> ¿Qué tiempos, memoria y capacidad de almacenamiento son aceptables en el entorno de destino?</label>
+      </details>
+      <label for="notes"><strong>Notas de la conversación</strong></label>
+      <textarea id="notes" placeholder="Anotá decisiones pendientes o ejemplos funcionales. No se guarda automáticamente."></textarea>
+      <p><button class="action" type="button" id="print-guide">Imprimir / guardar PDF</button></p>
+    </section>
+
+    <section class="panel" id="glosario">
+      <span class="tag">Para consultar cuando haga falta</span>
+      <h2>9. Glosario breve y documentos</h2>
+      <details><summary>DataFrame</summary><p>Una tabla de filas y columnas que pandas mantiene en memoria para trabajar con datos.</p></details>
+      <details><summary>Caché</summary><p>Una copia preparada para evitar repetir trabajo. Si es regenerable, no debe confundirse automáticamente con la fuente oficial.</p></details>
+      <details><summary>Snapshot</summary><p>Una fotografía de datos preparados para una versión concreta. En el piloto Parquet técnico se asocia a un marco y una firma de fuente.</p></details>
+      <details><summary>Metadatos, hash y log</summary><p>Los metadatos describen un proceso o archivo; el hash es una huella calculada para identificar contenido; un log registra eventos. Ninguno reemplaza por sí solo los datos u originales perdidos.</p></details>
+      <details><summary>UMR, SEC, PRMS, Pozo Tipo y PEM</summary><p>Son identificadores, marcos o conceptos del negocio utilizados por la aplicación. Sus definiciones oficiales y excepciones funcionales deben acordarse con el equipo de Reservas; esta guía no redefine sus reglas.</p></details>
+      <h3>Documentos de respaldo</h3>
+      <ul>
+        <li><a href="Inventario_y_plan_modularizacion_app.md">Inventario y plan de modularización</a>: partes extraídas, responsabilidades pendientes y criterios de continuidad.</li>
+        <li><a href="Bitacora_puesta_en_marcha_local.md">Bitácora de puesta en marcha local</a>: configuración y límites de la validación inicial.</li>
+        <li><a href="Resumen_trabajo_2026-10-23.md">Resumen de trabajo del 22 y 23 de octubre</a>: interfaz, mantenibilidad y mediciones de ese corte.</li>
+        <li><a href="analisis_manejo_archivos_excel.md">Relevamiento funcional y técnico del manejo de Excel</a>: rutas, hojas, reglas, cachés y descargas.</li>
+        <li><a href="gestion_inventario_carga_y_promocion.md">Gestión de Inventario</a>: carga histórica, promoción, respaldo, trazabilidad, pruebas y decisiones pendientes.</li>
+        <li><a href="Relevamiento_funcional_y_tecnico.md">Relevamiento general de la aplicación</a>: secciones y fuentes.</li>
+        <li><a href="Seguimiento_Epica_356065/recomendacion-piloto-parquet-duckdb.md">Recomendación y evidencia del piloto Parquet + DuckDB</a>.</li>
+        <li><a href="Propuesta_optimizacion_performance_y_datos.md">Análisis de performance y evolución de datos</a>: comparaciones y límites.</li>
+        <li><a href="Seguimiento_Epica_356065/bitacora-mejoras-tecnicas-357083.md">Bitácora de mediciones y validaciones</a>.</li>
+      </ul>
+      <p class="small">Los enlaces relativos funcionan si este HTML se conserva junto a la carpeta de documentación y al código del proyecto. Si se envía el HTML aislado, la guía se abre sin conexión, pero esos documentos no viajarán con él.</p>
+    </section>
+    <p class="footer">Fotografía del comportamiento revisado en noviembre de 2026. Ejemplos y alternativas sin datos de negocio reales. Los resultados del piloto corresponden a sus escenarios y fechas documentados.</p>
+  </main>
+</div>
+<script>
+  document.querySelectorAll('button[data-group]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var group = button.dataset.group;
+      document.querySelectorAll('button[data-group="' + group + '"]').forEach(function (item) {
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      document.querySelectorAll('[data-panel-group="' + group + '"]').forEach(function (panel) {
+        panel.hidden = panel.id !== button.dataset.target;
+      });
+    });
+  });
+  document.getElementById('print-guide').addEventListener('click', function () {
+    window.print();
+  });
+  var closedBeforePrint = [];
+  window.addEventListener('beforeprint', function () {
+    closedBeforePrint = Array.from(document.querySelectorAll('details:not([open])'));
+    closedBeforePrint.forEach(function (item) { item.open = true; });
+  });
+  window.addEventListener('afterprint', function () {
+    closedBeforePrint.forEach(function (item) { item.open = false; });
+    closedBeforePrint = [];
+  });
+</script>
+</body>
+</html>

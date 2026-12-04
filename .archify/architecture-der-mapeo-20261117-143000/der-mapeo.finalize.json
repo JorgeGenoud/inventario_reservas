@@ -1,0 +1,3477 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "standard",
+  "startedAt": "2026-11-17T14:33:27.944Z",
+  "specification": {
+    "path": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\candidate.json",
+    "sha256": "53f78271c219a7a8075436eec317103dd4bf30aa9e093dc1e99639672ab6a391",
+    "bytes": 12779
+  },
+  "artifact": {
+    "path": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+    "sha256": "1bd65355267c64746c97e5dc2bc6b7be2cce49bc3a514639e48e3b84ad734439",
+    "bytes": 800609
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\jorgenou\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\candidate.json",
+        "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "53f78271c219a7a8075436eec317103dd4bf30aa9e093dc1e99639672ab6a391",
+          "bytes": 12779
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 9,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+              "labelRelationship": {
+                "id": "carga_valida",
+                "from": "carga_inventario",
+                "to": "inventario_historico",
+                "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 614,
+                "y": 344,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                724,
+                370
+              ],
+              "to": [
+                724,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Registra intento de carga",
+              "labelRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 845,
+                "y": 264,
+                "width": 130,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 130,
+              "threshold": 2,
+              "from": [
+                700,
+                276
+              ],
+              "to": [
+                1276,
+                276
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Lee libros historicos seleccionados",
+              "labelRelationship": {
+                "id": "promocion_lee_historico",
+                "from": "promocion_inventario",
+                "to": "inventario_historico",
+                "label": "Lee libros historicos seleccionados",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 820,
+                "y": 424,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                926,
+                284
+              ],
+              "to": [
+                926,
+                456
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Publica copias (nombres historicos)",
+              "labelRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 791,
+                "y": 264,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                910,
+                260
+              ],
+              "to": [
+                910,
+                284
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Publica copias (nombres historicos)",
+              "labelRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 791,
+                "y": 264,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 178,
+              "threshold": 2,
+              "from": [
+                700,
+                276
+              ],
+              "to": [
+                1276,
+                276
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "promocion_respaldos",
+                "from": "promocion_inventario",
+                "to": "respaldos_promocion",
+                "label": "Guarda respaldo ACTUAL anterior",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1235,
+                377
+              ],
+              "to": [
+                1235,
+                520
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1276,
+                276
+              ],
+              "to": [
+                1276,
+                840
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "mapa_usa_poligonos",
+                "from": "inventario_actual",
+                "to": "poligonos_kmz",
+                "label": "Capas geograficas en mapa",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1268,
+                290
+              ],
+              "to": [
+                1268,
+                1000
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "session_state",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": null,
+              "requestedTargetMet": null,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 2000,
+              "scale": 0.465,
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "sourceFontPx": 7.8,
+              "projectedFontPx": 3.6270000000000002,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 2790,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\jorgenou\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\candidate.json",
+        "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "ef7bf041-3cdb-4ec6-a260-f723be7cf593",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\candidate.json",
+        "output": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "specification": {
+          "sha256": "53f78271c219a7a8075436eec317103dd4bf30aa9e093dc1e99639672ab6a391",
+          "bytes": 12779
+        },
+        "artifact": {
+          "sha256": "1bd65355267c64746c97e5dc2bc6b7be2cce49bc3a514639e48e3b84ad734439",
+          "bytes": 800609
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 9,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+              "labelRelationship": {
+                "id": "carga_valida",
+                "from": "carga_inventario",
+                "to": "inventario_historico",
+                "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 614,
+                "y": 344,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                724,
+                370
+              ],
+              "to": [
+                724,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Registra intento de carga",
+              "labelRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 845,
+                "y": 264,
+                "width": 130,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 130,
+              "threshold": 2,
+              "from": [
+                700,
+                276
+              ],
+              "to": [
+                1276,
+                276
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Lee libros historicos seleccionados",
+              "labelRelationship": {
+                "id": "promocion_lee_historico",
+                "from": "promocion_inventario",
+                "to": "inventario_historico",
+                "label": "Lee libros historicos seleccionados",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 820,
+                "y": 424,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                926,
+                284
+              ],
+              "to": [
+                926,
+                456
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Publica copias (nombres historicos)",
+              "labelRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 791,
+                "y": 264,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                910,
+                260
+              ],
+              "to": [
+                910,
+                284
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Publica copias (nombres historicos)",
+              "labelRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 791,
+                "y": 264,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 178,
+              "threshold": 2,
+              "from": [
+                700,
+                276
+              ],
+              "to": [
+                1276,
+                276
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "promocion_respaldos",
+                "from": "promocion_inventario",
+                "to": "respaldos_promocion",
+                "label": "Guarda respaldo ACTUAL anterior",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1235,
+                377
+              ],
+              "to": [
+                1235,
+                520
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1276,
+                276
+              ],
+              "to": [
+                1276,
+                840
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "mapa_usa_poligonos",
+                "from": "inventario_actual",
+                "to": "poligonos_kmz",
+                "label": "Capas geograficas en mapa",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1268,
+                290
+              ],
+              "to": [
+                1268,
+                1000
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "session_state",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": null,
+              "requestedTargetMet": null,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 2000,
+              "scale": 0.465,
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "sourceFontPx": 7.8,
+              "projectedFontPx": 3.6270000000000002,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 419,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\jorgenou\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "artifact": {
+          "sha256": "1bd65355267c64746c97e5dc2bc6b7be2cce49bc3a514639e48e3b84ad734439",
+          "bytes": 800609
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": [
+              "[composition/label-route-clearance] standard label \"Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;\" on relationship id \"carga_valida\" (\"carga_inventario\" -> \"inventario_historico\") is 0px from relationship id \"promocion_actualiza_actual\" (\"promocion_inventario\" -> \"inventario_actual\") segment 1 [724, 370] -> [724, 290] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Registra intento de carga\" on relationship id \"carga_historial\" (\"carga_inventario\" -> \"historial_sqlite\") is 0px from relationship id \"inventario_usa_pa\" (\"inventario_actual\" -> \"plan_anual\") segment 0 [700, 276] -> [1276, 276] with 130px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Lee libros historicos seleccionados\" on relationship id \"promocion_lee_historico\" (\"promocion_inventario\" -> \"inventario_historico\") is 0px from relationship id \"carga_historial\" (\"carga_inventario\" -> \"historial_sqlite\") segment 2 [926, 284] -> [926, 456] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Publica copias (nombres historicos)\" on relationship id \"promocion_actualiza_actual\" (\"promocion_inventario\" -> \"inventario_actual\") is 0px from relationship id \"carga_historial\" (\"carga_inventario\" -> \"historial_sqlite\") segment 0 [910, 260] -> [910, 284] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Publica copias (nombres historicos)\" on relationship id \"promocion_actualiza_actual\" (\"promocion_inventario\" -> \"inventario_actual\") is 0px from relationship id \"inventario_usa_pa\" (\"inventario_actual\" -> \"plan_anual\") segment 0 [700, 276] -> [1276, 276] with 178px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Verifica firmas contra pivot HUB/AdR\" on relationship id \"promocion_sha256\" (\"promocion_inventario\" -> \"validacion_sha256\") is 0px from relationship id \"promocion_respaldos\" (\"promocion_inventario\" -> \"respaldos_promocion\") segment 1 [1235, 377] -> [1235, 520] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Verifica firmas contra pivot HUB/AdR\" on relationship id \"promocion_sha256\" (\"promocion_inventario\" -> \"validacion_sha256\") is 0px from relationship id \"inventario_usa_pa\" (\"inventario_actual\" -> \"plan_anual\") segment 1 [1276, 276] -> [1276, 840] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"Verifica firmas contra pivot HUB/AdR\" on relationship id \"promocion_sha256\" (\"promocion_inventario\" -> \"validacion_sha256\") is 0px from relationship id \"mapa_usa_poligonos\" (\"inventario_actual\" -> \"poligonos_kmz\") segment 1 [1268, 290] -> [1268, 1000] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+            ]
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 9
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 29,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 8,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 0,
+            "desktopReadabilityIssues": 1,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 3.6270000000000002,
+            "maxBends": 8,
+            "routesOverSuggestedBends": 10,
+            "maxStretch": 1.454,
+            "routesOverSuggestedStretch": 1,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 16,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "usuario_promociona",
+                  "from": "usuario_datos",
+                  "to": "promocion_inventario",
+                  "label": "Elige version, mapea libros, confirma",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "point": [
+                  769.3777777777674,
+                  210
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "promocion_actualiza_actual",
+                  "from": "promocion_inventario",
+                  "to": "inventario_actual",
+                  "label": "Publica copias (nombres historicos)",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "point": [
+                  703,
+                  290
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "inventario_enriquece_hub",
+                  "from": "inventario_actual",
+                  "to": "hub_adr_pivot",
+                  "label": "Cruza por nombre archivo + UMR ID",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "point": [
+                  703,
+                  364
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "inventario_usa_pozos_tipo",
+                  "from": "inventario_actual",
+                  "to": "pozos_tipo",
+                  "label": "Consolida parametros SEC/PRMS",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "point": [
+                  553.9499999999997,
+                  376
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  703,
+                  276
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  703,
+                  290
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "cache_almacena_datos",
+                  "from": "cache_pkl",
+                  "to": "inventario_actual",
+                  "label": "Serializa DataFrames procesados",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  703,
+                  304
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_historial",
+                  "from": "carga_inventario",
+                  "to": "historial_sqlite",
+                  "label": "Registra intento de carga",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "usuario_promociona",
+                  "from": "usuario_datos",
+                  "to": "promocion_inventario",
+                  "label": "Elige version, mapea libros, confirma",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "point": [
+                  926,
+                  296
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_historial",
+                  "from": "carga_inventario",
+                  "to": "historial_sqlite",
+                  "label": "Registra intento de carga",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "promocion_actualiza_actual",
+                  "from": "promocion_inventario",
+                  "to": "inventario_actual",
+                  "label": "Publica copias (nombres historicos)",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "point": [
+                  926,
+                  370
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_historial",
+                  "from": "carga_inventario",
+                  "to": "historial_sqlite",
+                  "label": "Registra intento de carga",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  925.8461538461538,
+                  290
+                ]
+              },
+              {
+                "left": {
+                  "id": "carga_historial",
+                  "from": "carga_inventario",
+                  "to": "historial_sqlite",
+                  "label": "Registra intento de carga",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "cache_almacena_datos",
+                  "from": "cache_pkl",
+                  "to": "inventario_actual",
+                  "label": "Serializa DataFrames procesados",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  926,
+                  339
+                ]
+              },
+              {
+                "left": {
+                  "id": "usuario_promociona",
+                  "from": "usuario_datos",
+                  "to": "promocion_inventario",
+                  "label": "Elige version, mapea libros, confirma",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  770.6000000000003,
+                  276
+                ]
+              },
+              {
+                "left": {
+                  "id": "usuario_promociona",
+                  "from": "usuario_datos",
+                  "to": "promocion_inventario",
+                  "label": "Elige version, mapea libros, confirma",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  770.7538461538365,
+                  290
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_lee_historico",
+                  "from": "promocion_inventario",
+                  "to": "inventario_historico",
+                  "label": "Lee libros historicos seleccionados",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "inventario_enriquece_hub",
+                  "from": "inventario_actual",
+                  "to": "hub_adr_pivot",
+                  "label": "Cruza por nombre archivo + UMR ID",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "point": [
+                  797,
+                  563
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_lee_historico",
+                  "from": "promocion_inventario",
+                  "to": "inventario_historico",
+                  "label": "Lee libros historicos seleccionados",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "inventario_usa_pozos_tipo",
+                  "from": "inventario_actual",
+                  "to": "pozos_tipo",
+                  "label": "Consolida parametros SEC/PRMS",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "point": [
+                  623,
+                  563
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_lee_historico",
+                  "from": "promocion_inventario",
+                  "to": "inventario_historico",
+                  "label": "Lee libros historicos seleccionados",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "inventario_usa_resrec",
+                  "from": "inventario_actual",
+                  "to": "res_rec",
+                  "label": "Suma volumenes reservas/recursos",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "point": [
+                  703,
+                  563
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_respaldos",
+                  "from": "promocion_inventario",
+                  "to": "respaldos_promocion",
+                  "label": "Guarda respaldo ACTUAL anterior",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "pivot_valida_nombre",
+                  "from": "validacion_sha256",
+                  "to": "hub_adr_pivot",
+                  "label": "Comprueba claves validas (nombre + UMR)",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  1290.3999999999996,
+                  520
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_respaldos",
+                  "from": "promocion_inventario",
+                  "to": "respaldos_promocion",
+                  "label": "Guarda respaldo ACTUAL anterior",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  1276,
+                  520
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_respaldos",
+                  "from": "promocion_inventario",
+                  "to": "respaldos_promocion",
+                  "label": "Guarda respaldo ACTUAL anterior",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  1268,
+                  520
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_sha256",
+                  "from": "promocion_inventario",
+                  "to": "validacion_sha256",
+                  "label": "Verifica firmas contra pivot HUB/AdR",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "right": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  1276,
+                  370
+                ]
+              },
+              {
+                "left": {
+                  "id": "promocion_sha256",
+                  "from": "promocion_inventario",
+                  "to": "validacion_sha256",
+                  "label": "Verifica firmas contra pivot HUB/AdR",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  1268,
+                  370
+                ]
+              },
+              {
+                "left": {
+                  "id": "recuperacion_marcador",
+                  "from": "marcador_interrupcion",
+                  "to": "promocion_inventario",
+                  "label": "Recupera promocion interrumpida",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  1235,
+                  276
+                ]
+              },
+              {
+                "left": {
+                  "id": "recuperacion_marcador",
+                  "from": "marcador_interrupcion",
+                  "to": "promocion_inventario",
+                  "label": "Recupera promocion interrumpida",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  1235,
+                  290
+                ]
+              },
+              {
+                "left": {
+                  "id": "recuperacion_marcador",
+                  "from": "marcador_interrupcion",
+                  "to": "promocion_inventario",
+                  "label": "Recupera promocion interrumpida",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "cache_almacena_datos",
+                  "from": "cache_pkl",
+                  "to": "inventario_actual",
+                  "label": "Serializa DataFrames procesados",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  1235,
+                  304
+                ]
+              },
+              {
+                "left": {
+                  "id": "pivot_valida_nombre",
+                  "from": "validacion_sha256",
+                  "to": "hub_adr_pivot",
+                  "label": "Comprueba claves validas (nombre + UMR)",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "right": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  1290.3999999999996,
+                  840
+                ]
+              },
+              {
+                "left": {
+                  "id": "pivot_valida_nombre",
+                  "from": "validacion_sha256",
+                  "to": "hub_adr_pivot",
+                  "label": "Comprueba claves validas (nombre + UMR)",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "right": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  1268,
+                  850.0000000000003
+                ]
+              },
+              {
+                "left": {
+                  "id": "consultor_selecciona",
+                  "from": "usuario_consultor",
+                  "to": "inventario_actual",
+                  "label": "Selecciona ACTUAL o HISTORICO",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "right": {
+                  "id": "exportacion_genera",
+                  "from": "motor_exportacion",
+                  "to": "usuario_consultor",
+                  "label": "Descarga 14 Excel + 2 TXT",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "point": [
+                  166.15384615384616,
+                  1256
+                ],
+                "sharedNode": "usuario_consultor"
+              },
+              {
+                "left": {
+                  "id": "inventario_usa_pa",
+                  "from": "inventario_actual",
+                  "to": "plan_anual",
+                  "label": "Cruce con Plan Anual",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "right": {
+                  "id": "cache_almacena_datos",
+                  "from": "cache_pkl",
+                  "to": "inventario_actual",
+                  "label": "Serializa DataFrames procesados",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  1276,
+                  304
+                ],
+                "sharedNode": "inventario_actual"
+              },
+              {
+                "left": {
+                  "id": "mapa_usa_poligonos",
+                  "from": "inventario_actual",
+                  "to": "poligonos_kmz",
+                  "label": "Capas geograficas en mapa",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "right": {
+                  "id": "cache_almacena_datos",
+                  "from": "cache_pkl",
+                  "to": "inventario_actual",
+                  "label": "Serializa DataFrames procesados",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  1268,
+                  304
+                ],
+                "sharedNode": "inventario_actual"
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "carga_valida",
+                  "from": "carga_inventario",
+                  "to": "inventario_historico",
+                  "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "carga_historial",
+                  "from": "carga_inventario",
+                  "to": "historial_sqlite",
+                  "label": "Registra intento de carga",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "bends": 4,
+                "stretch": 1.145
+              },
+              {
+                "relationship": {
+                  "id": "usuario_promociona",
+                  "from": "usuario_datos",
+                  "to": "promocion_inventario",
+                  "label": "Elige version, mapea libros, confirma",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "promocion_historial",
+                  "from": "promocion_inventario",
+                  "to": "historial_sqlite",
+                  "label": "Registra resultado promocion",
+                  "collectionIndex": 9,
+                  "artifactIndex": 10
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "pivot_valida_nombre",
+                  "from": "validacion_sha256",
+                  "to": "hub_adr_pivot",
+                  "label": "Comprueba claves validas (nombre + UMR)",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "bends": 3,
+                "stretch": 1.052
+              },
+              {
+                "relationship": {
+                  "id": "consultor_selecciona",
+                  "from": "usuario_consultor",
+                  "to": "inventario_actual",
+                  "label": "Selecciona ACTUAL o HISTORICO",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "bends": 3,
+                "stretch": 1.235
+              },
+              {
+                "relationship": {
+                  "id": "inventario_enriquece_hub",
+                  "from": "inventario_actual",
+                  "to": "hub_adr_pivot",
+                  "label": "Cruza por nombre archivo + UMR ID",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "inventario_usa_pozos_tipo",
+                  "from": "inventario_actual",
+                  "to": "pozos_tipo",
+                  "label": "Consolida parametros SEC/PRMS",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "bends": 4,
+                "stretch": 1.196,
+                "directCorridorBlockers": [
+                  {
+                    "id": "inventario_historico",
+                    "label": "Inventario HISTORICO",
+                    "box": [
+                      400,
+                      400,
+                      220,
+                      100
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "inventario_usa_resrec",
+                  "from": "inventario_actual",
+                  "to": "res_rec",
+                  "label": "Suma volumenes reservas/recursos",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "bends": 4,
+                "stretch": 1.454,
+                "directCorridorBlockers": [
+                  {
+                    "id": "inventario_historico",
+                    "label": "Inventario HISTORICO",
+                    "box": [
+                      400,
+                      400,
+                      220,
+                      100
+                    ]
+                  },
+                  {
+                    "id": "pozos_tipo",
+                    "label": "Pozos Tipo",
+                    "box": [
+                      480,
+                      640,
+                      220,
+                      100
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "cache_almacena_datos",
+                  "from": "cache_pkl",
+                  "to": "inventario_actual",
+                  "label": "Serializa DataFrames procesados",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "bends": 8,
+                "stretch": 1.075
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": null,
+            "requestedTargetMet": null,
+            "hardFloorPx": 6,
+            "hardFloorMet": false,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "session_state"
+            },
+            "minimumSourceTextPx": 7.8,
+            "minimumProjectedTextPx": 3.6270000000000002,
+            "semanticTextCount": 67
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+              "labelRelationship": {
+                "id": "carga_valida",
+                "from": "carga_inventario",
+                "to": "inventario_historico",
+                "label": "Guarda en HISTORICO/&lt;ano&gt;/&lt;version&gt;",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 614,
+                "y": 344,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                724,
+                370
+              ],
+              "to": [
+                724,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Registra intento de carga",
+              "labelRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 845,
+                "y": 264,
+                "width": 130,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 130,
+              "threshold": 2,
+              "from": [
+                700,
+                276
+              ],
+              "to": [
+                1276,
+                276
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Lee libros historicos seleccionados",
+              "labelRelationship": {
+                "id": "promocion_lee_historico",
+                "from": "promocion_inventario",
+                "to": "inventario_historico",
+                "label": "Lee libros historicos seleccionados",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 820,
+                "y": 424,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                926,
+                284
+              ],
+              "to": [
+                926,
+                456
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Publica copias (nombres historicos)",
+              "labelRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "carga_historial",
+                "from": "carga_inventario",
+                "to": "historial_sqlite",
+                "label": "Registra intento de carga",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 791,
+                "y": 264,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                910,
+                260
+              ],
+              "to": [
+                910,
+                284
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Publica copias (nombres historicos)",
+              "labelRelationship": {
+                "id": "promocion_actualiza_actual",
+                "from": "promocion_inventario",
+                "to": "inventario_actual",
+                "label": "Publica copias (nombres historicos)",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 791,
+                "y": 264,
+                "width": 178,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 178,
+              "threshold": 2,
+              "from": [
+                700,
+                276
+              ],
+              "to": [
+                1276,
+                276
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "promocion_respaldos",
+                "from": "promocion_inventario",
+                "to": "respaldos_promocion",
+                "label": "Guarda respaldo ACTUAL anterior",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1235,
+                377
+              ],
+              "to": [
+                1235,
+                520
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "inventario_usa_pa",
+                "from": "inventario_actual",
+                "to": "plan_anual",
+                "label": "Cruce con Plan Anual",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1276,
+                276
+              ],
+              "to": [
+                1276,
+                840
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "Verifica firmas contra pivot HUB/AdR",
+              "labelRelationship": {
+                "id": "promocion_sha256",
+                "from": "promocion_inventario",
+                "to": "validacion_sha256",
+                "label": "Verifica firmas contra pivot HUB/AdR",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "mapa_usa_poligonos",
+                "from": "inventario_actual",
+                "to": "poligonos_kmz",
+                "label": "Capas geograficas en mapa",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "segmentIndex": 1,
+              "labelRect": {
+                "x": 1102.6,
+                "y": 424,
+                "width": 182.8,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                1268,
+                290
+              ],
+              "to": [
+                1268,
+                1000
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "session_state",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": null,
+              "requestedTargetMet": null,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 2000,
+              "scale": 0.465,
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "sourceFontPx": 7.8,
+              "projectedFontPx": 3.6270000000000002,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "ef7bf041-3cdb-4ec6-a260-f723be7cf593"
+      }
+    },
+    "browser-check": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 1949,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\jorgenou\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "fail",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "ef7bf041-3cdb-4ec6-a260-f723be7cf593",
+        "artifact": {
+          "path": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+          "sha256": "1bd65355267c64746c97e5dc2bc6b7be2cce49bc3a514639e48e3b84ad734439",
+          "bytes": 800609
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/viewport-overflow",
+            "severity": "error",
+            "message": "The rendered artifact overflows the 1440x900 light viewport.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1440,
+                "height": 900,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1387,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 942,
+                "cardsPx": 278,
+                "viewBoxHeight": 1400
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+            },
+            "supportedFixes": [
+              "the page is 487px too tall (12px body padding + 78px header + 78px diagram chrome + 942px SVG + 278px cards = 1387px against 900px); the SVG spans the full 1346px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+            ]
+          },
+          {
+            "code": "viewer/viewport-overflow",
+            "severity": "error",
+            "message": "The rendered artifact overflows the 1600x1000 light viewport.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1600,
+                "height": 1000,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+            },
+            "supportedFixes": [
+              "the page is 508px too tall (64px body padding + 86px header + 84px diagram chrome + 987px SVG + 288px cards = 1508px against 1000px); the SVG spans the full 1410px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+            ]
+          },
+          {
+            "code": "viewer/viewport-overflow",
+            "severity": "error",
+            "message": "The rendered artifact overflows the 1920x1080 light viewport.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1920,
+                "height": 1080,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+            },
+            "supportedFixes": [
+              "the page is 428px too tall (64px body padding + 86px header + 84px diagram chrome + 987px SVG + 288px cards = 1508px against 1080px); the SVG spans the full 1410px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+            ]
+          },
+          {
+            "code": "viewer/viewport-overflow",
+            "severity": "error",
+            "message": "The rendered artifact overflows the 2048x1320 light viewport.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 2048,
+                "height": 1320,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1532,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 973,
+                "cardsPx": 308,
+                "viewBoxHeight": 1400
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+            },
+            "supportedFixes": [
+              "the page is 212px too tall (64px body padding + 94px header + 94px diagram chrome + 973px SVG + 308px cards = 1532px against 1320px); the SVG spans the full 1390px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall",
+              "alternatively, conclusion cards occupy 308px below the diagram; shortening card copy or dropping a card row so cards take at most 96px also fits"
+            ]
+          },
+          {
+            "code": "viewer/viewport-overflow",
+            "severity": "error",
+            "message": "The rendered artifact overflows the 1440x900 dark viewport.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1440,
+                "height": 900,
+                "theme": "dark"
+              }
+            },
+            "evidence": {
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1387,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 942,
+                "cardsPx": 278,
+                "viewBoxHeight": 1400
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+            },
+            "supportedFixes": [
+              "the page is 487px too tall (12px body padding + 78px header + 78px diagram chrome + 942px SVG + 278px cards = 1387px against 900px); the SVG spans the full 1346px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+            ]
+          },
+          {
+            "code": "viewer/viewport-overflow",
+            "severity": "error",
+            "message": "The rendered artifact overflows the 2048x1320 dark viewport.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 2048,
+                "height": 1320,
+                "theme": "dark"
+              }
+            },
+            "evidence": {
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1532,
+              "overflowX": false,
+              "overflowY": true,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 973,
+                "cardsPx": 308,
+                "viewBoxHeight": 1400
+              },
+              "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+            },
+            "supportedFixes": [
+              "the page is 212px too tall (64px body padding + 94px header + 94px diagram chrome + 973px SVG + 308px cards = 1532px against 1320px); the SVG spans the full 1390px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall",
+              "alternatively, conclusion cards occupy 308px below the diagram; shortening card copy or dropping a card row so cards take at most 96px also fits"
+            ]
+          },
+          {
+            "code": "viewer/projected-text-readability",
+            "severity": "error",
+            "message": "Projected context text is below the readability floor at 1440x900.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1440,
+                "height": 900,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumProjectedNodeTextPx": 5.2494000000000005,
+              "minimumRequiredNodeTextPx": 6
+            },
+            "supportedFixes": [
+              "increase projected node text to at least 6px at 1440x900, then rerun browser-check"
+            ]
+          },
+          {
+            "code": "viewer/projected-text-readability",
+            "severity": "error",
+            "message": "Projected context text is below the readability floor at 1600x1000.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1600,
+                "height": 1000,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumRequiredNodeTextPx": 6
+            },
+            "supportedFixes": [
+              "increase projected node text to at least 6px at 1600x1000, then rerun browser-check"
+            ]
+          },
+          {
+            "code": "viewer/projected-text-readability",
+            "severity": "error",
+            "message": "Projected context text is below the readability floor at 1920x1080.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 1920,
+                "height": 1080,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumRequiredNodeTextPx": 6
+            },
+            "supportedFixes": [
+              "increase projected node text to at least 6px at 1920x1080, then rerun browser-check"
+            ]
+          },
+          {
+            "code": "viewer/projected-text-readability",
+            "severity": "error",
+            "message": "Projected context text is below the readability floor at 2048x1320.",
+            "subject": {
+              "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+              "viewport": {
+                "width": 2048,
+                "height": 1320,
+                "theme": "light"
+              }
+            },
+            "evidence": {
+              "text": "st.session_state - navegacion, filtros, datos",
+              "detail": "context",
+              "owner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumProjectedNodeTextPx": 5.420999999999999,
+              "minimumRequiredNodeTextPx": 6
+            },
+            "supportedFixes": [
+              "increase projected node text to at least 6px at 2048x1320, then rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "fail",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1387,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 942,
+                "cardsPx": 278,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.2494000000000005,
+              "minimumProjectedNonEdgeTextPx": 5.2494000000000005,
+              "minimumProjectedEdgeTextPx": 5.384,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumProjectedNonEdgeTextPx": 5.499,
+              "minimumProjectedEdgeTextPx": 5.64,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumProjectedNonEdgeTextPx": 5.499,
+              "minimumProjectedEdgeTextPx": 5.64,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1532,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1390,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 973,
+                "cardsPx": 308,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.420999999999999,
+              "minimumProjectedNonEdgeTextPx": 5.420999999999999,
+              "minimumProjectedEdgeTextPx": 5.56,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "fail",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1387,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 942,
+                "cardsPx": 278,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.2494000000000005,
+              "minimumProjectedNonEdgeTextPx": 5.2494000000000005,
+              "minimumProjectedEdgeTextPx": 5.384,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumProjectedNonEdgeTextPx": 5.499,
+              "minimumProjectedEdgeTextPx": 5.64,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumProjectedNonEdgeTextPx": 5.499,
+              "minimumProjectedEdgeTextPx": 5.64,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1532,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1390,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 973,
+                "cardsPx": 308,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.420999999999999,
+              "minimumProjectedNonEdgeTextPx": 5.420999999999999,
+              "minimumProjectedEdgeTextPx": 5.56,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1387,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 942,
+                "cardsPx": 278,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.2494000000000005,
+              "minimumProjectedNonEdgeTextPx": 5.2494000000000005,
+              "minimumProjectedEdgeTextPx": 5.384,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumProjectedNonEdgeTextPx": 5.499,
+              "minimumProjectedEdgeTextPx": 5.64,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1508,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 987,
+                "cardsPx": 288,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.499,
+              "minimumProjectedNonEdgeTextPx": 5.499,
+              "minimumProjectedEdgeTextPx": 5.64,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1532,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "unexpected-overflow",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": false,
+              "readerWidth": 1440,
+              "diagramWidth": 1390,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 973,
+                "cardsPx": 308,
+                "viewBoxHeight": 1400
+              },
+              "viewBoxWidth": 2000,
+              "minimumProjectedNodeTextPx": 5.420999999999999,
+              "minimumProjectedNonEdgeTextPx": 5.420999999999999,
+              "minimumProjectedEdgeTextPx": 5.56,
+              "minimumProjectedNodeText": "st.session_state - navegacion, filtros, datos",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "session_state"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": false,
+              "hasLegend": false,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "der-mapeo.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1440x900 light viewport.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": null,
+        "readerOverflow": null,
+        "readerFit": "authored-height",
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 78,
+          "diagramChromePx": 78,
+          "svgPx": 942,
+          "cardsPx": 278,
+          "viewBoxHeight": 1400
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+      },
+      "supportedFixes": [
+        "the page is 487px too tall (12px body padding + 78px header + 78px diagram chrome + 942px SVG + 278px cards = 1387px against 900px); the SVG spans the full 1346px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1600x1000 light viewport.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 1508,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": null,
+        "readerOverflow": null,
+        "readerFit": "authored-height",
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 987,
+          "cardsPx": 288,
+          "viewBoxHeight": 1400
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+      },
+      "supportedFixes": [
+        "the page is 508px too tall (64px body padding + 86px header + 84px diagram chrome + 987px SVG + 288px cards = 1508px against 1000px); the SVG spans the full 1410px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1920x1080 light viewport.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 1508,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": null,
+        "readerOverflow": null,
+        "readerFit": "authored-height",
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 987,
+          "cardsPx": 288,
+          "viewBoxHeight": 1400
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+      },
+      "supportedFixes": [
+        "the page is 428px too tall (64px body padding + 86px header + 84px diagram chrome + 987px SVG + 288px cards = 1508px against 1080px); the SVG spans the full 1410px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 2048x1320 light viewport.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 1532,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": null,
+        "readerOverflow": null,
+        "readerFit": "authored-height",
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 94,
+          "diagramChromePx": 94,
+          "svgPx": 973,
+          "cardsPx": 308,
+          "viewBoxHeight": 1400
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+      },
+      "supportedFixes": [
+        "the page is 212px too tall (64px body padding + 94px header + 94px diagram chrome + 973px SVG + 308px cards = 1532px against 1320px); the SVG spans the full 1390px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall",
+        "alternatively, conclusion cards occupy 308px below the diagram; shortening card copy or dropping a card row so cards take at most 96px also fits"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1440x900 dark viewport.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": null,
+        "readerOverflow": null,
+        "readerFit": "authored-height",
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 78,
+          "diagramChromePx": 78,
+          "svgPx": 942,
+          "cardsPx": 278,
+          "viewBoxHeight": 1400
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+      },
+      "supportedFixes": [
+        "the page is 487px too tall (12px body padding + 78px header + 78px diagram chrome + 942px SVG + 278px cards = 1387px against 900px); the SVG spans the full 1346px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 2048x1320 dark viewport.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 1532,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": null,
+        "readerOverflow": null,
+        "readerFit": "authored-height",
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 94,
+          "diagramChromePx": 94,
+          "svgPx": 973,
+          "cardsPx": 308,
+          "viewBoxHeight": 1400
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight"
+      },
+      "supportedFixes": [
+        "the page is 212px too tall (64px body padding + 94px header + 94px diagram chrome + 973px SVG + 308px cards = 1532px against 1320px); the SVG spans the full 1390px reader width because its viewBox ratio is below 1.55 and it declares no intrinsic-height fit, so the Reader can neither narrow it nor accept readable vertical scroll: either remove meta.viewBox so the renderer sizes the canvas and declares the fit, or make the viewBox at least 1.55x wider than tall",
+        "alternatively, conclusion cards occupy 308px below the diagram; shortening card copy or dropping a card row so cards take at most 96px also fits"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 1440x900.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": "st.session_state - navegacion, filtros, datos",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "session_state"
+        },
+        "minimumProjectedNodeTextPx": 5.2494000000000005,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 1440x900, then rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 1600x1000.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": "st.session_state - navegacion, filtros, datos",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "session_state"
+        },
+        "minimumProjectedNodeTextPx": 5.499,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 1600x1000, then rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 1920x1080.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": "st.session_state - navegacion, filtros, datos",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "session_state"
+        },
+        "minimumProjectedNodeTextPx": 5.499,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 1920x1080, then rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 2048x1320.",
+      "subject": {
+        "artifact": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": "st.session_state - navegacion, filtros, datos",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "session_state"
+        },
+        "minimumProjectedNodeTextPx": 5.420999999999999,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 2048x1320, then rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.finalize.json",
+    "summaryReceipt": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.finalize-summary.json",
+    "browserCheckReceipt": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-11-17T14:33:34.319Z",
+  "durationMs": 6374,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.0.1",
+    "availableVersion": "3.2.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.2.0",
+    "severity": "normal",
+    "checkedAt": "2026-11-17T14:09:50.853Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.0.1 → 3.2.0. A previous check at 2026-11-17T14:09:50.853Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.2.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:70e210265c59f24dcbdf2a502ff671104b5454e7ee7d3554aecd86bad32384f5"
+  }
+}

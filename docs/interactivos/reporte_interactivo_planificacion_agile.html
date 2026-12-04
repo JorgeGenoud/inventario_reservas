@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Planificación Ágil & Gantt — Mapeo de Inventario de Reservas (new_mapeo) · YPF v1.1</title>
+<style>
+:root {
+  --ypf-blue: #0065BD;
+  --ypf-blue-100: #0451DD;
+  --ypf-blue-dark: #004687;
+  --ypf-sky: #03BFFE;
+  --ypf-sky-mid: #0295CC;
+  --ypf-sky-soft: #E6F7FF;
+  --ypf-sky-tint: #F2F9FE;
+  --ypf-sky-border: #C4E3F6;
+  --ypf-green: #00B86B;
+  --ypf-green-text: #007543;
+  --ypf-green-bg: #E6FBF2;
+  --ypf-orange: #F77F00;
+  --ypf-orange-text: #A65200;
+  --ypf-orange-bg: #FFF3E5;
+  --ypf-red: #DC3545;
+  --ypf-red-text: #B02130;
+  --ypf-red-bg: #FDECEF;
+  --ypf-purple: #7D50A5;
+  --ypf-purple-text: #5E397F;
+  --ypf-purple-bg: #F3ECF8;
+  --ypf-teal: #0F766E;
+  --ypf-teal-bg: #E6F7F5;
+  --ypf-slate: #4A6572;
+  --ypf-slate-bg: #EDF3F7;
+  --bg: #EEF6FC;
+  --surface: #FFFFFF;
+  --surface-alt: #F7FBFE;
+  --text: #0F2537;
+  --text-secondary: #3A546A;
+  --text-muted: #5B768D;
+  --border: #CBE2F2;
+  --shadow-sm: 0 2px 8px rgba(0, 101, 189, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 70, 135, 0.09);
+  --font-display: "DIN 2014", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--font-body); color: var(--text); background: linear-gradient(180deg, #EAF4FC 0%, var(--bg) 100%); -webkit-font-smoothing: antialiased; }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--ypf-sky); outline-offset: 2px; }
+header {
+  position: sticky; top: 0; z-index: 40;
+  background: linear-gradient(100deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 52%, #008AD6 100%);
+  border-bottom: 3px solid var(--ypf-sky);
+  padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow-md);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.ypf-logo { background: #FFFFFF; color: var(--ypf-blue); font-family: var(--font-display); font-weight: 900; font-size: 18px; letter-spacing: 0.08em; padding: 6px 13px; border-radius: 8px; }
+.brand-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.28); }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #FFFFFF; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: #D6F1FF; }
+.header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nav-link { text-decoration: none; background: rgba(255,255,255,0.14); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.25); font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.btn-sky { border: none; background: var(--ypf-sky); color: #00294D; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+main { max-width: 1420px; margin: 20px auto 40px; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+.hero {
+  background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--ypf-blue);
+  border-radius: var(--radius); padding: 20px 24px; box-shadow: var(--shadow-sm);
+}
+.hero h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 23px; color: var(--ypf-blue-dark); }
+.hero p { margin: 0 0 12px; font-size: 13.8px; line-height: 1.55; color: var(--text-secondary); }
+.hero-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.hbadge { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid; }
+.badge-blue { background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); border-color: var(--ypf-sky-border); }
+.badge-purple { background: var(--ypf-purple-bg); color: var(--ypf-purple-text); border-color: #D8C2EB; }
+.badge-orange { background: var(--ypf-orange-bg); color: var(--ypf-orange-text); border-color: #FAD2A2; }
+.badge-green { background: var(--ypf-green-bg); color: var(--ypf-green-text); border-color: #9EE5C4; }
+.badge-red { background: var(--ypf-red-bg); color: var(--ypf-red-text); border-color: #F3BDC4; }
+.kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+@media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--ypf-blue); border-radius: 12px; padding: 13px 14px; box-shadow: var(--shadow-sm); }
+.kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.kpi-val { font-family: var(--font-mono); font-size: 23px; font-weight: 800; color: var(--ypf-blue-dark); margin: 5px 0 3px; }
+.kpi-sub { font-size: 11.5px; color: var(--text-secondary); }
+.two-col { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; }
+@media (max-width: 1020px) { .two-col { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); }
+.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.sec-head h3 { margin: 0; font-family: var(--font-display); font-size: 18px; color: var(--ypf-blue-dark); }
+.sec-head p { margin: 3px 0 0; font-size: 12.6px; color: var(--text-secondary); }
+.cat-list { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.cat-row { display: flex; flex-direction: column; gap: 5px; }
+.cat-top { display: flex; justify-content: space-between; font-size: 12.8px; font-weight: 700; }
+.bar-track { height: 12px; background: #E3EFF8; border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.legend-chip {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);
+  background: var(--surface-alt); border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.legend-chip.off { opacity: 0.35; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chart-status-bar {
+  margin-top: 8px; background: var(--ypf-sky-tint); border: 1px solid var(--ypf-sky-border);
+  border-radius: 8px; padding: 7px 11px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ypf-blue-dark);
+}
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pill { border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-secondary); font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.pill.active { background: var(--ypf-blue); color: #FFFFFF; border-color: var(--ypf-blue-dark); }
+.pill.crit-on { background: var(--ypf-red); color: #FFFFFF; border-color: var(--ypf-red-text); }
+.sel { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 12px; font-weight: 600; color: var(--text); }
+.count-badge { font-family: var(--font-mono); font-size: 12px; font-weight: 700; background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--ypf-sky-border); }
+.gantt-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+table.gantt-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 980px; }
+table.gantt-table th { background: var(--ypf-blue); color: #FFFFFF; padding: 7px 6px; text-align: left; font-weight: 700; white-space: nowrap; }
+table.gantt-table th.wk { text-align: center; width: 40px; font-family: var(--font-mono); font-size: 11px; }
+table.gantt-table td { padding: 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.gantt-table tbody tr { cursor: pointer; }
+table.gantt-table tbody tr:hover td { background: var(--ypf-sky-tint); }
+table.gantt-table tbody tr.selected td { background: var(--ypf-sky-soft); }
+.lane-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.g-cell { padding: 3px 2px !important; text-align: center; }
+.g-bar { height: 18px; border-radius: 5px; color: #FFFFFF; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.g-bar.milestone { background: var(--ypf-red) !important; }
+.inspector {
+  margin-top: 12px; background: var(--ypf-sky-tint); border: 1px solid var(--ypf-sky-border);
+  border-left: 4px solid var(--ypf-blue); border-radius: 10px; padding: 12px 15px; font-size: 12.8px;
+}
+.inspector code { font-family: var(--font-mono); font-size: 11.5px; background: #FFFFFF; border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; }
+.sprint-goal-box {
+  background: var(--ypf-sky-soft); border: 1px solid var(--ypf-sky-border); border-left: 4px solid var(--ypf-sky);
+  border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: var(--text);
+}
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 12.3px; }
+table.data-table th { background: var(--ypf-blue); color: #FFFFFF; padding: 8px 10px; text-align: left; white-space: nowrap; }
+table.data-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+table.data-table tbody tr.clickable { cursor: pointer; }
+table.data-table tbody tr.clickable:hover td { background: var(--ypf-sky-tint); }
+table.data-table tr.total-row td { background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); font-weight: 800; border-top: 2px solid var(--ypf-blue); }
+.mini-bar { height: 8px; width: 90px; background: #DFEEF9; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; }
+.mini-fill { height: 100%; background: linear-gradient(90deg, var(--ypf-blue), var(--ypf-sky)); }
+.risk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.risk-card { background: var(--surface-alt); border: 1px solid var(--border); border-top: 4px solid var(--ypf-orange); border-radius: 10px; padding: 13px 14px; break-inside: avoid; }
+.risk-card.crit { border-top-color: var(--ypf-red); }
+.risk-card h4 { margin: 0 0 5px; font-family: var(--font-display); font-size: 14.5px; color: var(--text); }
+.risk-card p { margin: 0; font-size: 12.2px; line-height: 1.45; color: var(--text-secondary); }
+footer { text-align: center; font-size: 12px; color: var(--text-muted); padding: 14px 20px 28px; }
+@media print {
+  body { background: #FFFFFF !important; }
+  .header-nav, .toolbar { display: none !important; }
+  header { position: static; box-shadow: none; }
+  .panel, .hero, .kpi-card, .risk-card { box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="ypf-logo">YPF</div>
+    <div class="brand-divider"></div>
+    <div>
+      <h1>Planificación Ágil & Gantt — Mapeo de Inventario de Reservas</h1>
+      <p>Propuesta preliminar basada en inventario real del código (6 Sprints · 12 Semanas · Conciliación Matemática 100%) · YPF v1.1</p>
+    </div>
+  </div>
+  <nav class="header-nav" aria-label="Secciones de planificación">
+    <a class="nav-link" href="#resumen">Resumen</a>
+    <a class="nav-link" href="#gantt">Gantt</a>
+    <a class="nav-link" href="#sprints">Sprints & WBS</a>
+    <a class="nav-link" href="#recursos">Recursos</a>
+    <a class="nav-link" href="#rituales">Rituales</a>
+    <a class="nav-link" href="#riesgos">Riesgos</a>
+    <button class="btn-sky" type="button" onclick="window.print()">Imprimir / PDF</button>
+  </nav>
+</header>
+
+<main>
+  <section id="resumen" class="hero">
+    <h2>Plan Maestro Scrum + PMI — Propuesta Preliminar sobre Inventario Real</h2>
+    <p>
+      <strong>Nota de transparencia (Zero-Hallucination):</strong> El repositorio <code>C:\proyectos\new_mapeo</code> no contiene una planilla horaria contractual previa; esta planificación es una <strong>propuesta preliminar basada en el inventario real del código y documentación</strong> (26 ADRs, Fases 0–5 de portabilidad SQL Server en <code>docs/FASE-*.md</code>, 19 tablas ORM, 42 endpoints FastAPI, 4 pestañas React 19 y 88 tests pytest), conciliada matemáticamente al 100% entre WBS, Gantt, Curva por Sprint y Matriz de Recursos.
+    </p>
+    <div class="hero-badges">
+      <span class="hbadge badge-blue">6 Sprints · 12 Semanas</span>
+      <span class="hbadge badge-purple">5 Perfiles · 4 Carriles</span>
+      <span class="hbadge badge-orange">Propuesta Preliminar Verificada</span>
+      <span class="hbadge badge-green">Conciliación 100% Automática</span>
+      <span class="hbadge badge-red">Ruta Crítica & Hitos Marcados</span>
+    </div>
+  </section>
+
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <section class="two-col">
+    <div class="panel">
+      <div class="sec-head"><div><h3>Distribución del Esfuerzo por Categoría</h3><p>Conciliado al 100% con la WBS y la Matriz de Recursos.</p></div></div>
+      <div class="cat-list" id="catList"></div>
+    </div>
+    <div class="panel">
+      <div class="sec-head"><div><h3>Curva de Esfuerzo por Sprint (SVG Interactivo)</h3><p>Hacé clic en una barra para filtrar el Sprint en la WBS o activá/ocultá categorías.</p></div></div>
+      <div class="chart-legend" id="chartLegend"></div>
+      <svg id="sprintChartSvg" viewBox="0 0 680 225" style="width:100%;height:auto;display:block" role="img" aria-label="Curva de esfuerzo por sprint y categoría"></svg>
+      <div class="chart-status-bar" id="chartStatus">Pasá el mouse sobre un sprint o hacé clic en una barra para sincronizar la tabla WBS.</div>
+    </div>
+  </section>
+
+  <section id="gantt" class="panel">
+    <div class="sec-head">
+      <div><h3>Cronograma Gantt Interactivo (S01 – S12)</h3><p>Hacé clic en cualquier tarea para inspeccionar su módulo real en el repo, dependencias y desglose por perfil.</p></div>
+      <span class="count-badge" id="ganttCountBadge">0 bloques · 0 h</span>
+    </div>
+    <div class="toolbar">
+      <div id="lanePills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <select id="roleFilter" class="sel" aria-label="Filtrar Gantt por perfil"></select>
+      <button id="critToggle" class="pill" type="button">Solo Ruta Crítica / Hitos</button>
+      <button id="resetGantt" class="pill" type="button">Limpiar filtros</button>
+    </div>
+    <div class="gantt-scroll">
+      <table class="gantt-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Sp</th><th>Carril</th><th>Tarea / Entregable</th><th>Horas</th>
+            <th class="wk">S01</th><th class="wk">S02</th><th class="wk">S03</th><th class="wk">S04</th>
+            <th class="wk">S05</th><th class="wk">S06</th><th class="wk">S07</th><th class="wk">S08</th>
+            <th class="wk">S09</th><th class="wk">S10</th><th class="wk">S11</th><th class="wk">S12</th>
+          </tr>
+        </thead>
+        <tbody id="ganttBody"></tbody>
+      </table>
+    </div>
+    <div id="taskInspector" class="inspector" aria-live="polite">Hacé clic en cualquier fila del Gantt para ver el detalle completo de la tarea y su módulo real en el repositorio.</div>
+  </section>
+
+  <section id="sprints" class="panel">
+    <div class="sec-head"><div><h3>Explorador de Sprints & WBS</h3><p>Elegí un sprint para revisar sus entregables, Story Points y horas por perfil.</p></div></div>
+    <div class="toolbar" id="sprintTabs" role="tablist"></div>
+    <div class="sprint-goal-box" id="sprintGoalBox"></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>Épica / Referencia Repo</th><th>Tarea / Entregable</th><th>Perfiles (hs)</th><th>SP</th><th>Horas</th><th>Dependencias</th></tr></thead>
+        <tbody id="wbsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="recursos" class="panel">
+    <div class="sec-head"><div><h3>Matriz de Recursos Conciliada (100%)</h3><p>Hacé clic en un perfil para filtrar el Cronograma Gantt automáticamente.</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Perfil</th><th>Ded. %</th><th>Discovery & Docs</th><th>Desarrollo</th><th>QA & CR</th><th>Rituales & Gestión</th><th>Total Horas</th><th>% Total</th><th>Jornadas (8h)</th><th>Distribución</th></tr></thead>
+        <tbody id="resBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="rituales" class="panel">
+    <div class="sec-head"><div><h3>Ceremonias Scrum & Gestión PMI (Conciliadas con RG)</h3><p>Timeboxes por sprint de 2 semanas conciliados exactamente contra la categoría Rituales & Gestión.</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Ceremonia / Actividad</th><th>Frecuencia</th><th>Duración</th><th>Participantes</th><th>Promedio / Sprint</th><th>Total Proyecto (6 Sp)</th></tr></thead>
+        <tbody id="ritualsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="riesgos" class="panel">
+    <div class="sec-head"><div><h3>Análisis de Riesgos PMI (Basado en Hallazgos Reales del Repo)</h3><p>Riesgos técnicos y operativos concretos identificados durante el desarrollo y pruebas.</p></div></div>
+    <div class="risk-grid">
+      <div class="risk-card crit"><h4>R-01 · Límite TDS y NO ACTION FKs en SQL Server (Crítico)</h4><p>Inserciones masivas o borrado en cascada pueden fallar en SQL Server por límite de parámetros TDS y rutas múltiples de FK. <strong>Mitigación implementada:</strong> chunking seguro y borrado topológico validado en <code>test_repository_contracts.py</code>.</p></div>
+      <div class="risk-card crit"><h4>R-02 · Latencia en Frío de Consultas Técnicas Masivas (Alto)</h4><p>Consultas sin filtros sobre toda la base técnica pueden acercarse al timeout inicial si la caché de BD está fría. <strong>Mitigación:</strong> caché <code>_get_cached_db</code> en <code>container.py</code> y tabla pre-agregada <code>agrupa_pozos_volumenes_resumen</code>.</p></div>
+      <div class="risk-card"><h4>R-03 · Escape de Credenciales con Caracteres Especiales (Medio)</h4><p>Contraseñas con <code>@</code>, <code>!</code>, <code>;</code> o <code>}</code> rompen URLs armadas por interpolación. <strong>Mitigación implementada:</strong> <code>SqlAlchemyUrlBuilder</code> con <code>URL.create()</code> y 22 tests en <code>test_database_url_builder.py</code> (ADR-026).</p></div>
+      <div class="risk-card"><h4>R-04 · Alcance Diferido de Producción (ADR-022) (Medio)</h4><p>Autenticación corporativa, logging <code>structlog</code> y E2E Playwright están marcados como diferidos para salida productiva. <strong>Mitigación:</strong> contemplados en Sprint 5 previo al cutover paralelo.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Planificación preliminar generada sobre inventario verificado de <code>C:\proyectos\new_mapeo</code> (ADRs 001–026, <code>docs/FASE-0..5</code>, <code>backend/tests/</code>) · Estándar YPF v1.1.
+</footer>
+
+<script>
+const ROLES = [
+  { id: "ARQ", name: "Arquitecto / Tech Lead", ded: 75 },
+  { id: "BE", name: "Backend Python (FastAPI/Polars)", ded: 100 },
+  { id: "FE", name: "Frontend React / SVG / UX", ded: 100 },
+  { id: "QA", name: "QA Automation & DBA Review", ded: 75 },
+  { id: "PM", name: "Scrum Master / PM", ded: 50 }
+];
+
+const LANES = {
+  "ARQ": { name: "Arquitectura & Docs", col: "#7D50A5" },
+  "BE":  { name: "Backend & Datos", col: "#0065BD" },
+  "FE":  { name: "Frontend & UX YPF", col: "#0295CC" },
+  "QA":  { name: "QA, BD & Cutover", col: "#00B86B" }
+};
+
+const CAT_META = {
+  DD:   { name: "Discovery & Documentación (DD)", col: "#7D50A5" },
+  DEV:  { name: "Desarrollo e Implementación (DEV)", col: "#0065BD" },
+  QACR: { name: "QA, Testing & Code Review (QACR)", col: "#00B86B" },
+  RG:   { name: "Rituales Scrum & Gestión PMI (RG)", col: "#F77F00" }
+};
+
+const SPRINT_GOALS = {
+  0: "Sprint 0 (S01–S02) — Discovery, ADRs 001–010, DER_v1 base y preparación de arquitectura hexagonal.",
+  1: "Sprint 1 (S03–S04) — Motor Polars/FastExcel/PyXLSB, 6 cruces maestros (BR-01..BR-15) y endpoints UC-01..UC-12.",
+  2: "Sprint 2 (S05–S06) — Portabilidad dual SQL Server (Fases 1–4), Alembic v11→v15 y URL.create() seguro (ADR-026).",
+  3: "Sprint 3 (S07–S08) — Ingesta asíncrona SSE, Preflight Dry-Run, Deduplicación SHA-256 y Rollover Trimestral Q (ADR-025).",
+  4: "Sprint 4 (S09–S10) — Paridad visual 1:1 en 4 pestañas React SVG (Curvas, EUR, Waterfall, Técnicos) + Manual YPF v1.1.",
+  5: "Sprint 5 (S11–S12) — Suite de 88+ tests, endurecimiento productivo (ADR-022), paralelo trimestral y Cutover."
+};
+
+const TASKS = [
+  { id: "T-01", sp: 0, lane: "ARQ", cat: "DD",   w1: 1, w2: 2, crit: true,  spPts: 8,  repo: "_bmad-output/adr-specs/adr/ADR-001..010", title: "Discovery legado app.py + ADRs base y SPEC", deps: "—", hrs: { ARQ: 24, BE: 8, FE: 8 } },
+  { id: "T-02", sp: 0, lane: "BE",  cat: "DEV",  w1: 1, w2: 2, crit: true,  spPts: 8,  repo: "backend/src/infrastructure/persistence/models.py", title: "Modelo relacional DER_v1 (19 tablas SQLAlchemy)", deps: "T-01", hrs: { ARQ: 8, BE: 28, QA: 4 } },
+  { id: "T-03", sp: 0, lane: "ARQ", cat: "RG",   w1: 1, w2: 2, crit: false, spPts: 0,  repo: "docs/FASE-0-Preparacion-y-Gobernanza.md", title: "Ceremonias Scrum y Gobierno Sprint 0", deps: "—", hrs: { PM: 12, ARQ: 4, BE: 4, FE: 4, QA: 4 } },
+
+  { id: "T-04", sp: 1, lane: "BE",  cat: "DEV",  w1: 3, w2: 4, crit: true,  spPts: 13, repo: "backend/src/infrastructure/loaders/polars_excel_adapters.py", title: "Loaders Polars + FastExcel + PyXLSB + Caché L2", deps: "T-02", hrs: { BE: 36, ARQ: 8 } },
+  { id: "T-05", sp: 1, lane: "BE",  cat: "DEV",  w1: 3, w2: 4, crit: true,  spPts: 13, repo: "backend/src/domain/services/join_engines.py", title: "Motores de dominio (BR-01..BR-15) + UC-01..UC-12", deps: "T-04", hrs: { BE: 36, ARQ: 12 } },
+  { id: "T-06", sp: 1, lane: "QA",  cat: "QACR", w1: 4, w2: 4, crit: false, spPts: 5,  repo: "backend/tests/test_tecnicos_domain_service.py", title: "Tests unitarios dominio y revisión de contratos", deps: "T-05", hrs: { QA: 20, BE: 8 } },
+  { id: "T-07", sp: 1, lane: "ARQ", cat: "RG",   w1: 3, w2: 4, crit: false, spPts: 0,  repo: "Ceremonias Scrum Sprint 1", title: "Ceremonias Scrum y Seguimiento Sprint 1", deps: "T-03", hrs: { PM: 12, ARQ: 4, BE: 4, FE: 4, QA: 4 } },
+
+  { id: "T-08", sp: 2, lane: "BE",  cat: "DEV",  w1: 5, w2: 6, crit: true,  spPts: 13, repo: "backend/src/infrastructure/persistence/sqlserver_repositories/", title: "9 Repositorios SQL Server + Alembic v11→v15", deps: "T-05", hrs: { BE: 40, ARQ: 12 } },
+  { id: "T-09", sp: 2, lane: "BE",  cat: "DEV",  w1: 6, w2: 6, crit: true,  spPts: 5,  repo: "backend/src/infrastructure/config/sqlalchemy_url_builder.py", title: "Conexión segura BD URL.create() (ADR-026 / SPEC-009)", deps: "T-08", hrs: { BE: 16, ARQ: 8 } },
+  { id: "T-10", sp: 2, lane: "QA",  cat: "QACR", w1: 5, w2: 6, crit: true,  spPts: 8,  repo: "backend/tests/test_repository_contracts.py", title: "Linters DBA + Paridad DDL MariaDB/SQL Server", deps: "T-08", hrs: { QA: 28, BE: 8 } },
+  { id: "T-11", sp: 2, lane: "ARQ", cat: "RG",   w1: 5, w2: 6, crit: false, spPts: 0,  repo: "Ceremonias Scrum Sprint 2", title: "Ceremonias Scrum y Seguimiento Sprint 2", deps: "T-07", hrs: { PM: 12, ARQ: 4, BE: 4, FE: 4, QA: 4 } },
+
+  { id: "T-12", sp: 3, lane: "BE",  cat: "DEV",  w1: 7, w2: 8, crit: true,  spPts: 13, repo: "backend/src/application/use_cases/async_ingestion.py", title: "Ingesta Asíncrona SSE + Preflight + Deduplicación SHA-256", deps: "T-08", hrs: { BE: 32, FE: 16 } },
+  { id: "T-13", sp: 3, lane: "BE",  cat: "DEV",  w1: 7, w2: 8, crit: true,  spPts: 8,  repo: "backend/src/application/use_cases/quarter_rollover.py", title: "Promoción ACID DRAFT→ACTUAL y Rollover Q (ADR-025)", deps: "T-12", hrs: { BE: 24, FE: 12, ARQ: 4 } },
+  { id: "T-14", sp: 3, lane: "QA",  cat: "QACR", w1: 8, w2: 8, crit: false, spPts: 5,  repo: "backend/tests/test_quarter_rollover.py", title: "Pruebas de ingesta SSE, deduplicación y rollover", deps: "T-13", hrs: { QA: 24, BE: 4 } },
+  { id: "T-15", sp: 3, lane: "ARQ", cat: "RG",   w1: 7, w2: 8, crit: false, spPts: 0,  repo: "Ceremonias Scrum Sprint 3", title: "Ceremonias Scrum y Seguimiento Sprint 3", deps: "T-11", hrs: { PM: 12, ARQ: 4, BE: 4, FE: 4, QA: 4 } },
+
+  { id: "T-16", sp: 4, lane: "FE",  cat: "DEV",  w1: 9, w2: 10, crit: true, spPts: 13, repo: "frontend/mapeo-frontend/src/components/tabs/", title: "4 Pestañas SVG 1:1 (Mapa, Pozos Tipo, RES-REC, Técnicos)", deps: "T-12", hrs: { FE: 56, BE: 12 } },
+  { id: "T-17", sp: 4, lane: "FE",  cat: "DEV",  w1: 9, w2: 10, crit: false,spPts: 8,  repo: "frontend/mapeo-frontend/src/theme/mapeoTheme.ts", title: "Manual de Marca YPF v1.1 en UI (sin tocar gráficos)", deps: "T-16", hrs: { FE: 24, ARQ: 4 } },
+  { id: "T-18", sp: 4, lane: "QA",  cat: "QACR", w1: 10,w2: 10, crit: false,spPts: 5,  repo: "Verificación Chrome CDP + tsc --noEmit", title: "Verificación visual CDP, multiselección y TypeScript", deps: "T-17", hrs: { QA: 20, FE: 8 } },
+  { id: "T-19", sp: 4, lane: "ARQ", cat: "RG",   w1: 9, w2: 10, crit: false,spPts: 0,  repo: "Ceremonias Scrum Sprint 4", title: "Ceremonias Scrum y Seguimiento Sprint 4", deps: "T-15", hrs: { PM: 12, ARQ: 4, BE: 4, FE: 4, QA: 4 } },
+
+  { id: "T-20", sp: 5, lane: "ARQ", cat: "DD",   w1: 11,w2: 11, crit: false,spPts: 5,  repo: "docs/interactivos/*.html", title: "Documentación Interactiva SDD (5 Arquetipos YPF v1.1)", deps: "T-17", hrs: { ARQ: 16, FE: 8 } },
+  { id: "T-21", sp: 5, lane: "QA",  cat: "QACR", w1: 11,w2: 12, crit: true, spPts: 8,  repo: "_bmad-output/adr-specs/adr/ADR-022", title: "Paralelo trimestral, observabilidad y HITO Cutover", deps: "T-18", hrs: { QA: 24, BE: 12, FE: 8, ARQ: 8 } },
+  { id: "T-22", sp: 5, lane: "ARQ", cat: "RG",   w1: 11,w2: 12, crit: false,spPts: 0,  repo: "Cierre y Retrospectiva Final", title: "Ceremonias Scrum, Cierre PMI y Handover", deps: "T-19", hrs: { PM: 12, ARQ: 4, BE: 4, FE: 4, QA: 4 } }
+];
+
+// Conciliación matemática 100% determinística derivada de TASKS
+const taskTotal = t => Object.values(t.hrs).reduce((a, b) => a + b, 0);
+const GRAND = TASKS.reduce((a, t) => a + taskTotal(t), 0);
+const TOTAL_SP = TASKS.reduce((a, t) => a + t.spPts, 0);
+const CAT_TOTALS = { DD: 0, DEV: 0, QACR: 0, RG: 0 };
+TASKS.forEach(t => { CAT_TOTALS[t.cat] += taskTotal(t); });
+
+const RESOURCES = ROLES.map(r => {
+  const row = { ...r, DD: 0, DEV: 0, QACR: 0, RG: 0, tot: 0 };
+  TASKS.forEach(t => {
+    const h = t.hrs[r.id] || 0;
+    row[t.cat] += h;
+    row.tot += h;
+  });
+  return row;
+});
+
+// KPIs
+const kpiGrid = document.getElementById("kpiGrid");
+const pct = v => `${((v / GRAND) * 100).toFixed(1)}%`;
+[
+  { l: "Duración Calendario", v: "12 Sem", s: "6 Sprints de 2 semanas (S01–S12)" },
+  { l: "Esfuerzo Conciliado", v: `${GRAND} h`, s: `${(GRAND / 8).toFixed(1)} jornadas (8h/día)` },
+  { l: "Equipo Propuesto", v: `${ROLES.length} Roles`, s: "ARQ, BE, FE, QA/DBA y PM" },
+  { l: "Desarrollo (DEV)", v: pct(CAT_TOTALS.DEV), s: `${CAT_TOTALS.DEV} h en backend + frontend` },
+  { l: "QA & Code Review", v: pct(CAT_TOTALS.QACR), s: `${CAT_TOTALS.QACR} h (88+ tests + CDP)` },
+  { l: "Volumen Funcional", v: `${TOTAL_SP} SP`, s: `${TASKS.length} bloques WBS conciliados` }
+].forEach(k => {
+  const d = document.createElement("div"); d.className = "kpi-card";
+  d.innerHTML = `<div class="kpi-label">${k.l}</div><div class="kpi-val">${k.v}</div><div class="kpi-sub">${k.s}</div>`;
+  kpiGrid.appendChild(d);
+});
+
+// Barras por categoría
+const catList = document.getElementById("catList");
+Object.entries(CAT_META).forEach(([k, m]) => {
+  const val = CAT_TOTALS[k];
+  const p = ((val / GRAND) * 100).toFixed(1);
+  const row = document.createElement("div"); row.className = "cat-row";
+  row.innerHTML = `<div class="cat-top"><span>${m.name}</span><span style="font-family:var(--font-mono)">${val} h (${p}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${m.col}"></div></div>`;
+  catList.appendChild(row);
+});
+
+// Curva de esfuerzo por Sprint (SVG inline con Catmull-Rom)
+const SPRINTS = [0, 1, 2, 3, 4, 5];
+const sprintAgg = SPRINTS.map(sp => {
+  const obj = { sp, total: 0, DD: 0, DEV: 0, QACR: 0, RG: 0 };
+  TASKS.filter(t => t.sp === sp).forEach(t => {
+    const h = taskTotal(t);
+    obj.total += h;
+    obj[t.cat] += h;
+  });
+  return obj;
+});
+const curveVisible = { DEV: true, QACR: true, RG: true, DD: true };
+let activeSprintTab = "all";
+
+function buildSmoothPath(pts) {
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+function renderSprintChart() {
+  const svg = document.getElementById("sprintChartSvg");
+  const W = 680, H = 225, padL = 42, padR = 20, padT = 18, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxVal = Math.max(...sprintAgg.map(s => s.total), 1) * 1.15;
+  const stepX = plotW / SPRINTS.length;
+  const cx = i => padL + stepX * i + stepX / 2;
+  const cy = v => padT + plotH - (v / maxVal) * plotH;
+
+  let html = `<defs>
+    <linearGradient id="barTotalGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#CBE2F2"/><stop offset="100%" stop-color="#E6F7FF"/></linearGradient>
+    <linearGradient id="barActiveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0065BD"/><stop offset="100%" stop-color="#03BFFE"/></linearGradient>
+  </defs>`;
+
+  for (let g = 0; g <= 4; g++) {
+    const v = Math.round((maxVal / 4) * g);
+    const y = cy(v);
+    html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E3EFF8" stroke-width="1"/>`;
+    html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#5B768D" font-family="Roboto Mono,monospace">${v}</text>`;
+  }
+
+  sprintAgg.forEach((s, i) => {
+    const bw = 42, x = cx(i) - bw / 2, y = cy(s.total), bh = padT + plotH - y;
+    const isAct = String(activeSprintTab) === String(s.sp);
+    html += `<rect data-sp="${s.sp}" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="url(#${isAct ? "barActiveGrad" : "barTotalGrad"})" stroke="${isAct ? "#004687" : "#9ACCE8"}" style="cursor:pointer"/>`;
+    html += `<text x="${cx(i)}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#004687" font-family="Roboto Mono,monospace">${s.total}h</text>`;
+    html += `<text x="${cx(i)}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#3A546A">Sp ${s.sp}</text>`;
+  });
+
+  Object.keys(CAT_META).forEach(k => {
+    if (!curveVisible[k]) return;
+    const pts = sprintAgg.map((s, i) => [cx(i), cy(s[k])]);
+    const path = buildSmoothPath(pts);
+    html += `<path d="${path}" fill="none" stroke="${CAT_META[k].col}" stroke-width="2.4"/>`;
+    pts.forEach((p, i) => {
+      html += `<circle data-sp="${sprintAgg[i].sp}" cx="${p[0]}" cy="${p[1]}" r="4" fill="#FFFFFF" stroke="${CAT_META[k].col}" stroke-width="2.2" style="cursor:pointer"/>`;
+    });
+  });
+
+  svg.innerHTML = html;
+  svg.querySelectorAll("[data-sp]").forEach(el => {
+    const sp = Number(el.dataset.sp);
+    el.addEventListener("mouseenter", () => hoverSprintChart(sp));
+    el.addEventListener("click", () => selectSprintTab(String(sp)));
+  });
+}
+
+function hoverSprintChart(sp) {
+  const s = sprintAgg.find(x => x.sp === sp);
+  if (!s) return;
+  document.getElementById("chartStatus").textContent = `Sprint ${sp} — Total: ${s.total} h | DEV: ${s.DEV} h · QACR: ${s.QACR} h · RG: ${s.RG} h · DD: ${s.DD} h (Hacé clic para ver WBS)`;
+}
+
+function toggleCurve(key) {
+  curveVisible[key] = !curveVisible[key];
+  renderChartLegend();
+  renderSprintChart();
+}
+
+function renderChartLegend() {
+  const wrap = document.getElementById("chartLegend");
+  wrap.innerHTML = "";
+  Object.entries(CAT_META).forEach(([k, m]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "legend-chip" + (curveVisible[k] ? "" : " off");
+    b.innerHTML = `<span class="legend-dot" style="background:${m.col}"></span>${k}`;
+    b.addEventListener("click", () => toggleCurve(k));
+    wrap.appendChild(b);
+  });
+}
+
+// Gantt Interactivo
+let ganttLane = "all", ganttRole = "all", ganttCrit = false, selectedTaskId = null;
+
+function renderGanttControls() {
+  const lp = document.getElementById("lanePills");
+  lp.innerHTML = '<button class="pill active" data-lane="all" type="button">Todos los carriles</button>';
+  Object.entries(LANES).forEach(([k, v]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "pill"; b.dataset.lane = k; b.textContent = v.name;
+    lp.appendChild(b);
+  });
+  lp.querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => {
+    ganttLane = b.dataset.lane;
+    lp.querySelectorAll(".pill").forEach(x => x.classList.toggle("active", x.dataset.lane === ganttLane));
+    renderGantt();
+  }));
+
+  const rf = document.getElementById("roleFilter");
+  rf.innerHTML = '<option value="all">Todos los perfiles</option>' + ROLES.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+  rf.addEventListener("change", () => { ganttRole = rf.value; renderGantt(); });
+
+  const ct = document.getElementById("critToggle");
+  ct.addEventListener("click", () => { ganttCrit = !ganttCrit; ct.classList.toggle("crit-on", ganttCrit); renderGantt(); });
+  document.getElementById("resetGantt").addEventListener("click", () => {
+    ganttLane = "all"; ganttRole = "all"; ganttCrit = false;
+    rf.value = "all"; ct.classList.remove("crit-on");
+    lp.querySelectorAll(".pill").forEach(x => x.classList.toggle("active", x.dataset.lane === "all"));
+    renderGantt();
+  });
+}
+
+function renderGantt() {
+  const rows = TASKS.filter(t => {
+    if (ganttLane !== "all" && t.lane !== ganttLane) return false;
+    if (ganttRole !== "all" && !(t.hrs[ganttRole] > 0)) return false;
+    if (ganttCrit && !t.crit) return false;
+    return true;
+  });
+  const totH = rows.reduce((a, t) => a + taskTotal(t), 0);
+  document.getElementById("ganttCountBadge").textContent = `${rows.length} bloques · ${totH} h`;
+  const tbody = document.getElementById("ganttBody");
+  tbody.innerHTML = "";
+  rows.forEach(t => {
+    const tr = document.createElement("tr");
+    if (t.id === selectedTaskId) tr.className = "selected";
+    const lane = LANES[t.lane];
+    let cells = `<td><strong>${t.id}</strong></td><td>Sp ${t.sp}</td><td><span class="lane-dot" style="background:${lane.col}"></span>${lane.name}</td><td>${t.title}</td><td style="font-family:var(--font-mono);font-weight:700">${taskTotal(t)} h</td>`;
+    for (let w = 1; w <= 12; w++) {
+      if (w >= t.w1 && w <= t.w2) {
+        const isHito = t.id === "T-21" && w === 12;
+        cells += `<td class="g-cell"><div class="g-bar ${isHito ? "milestone" : ""}" style="background:${lane.col}">${isHito ? "HITO" : ""}</div></td>`;
+      } else {
+        cells += `<td class="g-cell"></td>`;
+      }
+    }
+    tr.innerHTML = cells;
+    tr.addEventListener("click", () => {
+      selectedTaskId = t.id;
+      renderGantt();
+      const hrsStr = Object.entries(t.hrs).map(([k, v]) => `${k}: ${v}h`).join(" · ");
+      document.getElementById("taskInspector").innerHTML =
+        `<strong>${t.id} — ${t.title}</strong> (Sprint ${t.sp} · Semanas S${String(t.w1).padStart(2,"0")}–S${String(t.w2).padStart(2,"0")} · ${t.spPts} SP · ${taskTotal(t)} h)<br>` +
+        `Módulo / Referencia Repo: <code>${t.repo}</code> · Dependencias: <strong>${t.deps}</strong> · Perfiles: <strong>${hrsStr}</strong>`;
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+// Explorador de Sprints & WBS
+function selectSprintTab(spKey) {
+  activeSprintTab = spKey;
+  document.querySelectorAll("#sprintTabs .pill").forEach(b => b.classList.toggle("active", b.dataset.sp === spKey));
+  const list = spKey === "all" ? TASKS : TASKS.filter(t => String(t.sp) === spKey);
+  const totH = list.reduce((a, t) => a + taskTotal(t), 0);
+  const totSp = list.reduce((a, t) => a + t.spPts, 0);
+  document.getElementById("sprintGoalBox").innerHTML = spKey === "all"
+    ? `<strong>Todos los Sprints (Sp 0 – Sp 5):</strong> ${list.length} entregables · <strong>${totH} h</strong> · <strong>${totSp} SP</strong>.`
+    : `<strong>${SPRINT_GOALS[Number(spKey)]}</strong> · Total Sprint: <strong>${totH} h</strong> · <strong>${totSp} SP</strong>.`;
+  const body = document.getElementById("wbsBody");
+  body.innerHTML = "";
+  list.forEach(t => {
+    const hrsStr = Object.entries(t.hrs).map(([k, v]) => `${k}:${v}h`).join(", ");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><strong>${t.id}</strong></td><td><code>${t.repo}</code></td><td>${t.title}</td><td style="font-family:var(--font-mono)">${hrsStr}</td><td style="font-family:var(--font-mono)">${t.spPts}</td><td style="font-family:var(--font-mono);font-weight:700">${taskTotal(t)} h</td><td>${t.deps}</td>`;
+    body.appendChild(tr);
+  });
+  const trTot = document.createElement("tr"); trTot.className = "total-row";
+  trTot.innerHTML = `<td colspan="4">Total conciliado (${list.length} tareas)</td><td style="font-family:var(--font-mono)">${totSp}</td><td style="font-family:var(--font-mono)">${totH} h</td><td>—</td>`;
+  body.appendChild(trTot);
+  renderSprintChart();
+}
+
+const sprintTabs = document.getElementById("sprintTabs");
+["all", "0", "1", "2", "3", "4", "5"].forEach(k => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "pill" + (k === "all" ? " active" : "");
+  b.dataset.sp = k; b.textContent = k === "all" ? "Todos" : `Sprint ${k}`;
+  b.addEventListener("click", () => selectSprintTab(k));
+  sprintTabs.appendChild(b);
+});
+
+// Matriz de Recursos
+function filterByRoleFromMatrix(rid) {
+  ganttRole = rid;
+  document.getElementById("roleFilter").value = rid;
+  renderGantt();
+  document.getElementById("gantt").scrollIntoView({ behavior: "smooth" });
+}
+
+const resBody = document.getElementById("resBody");
+RESOURCES.forEach(r => {
+  const p = ((r.tot / GRAND) * 100).toFixed(1);
+  const tr = document.createElement("tr"); tr.className = "clickable";
+  tr.innerHTML = `<td><strong>${r.name}</strong></td><td>${r.ded}%</td><td>${r.DD} h</td><td>${r.DEV} h</td><td>${r.QACR} h</td><td>${r.RG} h</td><td style="font-family:var(--font-mono);font-weight:800">${r.tot} h</td><td>${p}%</td><td>${(r.tot / 8).toFixed(1)}</td><td><span class="mini-bar"><span class="mini-fill" style="width:${p}%"></span></span></td>`;
+  tr.addEventListener("click", () => filterByRoleFromMatrix(r.id));
+  resBody.appendChild(tr);
+});
+const trResTot = document.createElement("tr"); trResTot.className = "total-row";
+trResTot.innerHTML = `<td>Total Equipo Conciliado</td><td>—</td><td>${CAT_TOTALS.DD} h</td><td>${CAT_TOTALS.DEV} h</td><td>${CAT_TOTALS.QACR} h</td><td>${CAT_TOTALS.RG} h</td><td style="font-family:var(--font-mono)">${GRAND} h</td><td>100.0%</td><td>${(GRAND / 8).toFixed(1)}</td><td>—</td>`;
+resBody.appendChild(trResTot);
+
+// Rituales Scrum conciliados exactamente con CAT_TOTALS.RG (168 h = 6 sprints x 28 h)
+const RITUALS = [
+  { name: "Sprint Planning", freq: "Inicio de Sprint", dur: "2 h × 5 perfiles (prorrateado)", part: "Equipo completo", spH: 8, tot: 48 },
+  { name: "Daily Scrum", freq: "Diaria (15 min)", dur: "10 sesiones / sprint", part: "Equipo completo", spH: 8, tot: 48 },
+  { name: "Sprint Review & Demo", freq: "Cierre de Sprint", dur: "1.5 h + preparación", part: "Equipo + Stakeholders", spH: 6, tot: 36 },
+  { name: "Retrospectiva & Seguimiento PMI", freq: "Cierre de Sprint", dur: "1.5 h + tablero riesgos", part: "Equipo + PM", spH: 6, tot: 36 }
+];
+const ritBody = document.getElementById("ritualsBody");
+RITUALS.forEach(r => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><strong>${r.name}</strong></td><td>${r.freq}</td><td>${r.dur}</td><td>${r.part}</td><td style="font-family:var(--font-mono)">${r.spH} h</td><td style="font-family:var(--font-mono);font-weight:700">${r.tot} h</td>`;
+  ritBody.appendChild(tr);
+});
+const ritSum = RITUALS.reduce((a, r) => a + r.tot, 0);
+const trRitTot = document.createElement("tr"); trRitTot.className = "total-row";
+trRitTot.innerHTML = `<td colspan="4">Total Rituales & Gestión (conciliado con RG = ${CAT_TOTALS.RG} h)</td><td style="font-family:var(--font-mono)">${(ritSum / 6).toFixed(1)} h</td><td style="font-family:var(--font-mono)">${ritSum} h</td>`;
+ritBody.appendChild(trRitTot);
+
+renderChartLegend();
+renderGanttControls();
+renderGantt();
+selectSprintTab("all");
+</script>
+</body>
+</html>

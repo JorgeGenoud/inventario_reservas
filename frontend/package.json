@@ -1,0 +1,16 @@
+{
+  "name": "mapeo-inventario-frontend-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "mapeo-frontend",
+    "loader"
+  ],
+  "scripts": {
+    "test:shared": "npm --workspace=@mapeo/shared run test",
+    "test": "npm run test:shared",
+    "build:analytics": "npm --workspace=@mapeo/analytics-web run build",
+    "build:loader": "npm --workspace=@mapeo/loader-web run build",
+    "build": "npm run build:analytics && npm run build:loader"
+  }
+}

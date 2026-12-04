@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flujo de Datos y Persistencia — Mapeo de Inventario de Reservas (new_mapeo) · YPF v1.1</title>
+<style>
+:root {
+  --ypf-blue: #0065BD;
+  --ypf-blue-100: #0451DD;
+  --ypf-blue-dark: #004687;
+  --ypf-sky: #03BFFE;
+  --ypf-sky-mid: #0295CC;
+  --ypf-sky-soft: #E6F7FF;
+  --ypf-sky-tint: #F2F9FE;
+  --ypf-sky-border: #C4E3F6;
+  --ypf-green: #00B86B;
+  --ypf-green-text: #007543;
+  --ypf-green-bg: #E6FBF2;
+  --ypf-orange: #F77F00;
+  --ypf-orange-text: #A65200;
+  --ypf-orange-bg: #FFF3E5;
+  --ypf-red: #DC3545;
+  --ypf-red-text: #B02130;
+  --ypf-red-bg: #FDECEF;
+  --ypf-purple: #7D50A5;
+  --ypf-purple-text: #5E397F;
+  --ypf-purple-bg: #F3ECF8;
+  --ypf-teal: #0F766E;
+  --ypf-teal-bg: #E6F7F5;
+  --ypf-slate: #4A6572;
+  --ypf-slate-bg: #EDF3F7;
+  --bg: #EEF6FC;
+  --surface: #FFFFFF;
+  --surface-alt: #F7FBFE;
+  --text: #0F2537;
+  --text-secondary: #3A546A;
+  --text-muted: #5B768D;
+  --border: #CBE2F2;
+  --shadow-sm: 0 2px 8px rgba(0, 101, 189, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 70, 135, 0.09);
+  --font-display: "DIN 2014", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: linear-gradient(180deg, #EAF4FC 0%, var(--bg) 100%);
+  -webkit-font-smoothing: antialiased;
+}
+button:focus-visible, .chip:focus-visible { outline: 3px solid var(--ypf-sky); outline-offset: 2px; }
+header {
+  position: sticky; top: 0; z-index: 40;
+  background: linear-gradient(100deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 52%, #008AD6 100%);
+  border-bottom: 3px solid var(--ypf-sky);
+  padding: 12px 24px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow-md);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.ypf-logo { background: #FFFFFF; color: var(--ypf-blue); font-family: var(--font-display); font-weight: 900; font-size: 18px; letter-spacing: 0.08em; padding: 6px 13px; border-radius: 8px; }
+.brand-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.28); }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 800; color: #FFFFFF; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: #D6F1FF; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-sky { border: none; background: var(--ypf-sky); color: #00294D; font-weight: 700; font-size: 12.5px; padding: 8px 13px; border-radius: 9px; cursor: pointer; }
+.btn-header { background: rgba(255,255,255,0.14); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.25); font-weight: 700; font-size: 12.5px; padding: 7px 11px; border-radius: 9px; cursor: pointer; }
+.subbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill-btn {
+  border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-secondary);
+  font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+}
+.pill-btn.active { background: var(--ypf-blue); color: #FFFFFF; border-color: var(--ypf-blue-dark); }
+.perf-chip {
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+  background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); border: 1px solid var(--ypf-sky-border);
+  padding: 5px 11px; border-radius: 999px;
+}
+.workspace {
+  max-width: 1600px; margin: 18px auto 28px; padding: 0 20px;
+  display: grid; grid-template-columns: 1fr 410px; gap: 18px; align-items: start;
+}
+@media (max-width: 1160px) { .workspace { grid-template-columns: 1fr; } }
+.diagram-pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tour-bar {
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ypf-sky);
+  border-radius: 12px; padding: 11px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.tour-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+.step-pill { background: var(--ypf-blue); color: #FFFFFF; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+.tour-text { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+.tour-controls { display: flex; gap: 6px; }
+.tour-btn { border: 1px solid var(--border); background: var(--surface-alt); color: var(--ypf-blue-dark); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.canvas-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; box-shadow: var(--shadow-sm); overflow-x: auto;
+}
+svg#df-svg { width: 100%; height: auto; display: block; min-width: 840px; }
+.lane-box { fill: #F9FCFF; stroke: #B4D7EE; stroke-width: 1.3; stroke-dasharray: 6 4; rx: 10; }
+.lane-badge { fill: #0065BD; rx: 6; }
+.lane-badge-text { font-family: "Roboto Mono", monospace; font-size: 10px; font-weight: 800; fill: #FFFFFF; }
+.lane-title { font-family: "DIN 2014", "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 800; fill: #004687; letter-spacing: 0.04em; }
+.node { cursor: pointer; transition: opacity 0.2s ease; }
+.node.dimmed { opacity: 0.2; }
+.node.selected rect.node-rect { stroke: #03BFFE !important; stroke-width: 3px !important; filter: drop-shadow(0 0 8px rgba(3, 191, 254, 0.55)); }
+.node-rect { rx: 9; stroke-width: 1.8; }
+.t-ephemeral .node-rect { fill: #FFF3E5; stroke: #F77F00; }
+.t-memory .node-rect { fill: #E6F7FF; stroke: #0295CC; }
+.t-realtime .node-rect { fill: #E6F7F5; stroke: #0F766E; }
+.t-mariadb .node-rect { fill: #F3ECF8; stroke: #7D50A5; }
+.t-artifact .node-rect { fill: #E6FBF2; stroke: #00B86B; }
+.t-purge .node-rect { fill: #FDECEF; stroke: #DC3545; stroke-dasharray: 5 3; }
+.node-title { font-family: "DIN 2014", "Segoe UI", sans-serif; font-size: 11.8px; font-weight: 800; fill: #0F2537; pointer-events: none; }
+.node-sub { font-family: "Open Sans", "Segoe UI", sans-serif; font-size: 9.8px; font-weight: 600; fill: #3A546A; pointer-events: none; }
+.edge { fill: none; stroke: #7FB3D5; stroke-width: 2; cursor: pointer; transition: opacity 0.2s ease; }
+.edge.active { stroke: #0065BD; stroke-width: 2.8; stroke-dasharray: 8 5; animation: flowDash 0.9s linear infinite; }
+.edge.dimmed { opacity: 0.16; }
+@keyframes flowDash { to { stroke-dashoffset: -26; } }
+.edge-label-bg { fill: #FFFFFF; stroke: #CBE2F2; stroke-width: 1; rx: 4; }
+.edge-label { font-family: "Roboto Mono", monospace; font-size: 9px; font-weight: 700; fill: #004687; pointer-events: none; }
+.legend {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary);
+}
+.leg-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; border: 2px solid; display: inline-block; }
+.inspector {
+  position: sticky; top: 84px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.insp-badge { align-self: flex-start; font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); border: 1px solid var(--ypf-sky-border); }
+.inspector h2 { margin: 0; font-family: var(--font-display); font-size: 18px; color: var(--ypf-blue-dark); }
+.insp-file { font-family: var(--font-mono); font-size: 11.5px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; color: var(--text-secondary); word-break: break-all; }
+.insp-desc { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.life-card {
+  background: var(--ypf-sky-soft); border: 1px solid var(--ypf-sky-border);
+  border-left: 4px solid var(--ypf-blue); border-radius: 10px; padding: 11px 13px;
+}
+.life-card h3 { margin: 0 0 5px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ypf-blue-dark); }
+.life-card p { margin: 0; font-size: 12.5px; line-height: 1.48; color: var(--text); }
+.insp-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+.insp-card h3 { margin: 0 0 7px; font-size: 12px; text-transform: uppercase; color: var(--ypf-blue); }
+.insp-card ul { margin: 0; padding-left: 17px; font-size: 12.5px; line-height: 1.48; }
+.conn-group h4 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; color: var(--text-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--ypf-sky-tint); border: 1px solid var(--ypf-sky-border); color: var(--ypf-blue-dark); font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+.chip:hover { background: var(--ypf-blue); color: #FFFFFF; }
+.kbd-hint { font-size: 11.5px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 9px; display: flex; justify-content: space-between; }
+kbd { font-family: var(--font-mono); font-size: 11px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="ypf-logo">YPF</div>
+    <div class="brand-divider"></div>
+    <div>
+      <h1>Flujo de Datos y Persistencia — Mapeo de Inventario de Reservas</h1>
+      <p>Ciclo de vida del dato en 6 capas verificadas (Efímero · Caché L1/L2 · SSE · DER_v1 19 Tablas · Streaming · Purga/Rotación)</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button id="btn-tour" class="btn-sky" type="button">▶ Recorrido Guiado</button>
+    <button id="btn-export-svg" class="btn-header" type="button">↓ SVG</button>
+    <button id="btn-export-png" class="btn-header" type="button">↓ PNG</button>
+  </div>
+</header>
+
+<div class="subbar">
+  <div id="layer-filters" class="filter-pills" role="group" aria-label="Filtrar por capa de persistencia">
+    <button class="pill-btn active" data-filter="all" type="button">Todas (6 capas)</button>
+    <button class="pill-btn" data-filter="l1" type="button">Capa 1: Efímero / Upload</button>
+    <button class="pill-btn" data-filter="l2" type="button">Capa 2: Memoria / Caché L1-L2</button>
+    <button class="pill-btn" data-filter="l3" type="button">Capa 3: Tiempo Real (SSE)</button>
+    <button class="pill-btn" data-filter="l4" type="button">Capa 4: BD Relacional DER_v1</button>
+    <button class="pill-btn" data-filter="l5" type="button">Capa 5: Salidas & Browser</button>
+    <button class="pill-btn" data-filter="l6" type="button">Capa 6: Rotación & Purga</button>
+  </div>
+  <span class="perf-chip">19 Tablas ORM · MariaDB 10.6 / SQL Server · URL.create() · Zero-Disk Streaming</span>
+</div>
+
+<main class="workspace">
+  <section class="diagram-pane">
+    <div class="tour-bar">
+      <div class="tour-info">
+        <span class="step-pill" id="tour-step-pill">Exploración libre</span>
+        <span class="tour-text" id="tour-desc">Elegí cualquier nodo o filtrá por capa para inspeccionar retención, TTL, inmutabilidad y rutas reales.</span>
+      </div>
+      <div class="tour-controls">
+        <button class="tour-btn" id="tour-prev" type="button">← Anterior</button>
+        <button class="tour-btn" id="tour-next" type="button">Siguiente →</button>
+        <button class="tour-btn" id="tour-reset" type="button">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="canvas-card">
+      <svg id="df-svg" viewBox="0 0 1140 760" role="img" aria-label="Diagrama de swimlanes de persistencia y ciclo de vida del dato en new_mapeo">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#7FB3D5" />
+          </marker>
+          <marker id="arr-act" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#0065BD" />
+          </marker>
+        </defs>
+
+        <!-- SWIMLANES -->
+        <rect class="lane-box" x="14" y="14" width="1112" height="110" />
+        <rect class="lane-badge" x="24" y="22" width="66" height="20" />
+        <text class="lane-badge-text" x="34" y="36">CAPA 1</text>
+        <text class="lane-title" x="98" y="36">INGESTA EFÍMERA Y VALIDACIÓN PREFLIGHT (UPLOAD MULTIPART + SHA-256)</text>
+
+        <rect class="lane-box" x="14" y="136" width="1112" height="110" />
+        <rect class="lane-badge" x="24" y="144" width="66" height="20" />
+        <text class="lane-badge-text" x="34" y="158">CAPA 2</text>
+        <text class="lane-title" x="98" y="158">MEMORIA VECTORIAL Y CACHÉ MULTINIVEL (L1 RAM + L2 PARQUET ZSTD)</text>
+
+        <rect class="lane-box" x="14" y="258" width="1112" height="104" />
+        <rect class="lane-badge" x="24" y="266" width="66" height="20" />
+        <text class="lane-badge-text" x="34" y="280">CAPA 3</text>
+        <text class="lane-title" x="98" y="280">TELEMETRÍA EN TIEMPO REAL Y COLA DE JOBS ASÍNCRONOS (SSE)</text>
+
+        <rect class="lane-box" x="14" y="374" width="1112" height="132" />
+        <rect class="lane-badge" x="24" y="382" width="66" height="20" />
+        <text class="lane-badge-text" x="34" y="396">CAPA 4</text>
+        <text class="lane-title" x="98" y="396">PERSISTENCIA RELACIONAL PORTABLE DER_v1 (19 TABLAS — MARIADB 10.6 / SQL SERVER)</text>
+
+        <rect class="lane-box" x="14" y="518" width="1112" height="106" />
+        <rect class="lane-badge" x="24" y="526" width="66" height="20" />
+        <text class="lane-badge-text" x="34" y="540">CAPA 5</text>
+        <text class="lane-title" x="98" y="540">ARTEFACTOS DE SALIDA STREAMING Y PREFERENCIAS DE NAVEGADOR</text>
+
+        <rect class="lane-box" x="14" y="636" width="1112" height="110" />
+        <rect class="lane-badge" x="24" y="644" width="66" height="20" />
+        <text class="lane-badge-text" x="34" y="658">CAPA 6</text>
+        <text class="lane-title" x="98" y="658">GOBIERNO DE RETENCIÓN, ROTACIÓN TRIMESTRAL (ROLLOVER Q) Y PURGA SEGURA</text>
+
+        <!-- ARISTAS -->
+        <path class="edge" data-from="l1-upload" data-to="l1-dedup" d="M 304 82 L 386 82" marker-end="url(#arr)" />
+        <path class="edge" data-from="l1-dedup" data-to="l1-tmp" d="M 656 82 L 748 82" marker-end="url(#arr)" />
+        <path class="edge" data-from="l1-tmp" data-to="l2-arrow" d="M 910 112 L 210 170" marker-end="url(#arr)" />
+        <path class="edge" data-from="l2-arrow" data-to="l2-parquet" d="M 364 204 L 444 204" marker-end="url(#arr)" />
+        <path class="edge" data-from="l2-parquet" data-to="l2-dbcache" d="M 730 204 L 800 204" marker-end="url(#arr)" />
+        <path class="edge" data-from="l1-dedup" data-to="l3-queue" d="M 520 112 L 230 290" marker-end="url(#arr)" />
+        <path class="edge" data-from="l3-queue" data-to="l3-sse" d="M 464 322 L 566 322" marker-end="url(#arr)" />
+        <path class="edge" data-from="l3-queue" data-to="l4-releases" d="M 230 352 L 155 412" marker-end="url(#arr)" />
+        <path class="edge" data-from="l4-releases" data-to="l4-periodic" d="M 294 452 L 330 452" marker-end="url(#arr)" />
+        <path class="edge" data-from="l4-periodic" data-to="l2-dbcache" d="M 480 412 L 950 234" marker-end="url(#arr)" />
+        <path class="edge" data-from="l4-global" data-to="l2-dbcache" d="M 745 412 L 950 234" marker-end="url(#arr)" />
+        <path class="edge" data-from="l4-periodic" data-to="l5-excel" d="M 470 492 L 210 552" marker-end="url(#arr)" />
+        <path class="edge" data-from="l4-config" data-to="l5-local" d="M 990 492 L 950 552" marker-end="url(#arr)" />
+        <path class="edge" data-from="l4-releases" data-to="l6-rollover" d="M 160 492 L 195 672" marker-end="url(#arr)" />
+        <path class="edge" data-from="l6-rollover" data-to="l6-audit" d="M 380 704 L 444 704" marker-end="url(#arr)" />
+        <path class="edge" data-from="l6-audit" data-to="l6-purge" d="M 748 704 L 814 704" marker-end="url(#arr)" />
+
+        <!-- Etiquetas sobre aristas -->
+        <rect class="edge-label-bg" x="315" y="64" width="60" height="15" />
+        <text class="edge-label" x="321" y="75">SHA-256</text>
+        <rect class="edge-label-bg" x="478" y="304" width="76" height="15" />
+        <text class="edge-label" x="484" y="315">text/event</text>
+        <rect class="edge-label-bg" x="385" y="686" width="54" height="15" />
+        <text class="edge-label" x="394" y="697">ACID</text>
+
+        <!-- CAPA 1 -->
+        <g class="node t-ephemeral" data-id="l1-upload" data-layer="l1" tabindex="0">
+          <rect class="node-rect" x="36" y="52" width="268" height="60" />
+          <text class="node-title" x="48" y="75">Multipart Upload + Preflight</text>
+          <text class="node-sub" x="48" y="94">POST /preflight-upload · /jobs/ingest</text>
+        </g>
+        <g class="node t-ephemeral" data-id="l1-dedup" data-layer="l1" tabindex="0">
+          <rect class="node-rect" x="386" y="52" width="270" height="60" />
+          <text class="node-title" x="398" y="75">Deduplicación por Hash SHA-256</text>
+          <text class="node-sub" x="398" y="94">Sha256DeduplicationService · período</text>
+        </g>
+        <g class="node t-ephemeral" data-id="l1-tmp" data-layer="l1" tabindex="0">
+          <rect class="node-rect" x="748" y="52" width="356" height="60" />
+          <text class="node-title" x="760" y="75">Staging Temporal de Lectura Excel / XLSB / KMZ</text>
+          <text class="node-sub" x="760" y="94">FastExcel · PyXLSB · XML KML (limpiado al terminar job)</text>
+        </g>
+
+        <!-- CAPA 2 -->
+        <g class="node t-memory" data-id="l2-arrow" data-layer="l2" tabindex="0">
+          <rect class="node-rect" x="36" y="174" width="328" height="60" />
+          <text class="node-title" x="48" y="197">Cómputo Columnar Polars / PyArrow / DuckDB</text>
+          <text class="node-sub" x="48" y="216">Zero-copy en RAM sin GIL · filtros y joins O(1)</text>
+        </g>
+        <g class="node t-memory" data-id="l2-parquet" data-layer="l2" tabindex="0">
+          <rect class="node-rect" x="444" y="174" width="286" height="60" />
+          <text class="node-title" x="456" y="197">Caché L2 Parquet (zstd)</text>
+          <text class="node-sub" x="456" y="216">Firma SHA-256(path|size|mtime_ns) · BR-12</text>
+        </g>
+        <g class="node t-memory" data-id="l2-dbcache" data-layer="l2" tabindex="0">
+          <rect class="node-rect" x="800" y="174" width="304" height="60" />
+          <text class="node-title" x="812" y="197">Caché L1 de Catálogos en Container</text>
+          <text class="node-sub" x="812" y="216">_get_cached_db · TECNICOS_DOCS / Inventario</text>
+        </g>
+
+        <!-- CAPA 3 -->
+        <g class="node t-realtime" data-id="l3-queue" data-layer="l3" tabindex="0">
+          <rect class="node-rect" x="36" y="292" width="428" height="60" />
+          <text class="node-title" x="48" y="315">Registro de Jobs Asíncronos en Memoria</text>
+          <text class="node-sub" x="48" y="334">task_queue_adapters.py · IngestionJobEntity (PENDING→DONE)</text>
+        </g>
+        <g class="node t-realtime" data-id="l3-sse" data-layer="l3" tabindex="0">
+          <rect class="node-rect" x="566" y="292" width="538" height="60" />
+          <text class="node-title" x="578" y="315">Stream SSE de Progreso hacia Frontend React</text>
+          <text class="node-sub" x="578" y="334">GET /api/v1/jobs/{id}/events → XhrSseIngestionAdapter.ts → AsyncJobsProgressTray</text>
+        </g>
+
+        <!-- CAPA 4 -->
+        <g class="node t-mariadb" data-id="l4-releases" data-layer="l4" tabindex="0">
+          <rect class="node-rect" x="36" y="412" width="258" height="80" />
+          <text class="node-title" x="48" y="435">Lotes y Auditoría (2 tablas)</text>
+          <text class="node-sub" x="48" y="454">lotes_carga_maestros</text>
+          <text class="node-sub" x="48" y="470">auditoria_promocion_lotes</text>
+        </g>
+        <g class="node t-mariadb" data-id="l4-periodic" data-layer="l4" tabindex="0">
+          <rect class="node-rect" x="330" y="412" width="278" height="80" />
+          <text class="node-title" x="342" y="435">Dominios Periódicos (9 tablas)</text>
+          <text class="node-sub" x="342" y="454">inventarios_* (3) · resrec_balances (1)</text>
+          <text class="node-sub" x="342" y="470">agrupa_pozos_* (5: curvas + técnicos)</text>
+        </g>
+        <g class="node t-mariadb" data-id="l4-global" data-layer="l4" tabindex="0">
+          <rect class="node-rect" x="634" y="412" width="248" height="80" />
+          <text class="node-title" x="646" y="435">Maestros Globales (7 tablas)</text>
+          <text class="node-sub" x="646" y="454">archivos_pivot_* (4) · pa_pozos (1)</text>
+          <text class="node-sub" x="646" y="470">poligonos_kmz_capas / vertices (2)</text>
+        </g>
+        <g class="node t-mariadb" data-id="l4-config" data-layer="l4" tabindex="0">
+          <rect class="node-rect" x="904" y="412" width="200" height="80" />
+          <text class="node-title" x="916" y="435">Singleton Config (1)</text>
+          <text class="node-sub" x="916" y="454">app_config (JSON datos)</text>
+          <text class="node-sub" x="916" y="470">q_actual · anio_actual</text>
+        </g>
+
+        <!-- CAPA 5 -->
+        <g class="node t-artifact" data-id="l5-excel" data-layer="l5" tabindex="0">
+          <rect class="node-rect" x="36" y="552" width="368" height="58" />
+          <text class="node-title" x="48" y="575">Streaming Excel / TXT (BytesIO en Memoria)</text>
+          <text class="node-sub" x="48" y="594">XlsxWriter in_memory · Polars TSV · cero temporales en disco</text>
+        </g>
+        <g class="node t-artifact" data-id="l5-csv" data-layer="l5" tabindex="0">
+          <rect class="node-rect" x="430" y="552" width="320" height="58" />
+          <text class="node-title" x="442" y="575">Exportaciones Frontend (CSV / SVG / Animación)</text>
+          <text class="node-sub" x="442" y="594">Tabla Mapa EUR PoTi CSV · GIF/PNG/PPTX/ZIP (ADR-013)</text>
+        </g>
+        <g class="node t-artifact" data-id="l5-local" data-layer="l5" tabindex="0">
+          <rect class="node-rect" x="776" y="552" width="328" height="58" />
+          <text class="node-title" x="788" y="575">Preferencias de Usuario en Navegador</text>
+          <text class="node-sub" x="788" y="594">LocalStoragePreferencesAdapter.ts (Selector 2×2 y vista)</text>
+        </g>
+
+        <!-- CAPA 6 -->
+        <g class="node t-purge" data-id="l6-rollover" data-layer="l6" tabindex="0">
+          <rect class="node-rect" x="36" y="674" width="344" height="58" />
+          <text class="node-title" x="48" y="697">Rollover Trimestral & Promoción ACID</text>
+          <text class="node-sub" x="48" y="716">ACTUAL → HISTORICO · DRAFT → ACTUAL (ADR-006/025)</text>
+        </g>
+        <g class="node t-purge" data-id="l6-audit" data-layer="l6" tabindex="0">
+          <rect class="node-rect" x="444" y="674" width="304" height="58" />
+          <text class="node-title" x="456" y="697">Bitácora Inmutable de Promociones</text>
+          <text class="node-sub" x="456" y="716">auditoria_promocion_lotes · sha256_manifest</text>
+        </g>
+        <g class="node t-purge" data-id="l6-purge" data-layer="l6" tabindex="0">
+          <rect class="node-rect" x="814" y="674" width="290" height="58" />
+          <text class="node-title" x="826" y="697">Rechazo / Borrado Seguro Cascade</text>
+          <text class="node-sub" x="826" y="716">REJECTED · delete cascade safe (SQL Server NO ACTION)</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="legend" aria-label="Leyenda de familias de almacenamiento">
+      <span class="leg-item"><span class="swatch" style="background:#FFF3E5;border-color:#F77F00"></span>Efímero / Staging</span>
+      <span class="leg-item"><span class="swatch" style="background:#E6F7FF;border-color:#0295CC"></span>RAM / Caché Parquet</span>
+      <span class="leg-item"><span class="swatch" style="background:#E6F7F5;border-color:#0F766E"></span>Tiempo Real (SSE)</span>
+      <span class="leg-item"><span class="swatch" style="background:#F3ECF8;border-color:#7D50A5"></span>BD Relacional DER_v1</span>
+      <span class="leg-item"><span class="swatch" style="background:#E6FBF2;border-color:#00B86B"></span>Artefactos / Browser</span>
+      <span class="leg-item"><span class="swatch" style="background:#FDECEF;border-color:#DC3545;border-style:dashed"></span>Rotación / Purga</span>
+    </div>
+  </section>
+
+  <aside class="inspector" aria-live="polite">
+    <span class="insp-badge" id="insp-badge">SELECCIONÁ UNA CAPA</span>
+    <h2 id="insp-title">Persistencia y Ciclo de Vida del Dato</h2>
+    <div class="insp-file" id="insp-file">backend/src/infrastructure/persistence/models.py</div>
+    <p class="insp-desc" id="insp-desc">Hacé clic en cualquier nodo del diagrama para revisar dónde vive el dato, cómo se invalida su caché, su política de retención y sus archivos fuente reales.</p>
+    <div class="life-card">
+      <h3>Ciclo de vida y retención del dato</h3>
+      <p id="insp-life">Los dominios periódicos se versionan en lotes inmutables (DRAFT → ACTUAL → HISTORICO) con auditoría SHA-256; los maestros globales (Pivot, PA, KMZ) están siempre vigentes sin release_id.</p>
+    </div>
+    <div class="insp-card">
+      <h3>Detalles técnicos verificados</h3>
+      <ul id="insp-bullets">
+        <li>19 tablas ORM portables entre MariaDB 10.6+ y Microsoft SQL Server.</li>
+        <li>Credenciales seguras mediante SQLAlchemy URL.create() (ADR-026).</li>
+        <li>Validación automática de DDL portátil en test_portable_ddl_parity.py.</li>
+      </ul>
+    </div>
+    <div class="conn-group">
+      <h4>Recibe datos de</h4>
+      <div class="chips" id="insp-inputs"></div>
+    </div>
+    <div class="conn-group">
+      <h4>Conecta hacia</h4>
+      <div class="chips" id="insp-outputs"></div>
+    </div>
+    <div class="kbd-hint">
+      <span>Atajos</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> recorrido · <kbd>Esc</kbd> reset</span>
+    </div>
+  </aside>
+</main>
+
+<script>
+const NODES = {
+  "l1-upload": {
+    badge: "CAPA 1 · EFÍMERO",
+    title: "Multipart Upload + Validación Preflight",
+    file: "backend/src/application/use_cases/validation_router.py · async_jobs_router.py",
+    desc: "Recibe archivos Excel (.xlsx/.xlsm), binarios (.xlsb) o geoespaciales (.kmz) enviados desde DataUploadModal.tsx y ejecuta validación estructural Dry-Run.",
+    life: "Retención efímera: el payload multipart existe únicamente durante la validación y despacho a la cola de ingesta; si falla preflight se descarta sin escribir en BD.",
+    bullets: ["POST /api/v1/preflight-upload verifica hojas y columnas obligatorias.", "Rechaza extensiones o dominios inválidos antes de abrir transacción."],
+    inputs: [], outputs: ["l1-dedup"]
+  },
+  "l1-dedup": {
+    badge: "CAPA 1 · INTEGRIDAD",
+    title: "Deduplicación por Hash SHA-256",
+    file: "backend/src/infrastructure/deduplication.py · backend/src/domain/ports/deduplication_port.py",
+    desc: "Calcula el hash criptográfico SHA-256 del contenido subido y verifica contra lotes_carga_maestros si el mismo archivo ya fue cargado en el mismo período.",
+    life: "El hash queda persistido en lotes_carga_maestros.sha256_manifest. Bloquea duplicados exactos en el mismo período, pero permite recargar el mismo contenido en un período distinto (test_deduplication_phase3.py).",
+    bullets: ["Garantiza idempotencia en reintentos de red.", "Verificado por 17 tests en test_deduplication.py y test_deduplication_phase3.py."],
+    inputs: ["l1-upload"], outputs: ["l1-tmp", "l3-queue"]
+  },
+  "l1-tmp": {
+    badge: "CAPA 1 · STAGING",
+    title: "Staging Temporal de Lectura",
+    file: "backend/src/infrastructure/loaders/masters_filesystem_adapters.py",
+    desc: "Almacenamiento temporal acotado a la ejecución del parser (FastExcel, PyXLSB o zipfile KML) mientras se normalizan las entidades de dominio.",
+    life: "TTL igual a la duración del job de ingesta: el archivo temporal se elimina una vez que los registros quedan confirmados o ante error.",
+    bullets: ["Lectura nativa .xlsb con pyxlsb sin conversión a .xlsx (BR-13).", "Extracción de polígonos KMZ con anillos internos innerBoundaryIs."],
+    inputs: ["l1-dedup"], outputs: ["l2-arrow"]
+  },
+  "l2-arrow": {
+    badge: "CAPA 2 · MEMORIA",
+    title: "Cómputo Columnar Polars / PyArrow / DuckDB",
+    file: "backend/src/domain/services/polars_vector_engines.py · backend/src/infrastructure/loaders/polars_excel_adapters.py",
+    desc: "Buffers columnares Apache Arrow en RAM procesados con Polars (Rust SIMD) y DuckDB para hash-joins O(1) de EUR/GOR y agregaciones volumétricas.",
+    life: "Volátil en RAM: se libera automáticamente al completar el request HTTP o la etapa del pipeline; no deja estado mutable compartido entre usuarios.",
+    bullets: ["Motor vectorial Polars 1.16 + PyArrow 26 + DuckDB 1.1.3.", "Ejecutado fuera del event loop vía run_in_threadpool."],
+    inputs: ["l1-tmp"], outputs: ["l2-parquet"]
+  },
+  "l2-parquet": {
+    badge: "CAPA 2 · CACHÉ L2",
+    title: "Caché L2 Parquet (zstd)",
+    file: "backend/src/infrastructure/loaders/polars_excel_adapters.py (PolarsParquetCacheDecorator)",
+    desc: "Persistencia secundaria en disco en formato binario columnar Parquet comprimido con zstd, indexada por firma de metadatos del archivo origen.",
+    life: "Invalidación determinística por firma SHA-256(path|st_size|st_mtime_ns) según BR-12: cualquier modificación del archivo regenera la entrada sin requerir borrado manual.",
+    bullets: ["Ruta controlada por MAPEO_CACHE_DIR/parquet/{signature}.parquet.", "Evita re-parsear planillas masivas en reinicios del servicio."],
+    inputs: ["l2-arrow"], outputs: ["l2-dbcache"]
+  },
+  "l2-dbcache": {
+    badge: "CAPA 2 · CACHÉ L1",
+    title: "Caché L1 de Catálogos en Container",
+    file: "backend/src/infrastructure/persistence/container.py (_get_cached_db)",
+    desc: "Caché en memoria dentro de MastersDependencyContainer para catálogos repetitivos (inventario enriquecido, lista de documentos técnicos TECNICOS_DOCS, archivos fuente).",
+    life: "Vive durante el proceso Uvicorn y se invalida automáticamente cuando cambia el release_id activo, el marco o la tupla de archivos/UMRs de la clave.",
+    bullets: ["Preserva el catálogo completo de Pozo/Perfil en selección múltiple sin re-escanear MariaDB.", "Clave compuesta inmutable por (prefijo, marco, release_ids, filtros)."],
+    inputs: ["l2-parquet", "l4-periodic", "l4-global"], outputs: []
+  },
+  "l3-queue": {
+    badge: "CAPA 3 · ASYNC JOBS",
+    title: "Registro de Jobs Asíncronos en Memoria",
+    file: "backend/src/infrastructure/async_jobs/task_queue_adapters.py · backend/src/domain/entities/ingestion_job.py",
+    desc: "Mantiene el estado de cada tarea de ingesta (job_id, porcentaje, etapa actual, errores y resumen) desacoplando la subida HTTP del tiempo de escritura SQL.",
+    life: "Retención en memoria del proceso backend para consulta por GET /api/v1/jobs/{job_id}; los resultados definitivos persisten en DER_v1.",
+    bullets: ["Estados controlados desde PENDING hasta COMPLETED o FAILED.", "Validado en backend/tests/test_async_ingestion.py."],
+    inputs: ["l1-dedup"], outputs: ["l3-sse", "l4-releases"]
+  },
+  "l3-sse": {
+    badge: "CAPA 3 · STREAMING SSE",
+    title: "Stream SSE de Progreso hacia Frontend",
+    file: "backend/src/application/use_cases/async_jobs_router.py · frontend/mapeo-frontend/src/infrastructure/api/XhrSseIngestionAdapter.ts",
+    desc: "Canal unidireccional Server-Sent Events (text/event-stream) que notifica al navegador cada avance de lectura, validación y escritura SQL.",
+    life: "Efímero: la conexión SSE se cierra automáticamente al emitirse el evento terminal de éxito o error.",
+    bullets: ["Visualizado en AsyncJobsProgressTray.tsx sin bloquear la navegación por otras pestañas.", "Sin dependencias externas ni WebSockets adicionales."],
+    inputs: ["l3-queue"], outputs: []
+  },
+  "l4-releases": {
+    badge: "CAPA 4 · GOBIERNO BD",
+    title: "Lotes y Auditoría (2 tablas)",
+    file: "backend/src/infrastructure/persistence/models.py (L52-L120)",
+    desc: "Tabla maestra lotes_carga_maestros (estado DRAFT/ACTUAL/HISTORICO/REJECTED, ejercicio_anio, quarter_code, active_actual_key) y bitácora auditoria_promocion_lotes.",
+    life: "Retención permanente y auditable. Índice único uq_release_actual_domain_marco garantiza que jamás existan dos lotes ACTUAL simultáneos para un mismo dominio y marco.",
+    bullets: ["Soporta consultas históricas por Año y Quarter sin sobreescribir el trimestre vigente.", "Contratos verificados en ambos motores por test_repository_contracts.py."],
+    inputs: ["l3-queue"], outputs: ["l4-periodic", "l6-rollover"]
+  },
+  "l4-periodic": {
+    badge: "CAPA 4 · 9 TABLAS PERIÓDICAS",
+    title: "Dominios Periódicos Versionados por release_id",
+    file: "backend/src/infrastructure/persistence/models.py (L195-L536)",
+    desc: "Almacena los 3 dominios periódicos ligados a release_id: Inventario (inventarios_libros, inventarios_pozos, inventarios_poligonos_libros), Agrupa Pozos (agrupa_pozos_curvas, curvas_meses, volumenes_tecnicos, archivos, volumenes_resumen) y RES-REC (resrec_balances).",
+    life: "Inmutables una vez promovidos a ACTUAL o archivados en HISTORICO. Inserción por lotes con chunking seguro para el límite de parámetros TDS de SQL Server.",
+    bullets: ["9 tablas normalizadas con claves foráneas nombradas explícitamente.", "Paridad DDL MariaDB/SQL Server verificada en test_portable_ddl_parity.py."],
+    inputs: ["l4-releases"], outputs: ["l2-dbcache", "l5-excel"]
+  },
+  "l4-global": {
+    badge: "CAPA 4 · 7 TABLAS GLOBALES",
+    title: "Maestros Globales Siempre Vigentes",
+    file: "backend/src/infrastructure/persistence/models.py (L122-L194, L538-L609)",
+    desc: "Almacena datos de referencia transversales sin release_id: 4 tablas Pivot (archivos_pivot_hub_adr, gor_poti, equivalencia_niveles, pozos_pd_ref), Plan Anual (pa_pozos) y KMZ (poligonos_kmz_capas, poligonos_kmz_vertices).",
+    life: "Siempre vigentes (BR-09): se consultan directamente tanto en vistas ACTUAL como HISTORICO y se reemplazan transaccionalmente al subir una nueva versión.",
+    bullets: ["Rechaza flag draft=true porque no participan en ciclos DRAFT trimestrales (test_quarter_rollover.py).", "Polígonos KMZ ya almacenados en EPSG:22182."],
+    inputs: [], outputs: ["l2-dbcache"]
+  },
+  "l4-config": {
+    badge: "CAPA 4 · SINGLETON",
+    title: "Configuración Global (app_config)",
+    file: "backend/src/infrastructure/persistence/models.py (L611) · backend/src/config/app_config.py",
+    desc: "Almacén documento singleton en tabla app_config con nombre='App_config' y JSON de configuración activa (q_actual, anio_actual).",
+    life: "Persistente en base de datos; se actualiza de forma controlada mediante PATCH /api/v1/config o atómicamente durante el rollover trimestral.",
+    bullets: ["Documentado en ADR-024.", "Delegado al repositorio de configuración para MariaDB y SQL Server."],
+    inputs: [], outputs: ["l5-local"]
+  },
+  "l5-excel": {
+    badge: "CAPA 5 · STREAMING",
+    title: "Streaming Excel / TXT (BytesIO)",
+    file: "backend/src/application/use_cases/masters_pipeline.py (UC-16, UC-19, UC-05b)",
+    desc: "Generación on-the-fly de libros Excel (XlsxWriter in_memory=True) y TXT tabulados (Polars TSV) entregados como StreamingResponse.",
+    life: "Retención cero en servidor: el buffer BytesIO vive solo durante la descarga HTTP y se descarta al cerrarse el stream.",
+    bullets: ["POST /api/v1/masters/export/excel, /export/txt y /tecnicos/export.", "Documentado en ADR-005."],
+    inputs: ["l4-periodic"], outputs: []
+  },
+  "l5-csv": {
+    badge: "CAPA 5 · EXPORT CLIENTE",
+    title: "Exportaciones Frontend (CSV / SVG / Animación)",
+    file: "frontend/mapeo-frontend/src/components/tabs/PozosTipoTab.tsx · ADR-013",
+    desc: "Descargas generadas en cliente o vía endpoint de frames: CSV de datos usados en Mapa EUR PoTi, y exportación de animación (GIF/PNG/PPTX/ZIP).",
+    life: "Artefactos locales descargados por el usuario; no consumen almacenamiento en base de datos.",
+    bullets: ["BOM UTF-8 en CSV para apertura directa en Excel en español.", "Soporta formatos binarios Pillow / python-pptx / zipfile."],
+    inputs: [], outputs: []
+  },
+  "l5-local": {
+    badge: "CAPA 5 · BROWSER STORAGE",
+    title: "Preferencias de Usuario en Navegador",
+    file: "frontend/mapeo-frontend/src/infrastructure/storage/LocalStoragePreferencesAdapter.ts",
+    desc: "Persiste localmente el estado del Selector 2×2 (Marco, Categoría, Color, Etiqueta) y preferencias visuales del usuario.",
+    life: "Vive en localStorage del navegador; nunca almacena credenciales ni volúmenes confidenciales de reservas.",
+    bullets: ["Implementa PreferencesPort.ts (Arquitectura Hexagonal en frontend).", "Sincronizado con AppConfigContext.tsx."],
+    inputs: ["l4-config"], outputs: []
+  },
+  "l6-rollover": {
+    badge: "CAPA 6 · TRANSACCIÓN ACID",
+    title: "Rollover Trimestral & Promoción ACID",
+    file: "backend/src/application/use_cases/quarter_rollover.py · promote_inventory.py",
+    desc: "Ejecuta la rotación atómica de cierre de trimestre: avanza q_actual (y anio_actual de Q4→Q1), rota ACTUAL→HISTORICO y promueve los lotes DRAFT preparados a ACTUAL.",
+    life: "Operación irreversible y transaccional (ADR-006 y ADR-025): ante cualquier error hace rollback completo sin dejar estados intermedios.",
+    bullets: ["Endpoint POST /api/v1/config/rollover-quarter y POST /api/v1/releases/{id}/promote.", "Verificado en test_quarter_rollover.py."],
+    inputs: ["l4-releases"], outputs: ["l6-audit"]
+  },
+  "l6-audit": {
+    badge: "CAPA 6 · TRAZABILIDAD",
+    title: "Bitácora Inmutable de Promociones",
+    file: "backend/src/infrastructure/persistence/models.py (auditoria_promocion_lotes)",
+    desc: "Registra cada promoción, rechazo o rollover con release_id, actor, timestamp y hash SHA-256 del manifiesto.",
+    life: "Solo inserción (append-only) para cumplimiento de auditoría de reservas SEC/PRMS.",
+    bullets: ["Consultable vía GET /api/v1/releases/{release_id}/audit y /promote/{id}/step5."],
+    inputs: ["l6-rollover"], outputs: ["l6-purge"]
+  },
+  "l6-purge": {
+    badge: "CAPA 6 · PURGA CONTROLADA",
+    title: "Rechazo y Borrado Seguro Cascade",
+    file: "backend/src/application/use_cases/promote_inventory.py · sqlserver_release_repository.py",
+    desc: "Permite marcar lotes DRAFT como REJECTED o eliminar lotes de prueba en orden topológico seguro respetando restricciones NO ACTION de SQL Server.",
+    life: "Los lotes HISTORICO nunca se purgan automáticamente; la eliminación en cascada explícita aplica únicamente a limpieza controlada de lotes no promovidos.",
+    bullets: ["POST /api/v1/releases/{release_id}/reject.", "Verificado por test_sqlserver_release_delete_cascade_safe_handles_no_action_fks."],
+    inputs: ["l6-audit"], outputs: []
+  }
+};
+
+const TOUR_STEPS = [
+  { id: "l1-upload", text: "Paso 1/7 — El archivo ingresa por Upload Multipart y pasa validación estructural Preflight antes de tocar la BD." },
+  { id: "l1-dedup", text: "Paso 2/7 — Se calcula SHA-256 para garantizar idempotencia y bloquear duplicados en el mismo período." },
+  { id: "l2-arrow", text: "Paso 3/7 — Polars + PyArrow procesan las tablas en RAM sin GIL y cachean en Parquet zstd (L2)." },
+  { id: "l3-sse", text: "Paso 4/7 — El avance de la ingesta viaja en vivo vía Server-Sent Events (SSE) hacia la bandeja de React." },
+  { id: "l4-periodic", text: "Paso 5/7 — Los datos periódicos se guardan en 9 tablas ligadas a release_id junto a 7 globales y app_config." },
+  { id: "l5-excel", text: "Paso 6/7 — Las exportaciones Excel/TXT se transmiten en streaming desde BytesIO sin escribir temporales." },
+  { id: "l6-rollover", text: "Paso 7/7 — El cierre de trimestre rota ACTUAL→HISTORICO y promueve DRAFT→ACTUAL en una transacción ACID auditada." }
+];
+
+let tourIdx = -1;
+const svg = document.getElementById("df-svg");
+
+function renderInspector(id) {
+  const n = NODES[id];
+  if (!n) return;
+  document.getElementById("insp-badge").textContent = n.badge;
+  document.getElementById("insp-title").textContent = n.title;
+  document.getElementById("insp-file").textContent = n.file;
+  document.getElementById("insp-desc").textContent = n.desc;
+  document.getElementById("insp-life").textContent = n.life;
+  const ul = document.getElementById("insp-bullets");
+  ul.innerHTML = "";
+  n.bullets.forEach(b => { const li = document.createElement("li"); li.textContent = b; ul.appendChild(li); });
+  renderChips("insp-inputs", n.inputs);
+  renderChips("insp-outputs", n.outputs);
+  svg.querySelectorAll(".node").forEach(el => el.classList.toggle("selected", el.dataset.id === id));
+  svg.querySelectorAll(".edge").forEach(el => {
+    const rel = el.dataset.from === id || el.dataset.to === id;
+    el.classList.toggle("active", rel);
+    el.setAttribute("marker-end", rel ? "url(#arr-act)" : "url(#arr)");
+  });
+}
+
+function renderChips(cid, ids) {
+  const wrap = document.getElementById(cid);
+  wrap.innerHTML = "";
+  if (!ids || !ids.length) {
+    wrap.innerHTML = '<span style="font-size:12px;color:var(--text-muted)">— Ninguno —</span>';
+    return;
+  }
+  ids.forEach(tid => {
+    if (!NODES[tid]) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.jump = tid; b.textContent = NODES[tid].title;
+    b.addEventListener("click", () => renderInspector(tid));
+    wrap.appendChild(b);
+  });
+}
+
+function applyLayerFilter(layer) {
+  document.querySelectorAll("#layer-filters .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === layer));
+  svg.querySelectorAll(".node").forEach(el => el.classList.toggle("dimmed", layer !== "all" && el.dataset.layer !== layer));
+  svg.querySelectorAll(".edge").forEach(el => {
+    if (layer === "all") { el.classList.remove("dimmed"); return; }
+    const f = svg.querySelector(`.node[data-id="${el.dataset.from}"]`);
+    const t = svg.querySelector(`.node[data-id="${el.dataset.to}"]`);
+    el.classList.toggle("dimmed", !((f && f.dataset.layer === layer) || (t && t.dataset.layer === layer)));
+  });
+}
+
+function goTour(idx) {
+  applyLayerFilter("all");
+  tourIdx = (idx + TOUR_STEPS.length) % TOUR_STEPS.length;
+  const s = TOUR_STEPS[tourIdx];
+  document.getElementById("tour-step-pill").textContent = `Paso ${tourIdx + 1} / ${TOUR_STEPS.length}`;
+  document.getElementById("tour-desc").textContent = s.text;
+  renderInspector(s.id);
+}
+
+function resetTour() {
+  tourIdx = -1;
+  applyLayerFilter("all");
+  document.getElementById("tour-step-pill").textContent = "Exploración libre";
+  document.getElementById("tour-desc").textContent = "Elegí cualquier nodo o filtrá por capa para inspeccionar retención, TTL, inmutabilidad y rutas reales.";
+  renderInspector("l4-releases");
+}
+
+function buildStandaloneSvg() {
+  const clone = svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const st = document.createElementNS("http://www.w3.org/2000/svg", "style");
+  st.textContent = `
+    .lane-box{fill:#F9FCFF;stroke:#B4D7EE;stroke-width:1.3;stroke-dasharray:6 4;rx:10}
+    .lane-badge{fill:#0065BD;rx:6}.lane-badge-text{font-family:"Roboto Mono",monospace;font-size:10px;font-weight:800;fill:#FFFFFF}
+    .lane-title{font-family:"DIN 2014","Segoe UI",sans-serif;font-size:11.5px;font-weight:800;fill:#004687}
+    .node-rect{rx:9;stroke-width:1.8}
+    .t-ephemeral .node-rect{fill:#FFF3E5;stroke:#F77F00}.t-memory .node-rect{fill:#E6F7FF;stroke:#0295CC}
+    .t-realtime .node-rect{fill:#E6F7F5;stroke:#0F766E}.t-mariadb .node-rect{fill:#F3ECF8;stroke:#7D50A5}
+    .t-artifact .node-rect{fill:#E6FBF2;stroke:#00B86B}.t-purge .node-rect{fill:#FDECEF;stroke:#DC3545;stroke-dasharray:5 3}
+    .node-title{font-family:"DIN 2014","Segoe UI",sans-serif;font-size:11.8px;font-weight:800;fill:#0F2537}
+    .node-sub{font-family:"Open Sans","Segoe UI",sans-serif;font-size:9.8px;font-weight:600;fill:#3A546A}
+    .edge{fill:none;stroke:#7FB3D5;stroke-width:2}.edge.active{stroke:#0065BD;stroke-width:2.8}
+    .edge-label-bg{fill:#FFFFFF;stroke:#CBE2F2;stroke-width:1;rx:4}.edge-label{font-family:"Roboto Mono",monospace;font-size:9px;font-weight:700;fill:#004687}
+  `;
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bg.setAttribute("width", "1140"); bg.setAttribute("height", "760"); bg.setAttribute("fill", "#FFFFFF");
+  clone.insertBefore(bg, clone.firstChild);
+  clone.insertBefore(st, clone.firstChild);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+document.getElementById("btn-export-svg").addEventListener("click", () => {
+  downloadBlob(new Blob([buildStandaloneSvg()], { type: "image/svg+xml;charset=utf-8" }), "flujo_datos_persistencia_new_mapeo.svg");
+});
+document.getElementById("btn-export-png").addEventListener("click", () => {
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([buildStandaloneSvg()], { type: "image/svg+xml;charset=utf-8" }));
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = 2280; c.height = 1520;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => { if (b) downloadBlob(b, "flujo_datos_persistencia_new_mapeo.png"); URL.revokeObjectURL(url); }, "image/png");
+  };
+  img.src = url;
+});
+
+document.querySelectorAll("#layer-filters .pill-btn").forEach(b => b.addEventListener("click", () => applyLayerFilter(b.dataset.filter)));
+document.getElementById("btn-tour").addEventListener("click", () => goTour(0));
+document.getElementById("tour-prev").addEventListener("click", () => goTour(tourIdx <= 0 ? TOUR_STEPS.length - 1 : tourIdx - 1));
+document.getElementById("tour-next").addEventListener("click", () => goTour(tourIdx < 0 ? 0 : tourIdx + 1));
+document.getElementById("tour-reset").addEventListener("click", resetTour);
+svg.querySelectorAll(".node").forEach(el => {
+  el.addEventListener("click", () => renderInspector(el.dataset.id));
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); renderInspector(el.dataset.id); } });
+});
+svg.querySelectorAll(".edge").forEach(el => el.addEventListener("click", () => renderInspector(el.dataset.to)));
+document.addEventListener("keydown", e => {
+  if (e.target && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.key === "ArrowRight") goTour(tourIdx < 0 ? 0 : tourIdx + 1);
+  if (e.key === "ArrowLeft") goTour(tourIdx <= 0 ? TOUR_STEPS.length - 1 : tourIdx - 1);
+  if (e.key === "Escape") resetTour();
+});
+renderInspector("l4-releases");
+</script>
+</body>
+</html>

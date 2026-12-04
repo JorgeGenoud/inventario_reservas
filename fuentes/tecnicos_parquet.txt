@@ -1,0 +1,407 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import unicodedata
+from collections.abc import Iterable
+from pathlib import Path
+
+import pandas as pd
+
+SNAPSHOT_FORMAT_VERSION = 1
+SNAPSHOT_METADATA_KEY = b"mapeo_tecnicos_snapshot"
+ROW_ORDER_COLUMN = "__tecnicos_row_order__"
+UMR_KEY_COLUMN = "__tecnicos_umr_key__"
+
+FLUID_COLUMN_CANDIDATES = (
+    ("Primaria [Km3]", "Primaria"),
+    ("Condensado [Km3]", "Condensado"),
+    ("NGL [Km3]", "NGL"),
+    ("Gasolina [Km3]", "Gasolina  [Km3]", "Gasolina"),
+    ("Gas Libre [Mm3]", "Gas Libre  [Mm3]", "Gas Libre"),
+    ("Gas Disuelto [Mm3]", "Gas Disuelto"),
+)
+
+
+def resolve_tecnicos_backend(value: str | None) -> str:
+    """Validate and normalize the technical-data backend setting."""
+    backend = (value or "pandas").strip().lower()
+    if backend not in {"pandas", "duckdb"}:
+        raise ValueError(
+            "MAPEO_TECNICOS_BACKEND debe ser 'pandas' o 'duckdb'."
+        )
+    return backend
+
+
+def get_tecnicos_parquet_snapshot_path(
+    cache_dir: str | Path,
+    marco: str,
+    source_digest: str,
+) -> Path:
+    """Return the versioned Parquet snapshot path for a technical source."""
+    marco_norm = str(marco).strip().upper()
+    digest = str(source_digest).strip().lower()
+    _validate_snapshot_identity(marco_norm, digest)
+    return (
+        Path(cache_dir)
+        / "tecnicos"
+        / "parquet"
+        / f"agrupa_pozos_{marco_norm}_{digest}.parquet"
+    )
+
+
+def build_tecnicos_parquet_snapshot(
+    dataframe: pd.DataFrame,
+    cache_dir: str | Path,
+    marco: str,
+    source_digest: str,
+    chunk_size: int = 100_000,
+) -> Path:
+    """Normalize and atomically publish a versioned technical-data snapshot.
+
+    Args:
+        dataframe: Trusted technical dataframe loaded from the local pickle cache.
+        cache_dir: Cache root shared with the pilot app process.
+        marco: Technical framework, either SEC or PRMS.
+        source_digest: Full source signature digest from the pickle payload.
+        chunk_size: Number of source rows written per Parquet row group.
+
+    Returns:
+        The path of the published Parquet file.
+
+    Raises:
+        ImportError: If PyArrow is not installed.
+        TypeError: If ``dataframe`` is not a pandas DataFrame.
+        ValueError: If the input schema or snapshot identity is invalid.
+        OSError: If the snapshot cannot be written or published.
+    """
+    if not isinstance(dataframe, pd.DataFrame):
+        raise TypeError("La fuente técnica debe ser un pandas.DataFrame.")
+    if dataframe.empty:
+        raise ValueError("La fuente técnica no contiene filas.")
+    if not dataframe.columns.is_unique:
+        raise ValueError("La fuente técnica contiene nombres de columna duplicados.")
+    if chunk_size <= 0:
+        raise ValueError("chunk_size debe ser mayor que cero.")
+
+    marco_norm = str(marco).strip().upper()
+    digest = str(source_digest).strip().lower()
+    _validate_snapshot_identity(marco_norm, digest)
+
+    source_columns, date_column, fluid_columns, umr_column = (
+        _select_snapshot_columns(dataframe)
+    )
+    output_columns = list(source_columns)
+    if UMR_KEY_COLUMN not in output_columns:
+        output_columns.append(UMR_KEY_COLUMN)
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    snapshot_path = get_tecnicos_parquet_snapshot_path(
+        cache_dir,
+        marco_norm,
+        digest,
+    )
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+
+    metadata = {
+        "format_version": SNAPSHOT_FORMAT_VERSION,
+        "marco": marco_norm,
+        "source_digest": digest,
+        "columns": output_columns,
+        "row_order_column": ROW_ORDER_COLUMN,
+    }
+    schema_fields = []
+    for column in output_columns:
+        if column == date_column:
+            data_type = pa.timestamp("ns")
+        elif column in fluid_columns:
+            data_type = pa.float64()
+        else:
+            data_type = pa.string()
+        schema_fields.append(pa.field(column, data_type, nullable=True))
+    schema_fields.append(pa.field(ROW_ORDER_COLUMN, pa.int64(), nullable=False))
+    schema = pa.schema(
+        schema_fields,
+        metadata={
+            SNAPSHOT_METADATA_KEY: json.dumps(
+                metadata,
+                ensure_ascii=False,
+            ).encode("utf-8")
+        },
+    )
+
+    file_descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{snapshot_path.name}.",
+        suffix=".tmp",
+        dir=snapshot_path.parent,
+    )
+    os.close(file_descriptor)
+    temporary_path = Path(temporary_name)
+
+    try:
+        with pq.ParquetWriter(
+            temporary_path,
+            schema,
+            compression="zstd",
+            version="2.6",
+        ) as writer:
+            for start in range(0, len(dataframe), chunk_size):
+                stop = min(start + chunk_size, len(dataframe))
+                chunk = dataframe.iloc[start:stop][source_columns].copy()
+                if UMR_KEY_COLUMN not in chunk.columns:
+                    chunk[UMR_KEY_COLUMN] = chunk[umr_column].map(
+                        _normalize_umr_key
+                    )
+                _normalize_snapshot_chunk(
+                    chunk,
+                    date_column,
+                    fluid_columns,
+                    output_columns,
+                )
+                chunk[ROW_ORDER_COLUMN] = range(start, stop)
+                table = pa.Table.from_pandas(
+                    chunk[output_columns + [ROW_ORDER_COLUMN]],
+                    schema=schema,
+                    preserve_index=False,
+                    safe=True,
+                )
+                writer.write_table(table, row_group_size=chunk_size)
+
+        os.replace(temporary_path, snapshot_path)
+    finally:
+        if temporary_path.exists():
+            temporary_path.unlink()
+
+    return snapshot_path
+
+
+def query_tecnicos_parquet_snapshot(
+    snapshot_path: str | Path,
+    selected_umr_keys: Iterable[str],
+    marco: str,
+    source_digest: str,
+) -> pd.DataFrame:
+    """Query selected UMR rows from a validated Parquet snapshot.
+
+    The result is returned in the original source-row order. DuckDB is imported
+    only when a non-empty selection actually needs to be queried.
+    """
+    path = Path(snapshot_path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            "No existe el snapshot Parquet técnico requerido: "
+            f"{path}. Genérelo desde la caché .pkl de la misma versión de fuentes."
+        )
+
+    marco_norm = str(marco).strip().upper()
+    digest = str(source_digest).strip().lower()
+    _validate_snapshot_identity(marco_norm, digest)
+    metadata = _read_snapshot_metadata(path)
+
+    if metadata.get("format_version") != SNAPSHOT_FORMAT_VERSION:
+        raise ValueError(
+            f"Versión de snapshot Parquet no compatible: {path}."
+        )
+    if metadata.get("marco") != marco_norm:
+        raise ValueError(
+            f"El snapshot {path} pertenece al marco "
+            f"{metadata.get('marco')!r}, no a {marco_norm!r}."
+        )
+    if metadata.get("source_digest") != digest:
+        raise ValueError(
+            f"El snapshot Parquet está desactualizado para las fuentes actuales: "
+            f"{path}."
+        )
+
+    columns = metadata.get("columns")
+    if (
+        not isinstance(columns, list)
+        or not all(isinstance(column, str) for column in columns)
+        or UMR_KEY_COLUMN not in columns
+        or metadata.get("row_order_column") != ROW_ORDER_COLUMN
+    ):
+        raise ValueError(f"El esquema del snapshot Parquet es inválido: {path}.")
+
+    umr_keys = sorted(
+        {
+            str(value)
+            for value in selected_umr_keys
+            if value is not None and str(value).strip()
+        }
+    )
+    if not umr_keys:
+        return pd.DataFrame(columns=columns)
+
+    import duckdb
+
+    selected_columns = columns + [ROW_ORDER_COLUMN]
+    quoted_columns = ", ".join(
+        _quote_identifier(column) for column in selected_columns
+    )
+    placeholders = ", ".join("?" for _ in umr_keys)
+    query = (
+        f"SELECT {quoted_columns} "
+        "FROM read_parquet(?) "
+        f"WHERE {_quote_identifier(UMR_KEY_COLUMN)} IN ({placeholders}) "
+        f"ORDER BY {_quote_identifier(ROW_ORDER_COLUMN)}"
+    )
+
+    connection = duckdb.connect(database=":memory:")
+    try:
+        result = connection.execute(
+            query,
+            [str(path), *umr_keys],
+        ).fetchdf()
+    finally:
+        connection.close()
+
+    return result.drop(columns=[ROW_ORDER_COLUMN])
+
+
+def _validate_snapshot_identity(marco: str, source_digest: str) -> None:
+    if marco not in {"SEC", "PRMS"}:
+        raise ValueError("El marco técnico debe ser SEC o PRMS.")
+    if re.fullmatch(r"[0-9a-f]{32}", source_digest) is None:
+        raise ValueError("source_digest debe ser un MD5 hexadecimal de 32 caracteres.")
+
+
+def _normalize_column_name(value: object) -> str:
+    text = unicodedata.normalize("NFKD", str(value))
+    ascii_text = text.encode("ascii", errors="ignore").decode("ascii")
+    return re.sub(r"[^A-Z0-9]", "", ascii_text.upper())
+
+
+def _find_column(
+    dataframe: pd.DataFrame,
+    candidates: Iterable[str],
+) -> str | None:
+    lookup = {
+        _normalize_column_name(column): column
+        for column in dataframe.columns
+    }
+    for candidate in candidates:
+        column = lookup.get(_normalize_column_name(candidate))
+        if column is not None:
+            return column
+    return None
+
+
+def _select_snapshot_columns(
+    dataframe: pd.DataFrame,
+) -> tuple[list[str], str | None, set[str], str]:
+    umr_column = _find_column(dataframe, ("UMR ID", "UMR_ID", "UMRID"))
+    if umr_column is None:
+        raise ValueError("La fuente técnica no contiene una columna UMR ID.")
+
+    key_column = (
+        UMR_KEY_COLUMN
+        if UMR_KEY_COLUMN in dataframe.columns
+        else None
+    )
+    date_column = _find_column(dataframe, ("FECHA", "Fecha"))
+
+    useful_columns = {umr_column}
+    if key_column is not None:
+        useful_columns.add(key_column)
+
+    for candidates in (
+        ("Documento",),
+        (
+            "Cat_Actual",
+            "Cat Actual",
+            "CAT_ACTUAL",
+            "Categoria Actual",
+            "Categoría Actual",
+            "CAT_RES",
+            "CatRes",
+            "CAT_PRMS",
+            "CatRes_PRMS",
+        ),
+        ("Archivo Tecnico Origen",),
+        ("Marco Tecnico",),
+    ):
+        column = _find_column(dataframe, candidates)
+        if column is not None:
+            useful_columns.add(column)
+
+    if date_column is not None:
+        useful_columns.add(date_column)
+
+    fluid_columns = {
+        column
+        for candidates in FLUID_COLUMN_CANDIDATES
+        if (column := _find_column(dataframe, candidates)) is not None
+    }
+    useful_columns.update(fluid_columns)
+
+    source_columns = [
+        column for column in dataframe.columns if column in useful_columns
+    ]
+    return source_columns, date_column, fluid_columns, umr_column
+
+
+def _normalize_umr_key(value: object) -> str:
+    if pd.isna(value):
+        return ""
+    text = str(value).strip().upper()
+    if text.lower() in {"", "nan", "none"}:
+        return ""
+    return re.sub(r"\s+", " ", text)
+
+
+def _normalize_snapshot_chunk(
+    chunk: pd.DataFrame,
+    date_column: str | None,
+    fluid_columns: set[str],
+    output_columns: list[str],
+) -> None:
+    if date_column is not None:
+        parsed = pd.to_datetime(
+            chunk[date_column],
+            errors="coerce",
+            dayfirst=True,
+        )
+        numeric = pd.to_numeric(chunk[date_column], errors="coerce")
+        excel_dates = pd.to_datetime(
+            numeric,
+            unit="D",
+            origin="1899-12-30",
+            errors="coerce",
+        )
+        chunk[date_column] = parsed.fillna(excel_dates)
+
+    for column in fluid_columns:
+        chunk[column] = pd.to_numeric(
+            chunk[column],
+            errors="coerce",
+        ).astype("float64")
+
+    for column in output_columns:
+        if column != date_column and column not in fluid_columns:
+            chunk[column] = chunk[column].astype("string")
+
+
+def _read_snapshot_metadata(snapshot_path: Path) -> dict[str, object]:
+    import pyarrow.parquet as pq
+
+    schema = pq.read_schema(snapshot_path)
+    raw_metadata = (schema.metadata or {}).get(SNAPSHOT_METADATA_KEY)
+    if raw_metadata is None:
+        raise ValueError(f"El snapshot no contiene metadatos de versión: {snapshot_path}.")
+    try:
+        metadata = json.loads(raw_metadata.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(
+            f"Los metadatos del snapshot Parquet son inválidos: {snapshot_path}."
+        ) from exc
+    if not isinstance(metadata, dict):
+        raise ValueError(f"Los metadatos del snapshot son inválidos: {snapshot_path}.")
+    return metadata
+
+
+def _quote_identifier(identifier: str) -> str:
+    return '"' + identifier.replace('"', '""') + '"'

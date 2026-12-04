@@ -1,0 +1,173 @@
+"""Pure spatial association of inventory points with area labels."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import TypedDict
+
+import numpy as np
+import pandas as pd
+
+
+class SpatialAdrLabel(TypedDict):
+    """A derived label and its spatial support."""
+
+    adr: str
+    x: float
+    y: float
+    wells: int
+    total_wells: int
+    confidence: float
+    polygon_index: int
+
+
+def points_inside_polygon(
+    x_points: Sequence[float] | np.ndarray,
+    y_points: Sequence[float] | np.ndarray,
+    poly_x: Sequence[float] | np.ndarray,
+    poly_y: Sequence[float] | np.ndarray,
+) -> np.ndarray:
+    """Return a boolean mask using the existing vectorized ray-casting rule."""
+    px = np.asarray(poly_x, dtype=float)
+    py = np.asarray(poly_y, dtype=float)
+    x = np.asarray(x_points, dtype=float)
+    y = np.asarray(y_points, dtype=float)
+
+    valid_vertices = np.isfinite(px) & np.isfinite(py)
+    px = px[valid_vertices]
+    py = py[valid_vertices]
+    if len(px) < 3 or len(x) == 0:
+        return np.zeros(len(x), dtype=bool)
+
+    inside = np.zeros(len(x), dtype=bool)
+    j = len(px) - 1
+    for i in range(len(px)):
+        yi, yj = py[i], py[j]
+        xi, xj = px[i], px[j]
+        crosses = (yi > y) != (yj > y)
+        denominator = (yj - yi) if abs(yj - yi) > 1e-12 else 1e-12
+        x_intersection = (xj - xi) * (y - yi) / denominator + xi
+        inside ^= crosses & (x < x_intersection)
+        j = i
+    return inside
+
+
+def identify_adr_labels_spatially(
+    area_polygons: Sequence[Mapping[str, object]] | None,
+    inventory_points: pd.DataFrame | None,
+) -> list[SpatialAdrLabel]:
+    """Associate each polygon with its best-supported inventory AdR label."""
+    if not area_polygons or inventory_points is None or inventory_points.empty:
+        return []
+
+    required = {"AdR", "X", "Y"}
+    if not required.issubset(inventory_points.columns):
+        return []
+
+    points = inventory_points.copy()
+    points["X"] = pd.to_numeric(points["X"], errors="coerce")
+    points["Y"] = pd.to_numeric(points["Y"], errors="coerce")
+    points["AdR"] = points["AdR"].fillna("").astype(str).str.strip()
+    points = points.dropna(subset=["X", "Y"])
+    points = points.loc[
+        points["AdR"].ne("")
+        & ~points["AdR"].str.upper().isin(["NAN", "NONE", "<NA>"])
+    ].copy()
+    if points.empty:
+        return []
+
+    x_all = points["X"].to_numpy(dtype=float)
+    y_all = points["Y"].to_numpy(dtype=float)
+    candidates: list[SpatialAdrLabel] = []
+
+    for polygon_index, polygon in enumerate(area_polygons):
+        if str(polygon.get("geometry_type", "")).lower() != "polygon":
+            continue
+
+        poly_x = pd.to_numeric(
+            pd.Series(polygon.get("x", [])), errors="coerce"
+        ).to_numpy()
+        poly_y = pd.to_numeric(
+            pd.Series(polygon.get("y", [])), errors="coerce"
+        ).to_numpy()
+        valid_poly = np.isfinite(poly_x) & np.isfinite(poly_y)
+        poly_x = poly_x[valid_poly]
+        poly_y = poly_y[valid_poly]
+        if len(poly_x) < 3:
+            continue
+
+        bbox_mask = (
+            (x_all >= np.min(poly_x)) & (x_all <= np.max(poly_x))
+            & (y_all >= np.min(poly_y)) & (y_all <= np.max(poly_y))
+        )
+        bbox_indices = np.flatnonzero(bbox_mask)
+        if len(bbox_indices) == 0:
+            continue
+
+        inside_local = points_inside_polygon(
+            x_all[bbox_indices], y_all[bbox_indices], poly_x, poly_y
+        )
+
+        for hole in polygon.get("holes_xy", []):
+            hole_x = pd.to_numeric(
+                pd.Series(hole.get("x", [])), errors="coerce"
+            ).to_numpy()
+            hole_y = pd.to_numeric(
+                pd.Series(hole.get("y", [])), errors="coerce"
+            ).to_numpy()
+            valid_hole = np.isfinite(hole_x) & np.isfinite(hole_y)
+            hole_x = hole_x[valid_hole]
+            hole_y = hole_y[valid_hole]
+            if len(hole_x) >= 3:
+                inside_local &= ~points_inside_polygon(
+                    x_all[bbox_indices], y_all[bbox_indices], hole_x, hole_y
+                )
+
+        inside_indices = bbox_indices[inside_local]
+        if len(inside_indices) == 0:
+            continue
+
+        inside_points = points.iloc[inside_indices].copy()
+        counts = (
+            inside_points.groupby("AdR", dropna=False)
+            .size()
+            .sort_values(ascending=False)
+        )
+        if counts.empty:
+            continue
+
+        winning_adr = str(counts.index[0]).strip()
+        winning_count = int(counts.iloc[0])
+        total_count = int(counts.sum())
+        confidence = winning_count / total_count if total_count else 0.0
+        if confidence < 0.50:
+            continue
+
+        winning_points = inside_points.loc[inside_points["AdR"].eq(winning_adr)]
+        candidates.append(
+            {
+                "adr": winning_adr,
+                "x": float(winning_points["X"].median()),
+                "y": float(winning_points["Y"].median()),
+                "wells": winning_count,
+                "total_wells": total_count,
+                "confidence": confidence,
+                "polygon_index": polygon_index,
+            }
+        )
+
+    best_by_adr: dict[str, SpatialAdrLabel] = {}
+    for candidate in candidates:
+        adr = candidate["adr"]
+        previous = best_by_adr.get(adr)
+        if previous is None or (
+            candidate["wells"], candidate["confidence"]
+        ) > (
+            previous["wells"], previous["confidence"]
+        ):
+            best_by_adr[adr] = candidate
+
+    return sorted(
+        best_by_adr.values(),
+        key=lambda item: item["adr"].upper(),
+    )

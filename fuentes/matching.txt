@@ -1,0 +1,149 @@
+"""Pure key normalization and PA-to-inventory matching."""
+
+from __future__ import annotations
+
+import re
+
+import numpy as np
+import pandas as pd
+
+
+def normalize_pa_key(value: object) -> str:
+    """Normalize a scalar PA identifier without removing technical well suffixes."""
+    if pd.isna(value):
+        return ""
+    text = re.sub(r"\s+", " ", str(value).strip()).upper()
+    if re.fullmatch(r"\d+\.0", text):
+        text = text[:-2]
+    return text
+
+
+def prepare_pa_inventory_match(
+    pa_df: pd.DataFrame | None,
+    inventory_df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Match PA rows by UMR+DBU, falling back only to a unique inventory DBU.
+
+    Non-empty PA data must include the internal key columns produced by the
+    PA loader: ``__pa_comp__``, ``__pa_dbu__``, and ``__pa_row__``.
+    """
+    if pa_df is None or pa_df.empty:
+        return pd.DataFrame(), {}
+
+    inventory = inventory_df.copy() if inventory_df is not None else pd.DataFrame()
+    if inventory.empty:
+        result = pa_df.copy()
+        result["Estado cruce"] = "Inventario vacío"
+        diagnostics = {
+            "matched": 0,
+            "unmatched": len(result),
+            "conflicts": 0,
+            "pa_duplicates": 0,
+        }
+        return result, diagnostics
+
+    inventory["__inv_umr__"] = (
+        inventory["UMR ID"].map(normalize_pa_key)
+        if "UMR ID" in inventory.columns
+        else ""
+    )
+    inventory["__inv_dbu__"] = (
+        inventory["Pozo DBU"].map(normalize_pa_key)
+        if "Pozo DBU" in inventory.columns
+        else ""
+    )
+    inventory["__inv_comp__"] = (
+        inventory["__inv_umr__"] + "||" + inventory["__inv_dbu__"]
+    )
+
+    payload_cols = [
+        column
+        for column in [
+            "Pozo DBU",
+            "UMR ID",
+            "AdR",
+            "Area",
+            "Pad",
+            "Fluido Principal",
+            "Nivel",
+            "P Tipo",
+            "CatRes_Nueva",
+            "CatRes_Previa",
+            "CatRes_PRMS_Nueva",
+            "CatRes_PRMS_Previa",
+            "Coord_E-O_Boca",
+            "Coord_N-S_Boca",
+            "Coord_E-O_LP",
+            "Coord_N-S_LP",
+            "Coord_E-O_EP",
+            "Coord_N-S_EP",
+            "Long",
+            "Archivo",
+        ]
+        if column in inventory.columns
+    ]
+
+    inventory_representatives = (
+        inventory.loc[inventory["__inv_dbu__"].ne("")]
+        .sort_values(["__inv_comp__", "__inv_dbu__"])
+        .drop_duplicates("__inv_comp__", keep="first")
+        .copy()
+    )
+    composite_lookup = inventory_representatives[
+        ["__inv_comp__", *payload_cols]
+    ].rename(columns={column: f"INV_{column}" for column in payload_cols})
+
+    result = pa_df.merge(
+        composite_lookup,
+        left_on="__pa_comp__",
+        right_on="__inv_comp__",
+        how="left",
+    )
+    matched_full = result["__inv_comp__"].notna()
+    result["Estado cruce"] = np.where(
+        matched_full,
+        "UMR ID + Pozo DBU",
+        "No encontrado",
+    )
+
+    dbu_cardinality = (
+        inventory_representatives.groupby("__inv_dbu__")["__inv_comp__"].nunique()
+    )
+    unique_dbu = set(dbu_cardinality[dbu_cardinality.eq(1)].index)
+    dbu_lookup = (
+        inventory_representatives.loc[
+            inventory_representatives["__inv_dbu__"].isin(unique_dbu),
+            ["__inv_dbu__", *payload_cols],
+        ]
+        .drop_duplicates("__inv_dbu__")
+        .rename(columns={column: f"FB_{column}" for column in payload_cols})
+    )
+    fallback_mask = ~matched_full & result["__pa_dbu__"].isin(unique_dbu)
+    if fallback_mask.any():
+        fallback = (
+            result.loc[fallback_mask, ["__pa_row__", "__pa_dbu__"]]
+            .merge(
+                dbu_lookup,
+                left_on="__pa_dbu__",
+                right_on="__inv_dbu__",
+                how="left",
+            )
+            .set_index("__pa_row__")
+        )
+        row_key = result["__pa_row__"]
+        for column in payload_cols:
+            mapping = fallback[f"FB_{column}"]
+            result.loc[fallback_mask, f"INV_{column}"] = row_key.loc[
+                fallback_mask
+            ].map(mapping)
+        result.loc[fallback_mask, "Estado cruce"] = "Pozo DBU"
+
+    result = result.drop(columns=["__inv_comp__"], errors="ignore")
+    found = result["Estado cruce"].ne("No encontrado")
+    diagnostics = {
+        "matched": int(found.sum()),
+        "unmatched": int((~found).sum()),
+        "conflicts": 0,
+        "pa_duplicates": int(result["__pa_dbu__"].duplicated(keep=False).sum()),
+    }
+    return result, diagnostics

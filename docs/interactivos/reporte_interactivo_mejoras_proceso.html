@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reporte Interactivo de Mejoras de Proceso — Mapeo de Inventario de Reservas · YPF v1.1</title>
+<style>
+:root {
+  --ypf-blue: #0065BD;
+  --ypf-blue-100: #0451DD;
+  --ypf-blue-dark: #004687;
+  --ypf-sky: #03BFFE;
+  --ypf-sky-mid: #0295CC;
+  --ypf-sky-soft: #E6F7FF;
+  --ypf-sky-tint: #F2F9FE;
+  --ypf-sky-border: #C4E3F6;
+  --ypf-green: #00B86B;
+  --ypf-green-text: #007543;
+  --ypf-green-bg: #E6FBF2;
+  --ypf-orange: #F77F00;
+  --ypf-orange-text: #A65200;
+  --ypf-orange-bg: #FFF3E5;
+  --ypf-red: #DC3545;
+  --ypf-red-text: #B02130;
+  --ypf-red-bg: #FDECEF;
+  --ypf-purple: #7D50A5;
+  --ypf-purple-text: #5E397F;
+  --ypf-purple-bg: #F3ECF8;
+  --ypf-teal: #0F766E;
+  --ypf-teal-bg: #E6F7F5;
+  --ypf-slate: #4A6572;
+  --ypf-slate-bg: #EDF3F7;
+  --bg: #EEF6FC;
+  --surface: #FFFFFF;
+  --surface-alt: #F7FBFE;
+  --text: #0F2537;
+  --text-secondary: #3A546A;
+  --text-muted: #5B768D;
+  --border: #CBE2F2;
+  --shadow-sm: 0 2px 8px rgba(0, 101, 189, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 70, 135, 0.09);
+  --font-display: "DIN 2014", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--font-body); color: var(--text); background: linear-gradient(180deg, #EAF4FC 0%, var(--bg) 100%); -webkit-font-smoothing: antialiased; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ypf-sky); outline-offset: 2px; }
+header {
+  position: sticky; top: 0; z-index: 40;
+  background: linear-gradient(100deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 52%, #008AD6 100%);
+  border-bottom: 3px solid var(--ypf-sky);
+  padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow-md);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.ypf-logo { background: #FFFFFF; color: var(--ypf-blue); font-family: var(--font-display); font-weight: 900; font-size: 18px; letter-spacing: 0.08em; padding: 6px 13px; border-radius: 8px; }
+.brand-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.28); }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 800; color: #FFFFFF; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: #D6F1FF; }
+.toolbar { display: flex; gap: 8px; }
+.btn-sky { border: none; background: var(--ypf-sky); color: #00294D; font-weight: 700; font-size: 12.5px; padding: 8px 14px; border-radius: 9px; cursor: pointer; }
+.btn-header { background: rgba(255,255,255,0.14); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.25); font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
+.container { max-width: 1280px; margin: 22px auto 40px; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+.hero {
+  background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--ypf-sky);
+  border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow-sm);
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px;
+}
+.hero h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 24px; color: var(--ypf-blue-dark); }
+.hero p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-secondary); max-width: 860px; }
+.hero code { font-family: var(--font-mono); font-size: 12px; background: var(--ypf-sky-tint); border: 1px solid var(--ypf-sky-border); padding: 2px 6px; border-radius: 5px; color: var(--ypf-blue-dark); }
+.hero-tag {
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+  background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); border: 1px solid var(--ypf-sky-border);
+  padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+}
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--ypf-blue);
+  border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm);
+}
+.kpi-card.sky { border-top-color: var(--ypf-sky); }
+.kpi-card.purple { border-top-color: var(--ypf-purple); }
+.kpi-card.green { border-top-color: var(--ypf-green); }
+.kpi-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.kpi-val { font-family: var(--font-mono); font-size: 28px; font-weight: 800; color: var(--ypf-blue-dark); margin: 6px 0 4px; }
+.kpi-sub { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px 22px; box-shadow: var(--shadow-sm);
+}
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.panel-head h3 { margin: 0; font-family: var(--font-display); font-size: 18px; color: var(--ypf-blue-dark); }
+.panel-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-secondary);
+  font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+}
+.pill.active { background: var(--ypf-blue); color: #FFFFFF; border-color: var(--ypf-blue-dark); }
+.bench-list { display: flex; flex-direction: column; gap: 14px; }
+.bench-row { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.bench-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bench-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.gain-badge { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; background: var(--ypf-green-bg); color: var(--ypf-green-text); border: 1px solid #9EE5C4; padding: 3px 9px; border-radius: 999px; }
+.bar-pair { display: flex; flex-direction: column; gap: 6px; }
+.bar-line { display: grid; grid-template-columns: 150px 1fr 120px; align-items: center; gap: 10px; font-size: 12px; }
+.bar-track { height: 12px; background: #E3EFF8; border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+.bar-fill.legacy { background: #7D95A8; }
+.bar-fill.studio { background: linear-gradient(90deg, var(--ypf-blue) 0%, var(--ypf-sky) 100%); }
+.bar-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; text-align: right; color: var(--text-secondary); }
+.savings-box {
+  margin-top: 14px; background: var(--ypf-sky-soft); border: 1px solid var(--ypf-sky-border);
+  border-left: 4px solid var(--ypf-blue); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--text);
+}
+.cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (max-width: 900px) { .cards-grid { grid-template-columns: 1fr; } }
+.imp-card {
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
+  padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; break-inside: avoid;
+}
+.imp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.imp-title { font-family: var(--font-display); font-size: 15.5px; font-weight: 800; color: var(--ypf-blue-dark); margin: 0; }
+.imp-cat { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); }
+.ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ba-box { border-radius: 9px; padding: 10px 11px; font-size: 12.2px; line-height: 1.45; }
+.ba-box.before { background: var(--ypf-red-bg); border: 1px solid #F3BDC4; color: #5E141C; }
+.ba-box.after { background: var(--ypf-green-bg); border: 1px solid #9EE5C4; color: #0B462E; }
+.ba-box strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.imp-impact {
+  background: #FFFFFF; border: 1px solid var(--border); border-left: 3px solid var(--ypf-blue);
+  border-radius: 8px; padding: 8px 11px; font-size: 12.2px; color: var(--text-secondary);
+}
+.cutover-layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+@media (max-width: 960px) { .cutover-layout { grid-template-columns: 1fr; } }
+.progress-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 13px; }
+.progress-track { height: 14px; background: #DFEEF9; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--ypf-blue) 0%, var(--ypf-green) 100%); transition: width 0.25s ease; }
+.check-list { display: flex; flex-direction: column; gap: 8px; }
+.check-item {
+  display: flex; align-items: flex-start; gap: 10px; background: var(--surface-alt);
+  border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; cursor: pointer; font-size: 12.8px;
+}
+.check-item input { margin-top: 2px; accent-color: var(--ypf-blue); width: 16px; height: 16px; }
+.check-item.done { background: var(--ypf-green-bg); border-color: #9EE5C4; }
+.roadmap { display: flex; flex-direction: column; gap: 10px; }
+.rm-step {
+  background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--ypf-blue);
+  border-radius: 10px; padding: 11px 13px; break-inside: avoid;
+}
+.rm-step h4 { margin: 0 0 4px; font-size: 13.5px; color: var(--ypf-blue-dark); }
+.rm-step p { margin: 0; font-size: 12.3px; color: var(--text-secondary); line-height: 1.45; }
+footer {
+  text-align: center; font-size: 12px; color: var(--text-muted); padding: 14px 20px 28px;
+}
+@media print {
+  body { background: #FFFFFF !important; }
+  header .toolbar, .pills { display: none !important; }
+  header { position: static; box-shadow: none; }
+  .panel, .hero, .kpi-card, .imp-card, .rm-step { box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="ypf-logo">YPF</div>
+    <div class="brand-divider"></div>
+    <div>
+      <h1>Reporte Ejecutivo de Mejoras de Proceso</h1>
+      <p>Mapeo de Inventario de Reservas (new_mapeo) vs Legado Streamlit (App_Mapeo_Inventario_Reservas) · Estándar YPF v1.1</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button id="btn-reset-checks" class="btn-header" type="button">↺ Reiniciar Checklist</button>
+    <button class="btn-sky" type="button" onclick="window.print()">🖨 Imprimir / Guardar PDF</button>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div>
+      <h2>De Monolito Streamlit a Plataforma Hexagonal Gobernada en BD</h2>
+      <p>
+        Comparativa verificada entre el sistema legado <code>C:\proyectos\App_Mapeo_Inventario_Reservas</code> (monolito <code>app.py</code> de ~33.200 líneas sobre Streamlit + Pandas + OpenPyXL + Plotly) y la nueva plataforma <code>C:\proyectos\new_mapeo</code> (FastAPI + Polars/DuckDB + SQLAlchemy 2.0/Alembic + React 19 con SVG isotrópico 1:1 y diseño YPF v1.1).
+      </p>
+    </div>
+    <span class="hero-tag">Línea base: Noviembre 2026 · 26 ADRs · 88 Tests</span>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="kpi-card sky">
+      <div class="kpi-label">Lectura Excel Pesado</div>
+      <div class="kpi-val">&lt; 700 ms</div>
+      <div class="kpi-sub">Con <code>fastexcel</code> (Rust Calamine → Arrow) frente a ~45 s con <code>openpyxl</code> en legado (ref. <code>stack.md</code>).</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Esquema Relacional DER_v1</div>
+      <div class="kpi-val">19 Tablas</div>
+      <div class="kpi-sub">Portabilidad dual MariaDB 10.6+ y SQL Server con migraciones Alembic v11→v15 y <code>URL.create()</code>.</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Cobertura Automatizada</div>
+      <div class="kpi-val">88 Tests</div>
+      <div class="kpi-sub">11 suites <code>pytest</code> (contratos duales, DDL, deduplicación, rollover Q, URL builder, dominio técnico).</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Paridad Visual + Marca</div>
+      <div class="kpi-val">4 Pestañas</div>
+      <div class="kpi-sub">SVG nativo 1:1 sin límite de 16 contextos WebGL, gráficos fieles al negocio y UI Manual YPF v1.1.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>1. Simulador Comparativo de Capacidades y Esfuerzo Operativo</h3>
+        <p>Elegí el escenario de análisis para comparar arquitectura, pasos operativos y tiempos documentados (sin estimar métricas no medidas).</p>
+      </div>
+      <div class="pills" id="vol-pills" role="group" aria-label="Elegir escenario operativo">
+        <button class="pill active" data-vol="excel" type="button">Lectura de Maestros</button>
+        <button class="pill" data-vol="concurrencia" type="button">Concurrencia y Render</button>
+        <button class="pill" data-vol="cierre" type="button">Cierre Trimestral (Q)</button>
+      </div>
+    </div>
+    <div class="bench-list" id="bench-list"></div>
+    <div class="savings-box" id="savings-box"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>2. Matriz de Mejoras de Proceso (Antes vs Ahora)</h3>
+        <p>Filtrá por dimensión para revisar los cambios concretos respaldados por ADRs y código en el repositorio.</p>
+      </div>
+      <div class="pills" id="cat-pills" role="group" aria-label="Filtrar mejoras por categoría">
+        <button class="pill active" data-cat="all" type="button">Todas (8)</button>
+        <button class="pill" data-cat="velocidad" type="button">Velocidad & Motor</button>
+        <button class="pill" data-cat="gobierno" type="button">Gobierno & Datos</button>
+        <button class="pill" data-cat="seguridad" type="button">Seguridad & BD</button>
+        <button class="pill" data-cat="ux" type="button">UX & Visualización</button>
+      </div>
+    </div>
+    <div class="cards-grid" id="imp-grid"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>3. Preparación Cutover a Producción & Roadmap Verificado</h3>
+        <p>Marcá o desmarcá cada criterio de salida a producción; el avance se recalcula en tiempo real.</p>
+      </div>
+    </div>
+    <div class="cutover-layout">
+      <div>
+        <div class="progress-head">
+          <span>Checklist de Salida a Producción (Cutover)</span>
+          <span id="cutover-pct" style="font-family:var(--font-mono);color:var(--ypf-blue)">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="cutover-bar" style="width:0%"></div></div>
+        <div class="check-list" id="check-list"></div>
+      </div>
+      <div class="roadmap">
+        <div class="rm-step">
+          <h4>Fase 1 — Núcleo Hexagonal, DER_v1 y Portabilidad SQL Server (Completada)</h4>
+          <p>19 tablas ORM portables, 9 repositorios SQL Server + paridad MariaDB, Alembic v11→v15, construcción segura de URL con <code>URL.create()</code> (ADR-026) y 88 tests pytest.</p>
+        </div>
+        <div class="rm-step">
+          <h4>Fase 2 — Paridad Funcional y Visual 1:1 + Marca YPF v1.1 (Completada)</h4>
+          <p>4 pestañas operativas (Mapeo, Pozos Tipo, RES-REC, Volúmenes Técnicos), gráficos SVG sin WebGL, multiselección <code>Pozo/Perfil</code> y UI corporativa YPF v1.1.</p>
+        </div>
+        <div class="rm-step">
+          <h4>Fase 3 — Endurecimiento Productivo (Pendiente · ADR-022)</h4>
+          <p>Observabilidad estructurada (<code>structlog</code>), suite E2E Playwright automatizada, autenticación corporativa SSO/Azure AD y despliegue en infraestructura objetivo.</p>
+        </div>
+        <div class="rm-step">
+          <h4>Fase 4 — Cutover Controlado con Paralelo Trimestral</h4>
+          <p>Ejecución en paralelo con el cierre de un trimestre contra el legado, validación cruzada de totales RES-REC / Técnicos y promoción oficial vía <code>rollover-quarter</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Fuentes verificadas: <code>C:\proyectos\new_mapeo</code> (ADRs 001–026, <code>stack.md</code>, <code>business-rules.md</code>, <code>backend/tests/</code>) y <code>C:\proyectos\App_Mapeo_Inventario_Reservas</code> · Diseño según <strong>Lineamientos de Diseño YPF v1.1</strong>.
+</footer>
+
+<script>
+const SCENARIOS = {
+  excel: {
+    summary: "En ingesta de libros pesados, reemplazar OpenPyXL + Pandas por FastExcel (Rust Calamine) + Polars + Caché Parquet zstd reduce el cuello de botella de lectura de ~45 s a <700 ms (dato documentado en companions/stack.md), además de eliminar conversiones manuales de archivos .xlsb gracias a pyxlsb nativo.",
+    rows: [
+      { name: "Lectura de planilla Excel pesada (ref. stack.md)", gain: "FastExcel Rust vs OpenPyXL", legPct: 100, newPct: 6, legLabel: "~45 s (openpyxl)", newLabel: "< 700 ms (fastexcel)" },
+      { name: "Lectura de balances RES-REC (.xlsb)", gain: "Nativo pyxlsb (BR-13)", legPct: 85, newPct: 18, legLabel: "Conversión / lento", newLabel: "6.009 reg. nativo" },
+      { name: "Caché secundaria entre reinicios", gain: "Parquet zstd + SHA-256", legPct: 90, newPct: 15, legLabel: "Pickle frágil", newLabel: "Columnar zstd" }
+    ]
+  },
+  concurrencia: {
+    summary: "En operación concurrente y renderizado, separar FastAPI (con run_in_threadpool) de React 19 + SVG isotrópico 1:1 elimina los bloqueos de sesión única de Streamlit y el límite de 16 contextos WebGL de Plotly en el navegador. Benchmarks de latencia multiusuario p95: Pendiente de medición en ambiente productivo.",
+    rows: [
+      { name: "Renderizado de mapas y gráficos simultáneos", gain: "SVG nativo sin WebGL", legPct: 95, newPct: 20, legLabel: "Límite 16 WebGL", newLabel: "Ilimitado (SVG)" },
+      { name: "Recálculo al cambiar filtros del Sidebar", gain: "Estado Draft / Applied", legPct: 100, newPct: 22, legLabel: "Rerun completo", newLabel: "Solo al aplicar" },
+      { name: "Exportación de Excel / TXT multi-reporte", gain: "Streaming BytesIO", legPct: 88, newPct: 16, legLabel: "I/O en disco", newLabel: "En memoria (<1s ref)" }
+    ]
+  },
+  cierre: {
+    summary: "El gobierno del ciclo trimestral pasa de renombrado manual de carpetas a transacciones ACID auditadas en lotes_carga_maestros y auditoria_promocion_lotes, evitando sobrescrituras accidentales de trimestres ya cerrados.",
+    rows: [
+      { name: "Promoción DRAFT → ACTUAL y archivo HISTORICO", gain: "Transacción ACID + Rollover", legPct: 100, newPct: 14, legLabel: "Manual en carpetas", newLabel: "Atómico auditado" },
+      { name: "Prevención de archivos duplicados o rotos", gain: "Preflight + SHA-256", legPct: 92, newPct: 12, legLabel: "Sin validación previa", newLabel: "Bloqueo automático" },
+      { name: "Portabilidad a Motor Corporativo SQL Server", gain: "Dual MariaDB / SQL Server", legPct: 100, newPct: 10, legLabel: "Sin BD relacional", newLabel: "19 tablas portables" }
+    ]
+  }
+};
+
+const IMPROVEMENTS = [
+  { cat: "velocidad", title: "Motor Vectorial Polars + DuckDB + FastExcel", before: "Pandas y OpenPyXL bloqueados por el GIL de Python, con tiempos altos en lectura de planillas de inventario y curvas.", after: "Polars 1.16 (Rust SIMD), DuckDB 1.1.3 y FastExcel 0.11 con intercambio zero-copy PyArrow y caché L2 Parquet zstd.", impact: "Base de alto rendimiento documentada en ADR-002 y ADR-003, manteniendo 100% paridad numérica." },
+  { cat: "velocidad", title: "Ingesta Asíncrona con Progreso SSE", before: "Subir o recargar archivos congelaba la pestaña de Streamlit sin visibilidad real de etapa ni porcentaje.", after: "Worker asíncrono (AsyncIngestionUseCase) + stream SSE (/api/v1/jobs/{id}/events) conectado a AsyncJobsProgressTray.tsx.", impact: "Permite operar sin bloqueos durante cargas masivas de pozos y volúmenes técnicos." },
+  { cat: "gobierno", title: "Ciclo DRAFT → ACTUAL → HISTORICO y Rollover Q", before: "Gestión de trimestres mediante nombres de carpetas en filesystem sin auditoría ni atomicidad.", after: "Lotes versionados en lotes_carga_maestros con índice único ACTUAL, promoción en 5 pasos y rollover-quarter ACID.", impact: "Trazabilidad completa en auditoria_promocion_lotes (ADR-006 y ADR-025)." },
+  { cat: "gobierno", title: "Preflight Dry-Run, Deduplicación SHA-256 y QA/QC", before: "Errores estructurales o archivos repetidos se descubrían recién al fallar una vista en pantalla.", after: "Endpoint /preflight-upload, Sha256DeduplicationService y Motor QA/QC de 7 reglas (SPEC-008 / ADR-023).", impact: "Calidad garantizada antes de afectar datos productivos." },
+  { cat: "seguridad", title: "Construcción Segura de URLs BD con URL.create()", before: "Riesgo de rotura o exposición al interpolar contraseñas con caracteres especiales en cadenas de conexión.", after: "SqlAlchemyUrlBuilder + Value Object DatabasePassword enmascarado en logs/repr + escaping ODBC (ADR-026 / SPEC-009).", impact: "22 tests dedicados en test_database_url_builder.py validando caracteres especiales en MariaDB y SQL Server." },
+  { cat: "seguridad", title: "Portabilidad Dual MariaDB / SQL Server", before: "Sin persistencia relacional corporativa ni esquema migrable.", after: "19 tablas SQLAlchemy 2.0 portables, 9 repositorios SQL Server, migraciones Alembic v11→v15 validadas con linters DBA.", impact: "Permite desplegar indistintamente sobre MariaDB o SQL Server cambiando configuración .env." },
+  { cat: "ux", title: "Mapa y Gráficos SVG Isotrópicos 1:1 sin WebGL", before: "Plotly WebGL saturaba el límite de 16 contextos del navegador y obligaba a reruns completos.", after: "SVG nativo en React 19 con pan/zoom O(1), non-scaling-stroke, fillRule=evenodd y paridad visual exacta en curvas, Waterfall y perfiles.", impact: "Interacción fluida en 15.340+ pozos y compatibilidad total con Manual de Marca YPF v1.1." },
+  { cat: "ux", title: "Selección Múltiple y Estado Draft/Applied", before: "Cada cambio en un filtro disparaba recálculo inmediato de todo el script Python.", after: "17 filtros multivalor con botón Aplicar (ADR-009), Selector 2×2 persistido y catálogo completo Pozo/Perfil en multiselección.", impact: "Flujo analítico predecible y sin recargas innecesarias." }
+];
+
+const CHECKLIST_DEFAULT = [
+  { id: "c1", text: "Suite backend pytest ejecutada en verde (88 tests en 11 archivos)", done: true },
+  { id: "c2", text: "Compilación TypeScript frontend sin errores (tsc --noEmit)", done: true },
+  { id: "c3", text: "Paridad DDL portátil MariaDB / SQL Server validada (Alembic v11→v15)", done: true },
+  { id: "c4", text: "Construcción segura de conexiones BD con URL.create() y passwords especiales (ADR-026)", done: true },
+  { id: "c5", text: "Paridad visual 1:1 de gráficos y aplicación de Manual de Marca YPF v1.1 en UI", done: true },
+  { id: "c6", text: "Validación cruzada en paralelo de un cierre trimestral completo contra legado", done: false },
+  { id: "c7", text: "Benchmarks de latencia p95 multiusuario y observabilidad structlog en servidor destino (ADR-022)", done: false },
+  { id: "c8", text: "Integración de autenticación corporativa y despliegue productivo final", done: false }
+];
+
+let checks = CHECKLIST_DEFAULT.map(c => ({ ...c }));
+
+function renderScenario(key) {
+  const s = SCENARIOS[key];
+  document.querySelectorAll("#vol-pills .pill").forEach(p => p.classList.toggle("active", p.dataset.vol === key));
+  const list = document.getElementById("bench-list");
+  list.innerHTML = "";
+  s.rows.forEach(r => {
+    const row = document.createElement("div");
+    row.className = "bench-row";
+    row.innerHTML = `
+      <div class="bench-top">
+        <span class="bench-name">${r.name}</span>
+        <span class="gain-badge">${r.gain}</span>
+      </div>
+      <div class="bar-pair">
+        <div class="bar-line">
+          <span>Legado (Streamlit)</span>
+          <div class="bar-track"><div class="bar-fill legacy" style="width:${r.legPct}%"></div></div>
+          <span class="bar-val">${r.legLabel}</span>
+        </div>
+        <div class="bar-line">
+          <span>Nuevo (new_mapeo)</span>
+          <div class="bar-track"><div class="bar-fill studio" style="width:${r.newPct}%"></div></div>
+          <span class="bar-val">${r.newLabel}</span>
+        </div>
+      </div>`;
+    list.appendChild(row);
+  });
+  document.getElementById("savings-box").textContent = s.summary;
+}
+
+function renderImprovements(cat) {
+  document.querySelectorAll("#cat-pills .pill").forEach(p => p.classList.toggle("active", p.dataset.cat === cat));
+  const grid = document.getElementById("imp-grid");
+  grid.innerHTML = "";
+  IMPROVEMENTS.filter(i => cat === "all" || i.cat === cat).forEach(i => {
+    const card = document.createElement("article");
+    card.className = "imp-card";
+    card.innerHTML = `
+      <div class="imp-head"><h4 class="imp-title">${i.title}</h4><span class="imp-cat">${i.cat.toUpperCase()}</span></div>
+      <div class="ba-grid">
+        <div class="ba-box before"><strong>Antes (Legado)</strong>${i.before}</div>
+        <div class="ba-box after"><strong>Ahora (new_mapeo)</strong>${i.after}</div>
+      </div>
+      <div class="imp-impact"><strong>Impacto verificado:</strong> ${i.impact}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+function renderChecklist() {
+  const wrap = document.getElementById("check-list");
+  wrap.innerHTML = "";
+  let doneCount = 0;
+  checks.forEach((c, idx) => {
+    if (c.done) doneCount++;
+    const label = document.createElement("label");
+    label.className = "check-item" + (c.done ? " done" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = c.done;
+    cb.addEventListener("change", () => {
+      checks[idx].done = cb.checked;
+      renderChecklist();
+    });
+    const span = document.createElement("span");
+    span.textContent = c.text;
+    label.appendChild(cb);
+    label.appendChild(span);
+    wrap.appendChild(label);
+  });
+  const pct = Math.round((doneCount / checks.length) * 100);
+  document.getElementById("cutover-pct").textContent = `${pct}% (${doneCount}/${checks.length})`;
+  document.getElementById("cutover-bar").style.width = `${pct}%`;
+}
+
+document.querySelectorAll("#vol-pills .pill").forEach(p => p.addEventListener("click", () => renderScenario(p.dataset.vol)));
+document.querySelectorAll("#cat-pills .pill").forEach(p => p.addEventListener("click", () => renderImprovements(p.dataset.cat)));
+document.getElementById("btn-reset-checks").addEventListener("click", () => {
+  checks = CHECKLIST_DEFAULT.map(c => ({ ...c }));
+  renderChecklist();
+});
+
+renderScenario("excel");
+renderImprovements("all");
+renderChecklist();
+</script>
+</body>
+</html>

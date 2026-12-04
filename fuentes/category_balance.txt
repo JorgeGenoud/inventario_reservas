@@ -1,0 +1,495 @@
+"""Data preparation and waterfall figures for category balance."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+
+from src.visualization.classifications import _cat_res_sort_token
+
+def clean_category_series(series: pd.Series) -> pd.Series:
+    """Normaliza categorías sin alterar sus códigos oficiales."""
+    return (
+        series
+        .fillna("(vacío)")
+        .astype(str)
+        .str.strip()
+        .replace({
+            "": "(vacío)",
+            "nan": "(vacío)",
+            "None": "(vacío)",
+            "<NA>": "(vacío)",
+        })
+    )
+
+
+def category_balance_columns(
+    clasificacion_mode: str,
+) -> tuple[str, str, str]:
+    """Devuelve las columnas Previa/Nueva según SEC o PRMS."""
+    marco = str(clasificacion_mode or "SEC").strip().upper()
+    if marco == "PRMS":
+        return "CatRes_PRMS_Previa", "CatRes_PRMS_Nueva", "PRMS"
+    return "CatRes_Previa", "CatRes_Nueva", "SEC"
+
+
+def prepare_category_transition_data(
+    df: pd.DataFrame | None,
+    clasificacion_mode: str,
+) -> tuple[pd.DataFrame, str, str, str, str | None]:
+    """Prepara una fila por posición para analizar transiciones."""
+    prev_col, new_col, marco = category_balance_columns(clasificacion_mode)
+
+    if df is None or df.empty:
+        return pd.DataFrame(), prev_col, new_col, marco, "Sin datos en la selección actual."
+
+    missing = [c for c in [prev_col, new_col] if c not in df.columns]
+    if missing:
+        return (
+            pd.DataFrame(),
+            prev_col,
+            new_col,
+            marco,
+            f"Faltan columnas requeridas: {', '.join(missing)}.",
+        )
+
+    work = df.copy()
+    work["__prev__"] = clean_category_series(work[prev_col])
+    work["__new__"] = clean_category_series(work[new_col])
+
+    # Cada fila representa una posición del inventario.
+    work["__position_id__"] = np.arange(len(work), dtype=int)
+
+    return work, prev_col, new_col, marco, None
+
+
+def build_all_categories_balance(
+    work: pd.DataFrame | None,
+) -> pd.DataFrame:
+    """Balance reconciliado para todas las categorías presentes."""
+    if work is None or work.empty:
+        return pd.DataFrame()
+
+    categories = sorted(
+        set(work["__prev__"].tolist()) | set(work["__new__"].tolist()),
+        key=_cat_res_sort_token,
+    )
+
+    rows = []
+    for category in categories:
+        prev_mask = work["__prev__"].eq(category)
+        new_mask = work["__new__"].eq(category)
+
+        total_prev = int(prev_mask.sum())
+        entries = int((~prev_mask & new_mask).sum())
+        exits = int((prev_mask & ~new_mask).sum())
+        unchanged = int((prev_mask & new_mask).sum())
+        total_new = int(new_mask.sum())
+        net = total_new - total_prev
+        check = total_prev + entries - exits
+
+        variation_pct = (
+            float(net) / float(total_prev) * 100.0
+            if total_prev != 0
+            else None
+        )
+        entries_pct = (
+            float(entries) / float(total_prev) * 100.0
+            if total_prev != 0
+            else None
+        )
+        exits_pct = (
+            -float(exits) / float(total_prev) * 100.0
+            if total_prev != 0
+            else None
+        )
+
+        rows.append({
+            "Categoría": category,
+            "Total previo": total_prev,
+            "Entradas": entries,
+            "% entradas": entries_pct,
+            "Salidas": exits,
+            "% salidas": exits_pct,
+            "Sin cambio": unchanged,
+            "Total nuevo": total_new,
+            "Variación neta": net,
+            "% variación": variation_pct,
+            "Control": "OK" if check == total_new else "Verificar",
+        })
+
+    return pd.DataFrame(rows)
+
+
+def build_category_position_detail(
+    work: pd.DataFrame | None,
+    target_category: str,
+    total_prev: int,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """
+    Construye tres vistas para la categoría elegida:
+    1. detalle de cada posición que entró o salió;
+    2. resumen por Nivel;
+    3. resumen por Pozo DBU.
+
+    Los porcentajes tienen una misma base: Total previo de la categoría.
+    """
+    if work is None or work.empty:
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+
+    target = str(target_category).strip()
+    prev_mask = work["__prev__"].eq(target)
+    new_mask = work["__new__"].eq(target)
+    movement_mask = prev_mask.ne(new_mask)
+
+    detail = work.loc[movement_mask].copy()
+    if detail.empty:
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+
+    detail["Movimiento"] = np.where(
+        (~prev_mask.loc[detail.index]) & new_mask.loc[detail.index],
+        "Entrada",
+        "Salida",
+    )
+    detail["Aporte"] = np.where(detail["Movimiento"].eq("Entrada"), 1, -1)
+    detail["% aporte"] = (
+        detail["Aporte"].astype(float) / float(total_prev) * 100.0
+        if total_prev != 0
+        else np.nan
+    )
+    detail["Categoría previa"] = detail["__prev__"]
+    detail["Categoría nueva"] = detail["__new__"]
+
+    preferred_cols = [
+        "Movimiento",
+        "Area",
+        "AdR",
+        "Nivel",
+        "Pad",
+        "Pozo DBU",
+        "P Tipo",
+        "Categoría previa",
+        "Categoría nueva",
+        "Aporte",
+        "% aporte",
+        "Archivo_Origen",
+    ]
+    detail_view = detail[[c for c in preferred_cols if c in detail.columns]].copy()
+
+    sort_cols = [
+        c for c in ["Movimiento", "Area", "Nivel", "Pad", "Pozo DBU"]
+        if c in detail_view.columns
+    ]
+    if sort_cols:
+        detail_view = detail_view.sort_values(sort_cols).reset_index(drop=True)
+
+    def _build_group_summary(group_cols):
+        valid_group_cols = [c for c in group_cols if c in detail.columns]
+        if not valid_group_cols:
+            return pd.DataFrame()
+
+        grouped = (
+            detail
+            .groupby(valid_group_cols, dropna=False)
+            .agg(
+                Entradas=("Movimiento", lambda x: int((x == "Entrada").sum())),
+                Salidas=("Movimiento", lambda x: int((x == "Salida").sum())),
+                Pozos=("Pozo DBU", "nunique") if "Pozo DBU" in detail.columns
+                else ("__position_id__", "size"),
+            )
+            .reset_index()
+        )
+        grouped["Variación neta"] = grouped["Entradas"] - grouped["Salidas"]
+        grouped["% variación"] = (
+            grouped["Variación neta"].astype(float) / float(total_prev) * 100.0
+            if total_prev != 0
+            else np.nan
+        )
+        grouped["Impacto absoluto"] = grouped["Variación neta"].abs()
+        grouped = grouped.sort_values(
+            ["Impacto absoluto", "Variación neta"],
+            ascending=[False, True],
+        ).drop(columns=["Impacto absoluto"]).reset_index(drop=True)
+        return grouped
+
+    by_level = _build_group_summary(["Nivel"])
+    by_well = _build_group_summary(["Area", "Nivel", "Pad", "Pozo DBU"])
+
+    return detail_view, by_level, by_well
+
+
+def build_category_waterfall_figure(
+    work: pd.DataFrame | None,
+    target_category: str,
+    marco: str,
+) -> tuple[
+    go.Figure | None,
+    dict[str, int | float | bool | None],
+    pd.DataFrame,
+]:
+    """
+    Cascada de una categoría:
+    Total previo + entradas por origen - salidas por destino = Total nuevo.
+
+    Los porcentajes se calculan siempre sobre el Total previo.
+    """
+    if work is None or work.empty:
+        return None, {}, pd.DataFrame()
+
+    target = str(target_category).strip()
+    prev_mask = work["__prev__"].eq(target)
+    new_mask = work["__new__"].eq(target)
+
+    total_prev = int(prev_mask.sum())
+    total_new = int(new_mask.sum())
+    unchanged = int((prev_mask & new_mask).sum())
+
+    entries_df = work.loc[
+        (~prev_mask) & new_mask,
+        ["__prev__", "__new__"],
+    ].copy()
+    exits_df = work.loc[
+        prev_mask & (~new_mask),
+        ["__prev__", "__new__"],
+    ].copy()
+
+    entries = (
+        entries_df.groupby("__prev__", dropna=False)
+        .size()
+        .reset_index(name="Posiciones")
+        .sort_values(["Posiciones", "__prev__"], ascending=[False, True])
+    )
+    exits = (
+        exits_df.groupby("__new__", dropna=False)
+        .size()
+        .reset_index(name="Posiciones")
+        .sort_values(["Posiciones", "__new__"], ascending=[False, True])
+    )
+
+    def _pct_base_previa(value):
+        if total_prev == 0:
+            return None
+        return float(value) / float(total_prev) * 100.0
+
+    def _movement_text(value):
+        pct = _pct_base_previa(value)
+        value_txt = f"{int(value):+,}"
+        if pct is None:
+            return f"<b>{value_txt}</b><br><b>s/base</b>"
+        return f"<b>{value_txt}</b><br><b>{pct:+.1f}%</b>"
+
+    net_value = total_new - total_prev
+    net_pct = _pct_base_previa(net_value)
+
+    x_values = [f"{target} previo"]
+    y_values = [total_prev]
+    measures = ["absolute"]
+    text_values = [f"<b>{total_prev:,}</b><br><b>Base 100%</b>"]
+    custom_values = [["Total previo", target, target, total_prev, 100.0]]
+
+    movement_rows = []
+
+    for _, row in entries.iterrows():
+        origin = str(row["__prev__"])
+        value = int(row["Posiciones"])
+        pct = _pct_base_previa(value)
+
+        x_values.append(f"{origin} → {target}")
+        y_values.append(value)
+        measures.append("relative")
+        text_values.append(_movement_text(value))
+        custom_values.append(["Entrada", origin, target, value, pct])
+
+        movement_rows.append({
+            "Movimiento": "Entrada",
+            "Categoría previa": origin,
+            "Categoría nueva": target,
+            "Posiciones": value,
+            "% sobre total previo": pct,
+        })
+
+    for _, row in exits.iterrows():
+        destination = str(row["__new__"])
+        value = int(row["Posiciones"])
+        signed_value = -value
+        pct = _pct_base_previa(signed_value)
+
+        x_values.append(f"{target} → {destination}")
+        y_values.append(signed_value)
+        measures.append("relative")
+        text_values.append(_movement_text(signed_value))
+        custom_values.append(["Salida", target, destination, value, pct])
+
+        movement_rows.append({
+            "Movimiento": "Salida",
+            "Categoría previa": target,
+            "Categoría nueva": destination,
+            "Posiciones": value,
+            "% sobre total previo": pct,
+        })
+
+    total_new_pct = (
+        float(total_new) / float(total_prev) * 100.0
+        if total_prev != 0
+        else None
+    )
+
+    if total_new_pct is None:
+        total_new_text = f"<b>{total_new:,}</b><br><b>s/base</b>"
+    else:
+        net_pct_txt = f"{net_pct:+.1f}%" if net_pct is not None else "s/base"
+        total_new_text = (
+            f"<b>{total_new:,}</b><br>"
+            f"<b>Var. {net_pct_txt}</b>"
+        )
+
+    x_values.append(f"{target} nuevo")
+    y_values.append(total_new)
+    measures.append("total")
+    text_values.append(total_new_text)
+    custom_values.append([
+        "Total nuevo",
+        target,
+        target,
+        total_new,
+        net_pct,
+    ])
+
+    entries_total = int(entries["Posiciones"].sum()) if not entries.empty else 0
+    exits_total = int(exits["Posiciones"].sum()) if not exits.empty else 0
+    control_value = total_prev + entries_total - exits_total
+
+    summary = {
+        "total_prev": total_prev,
+        "entries": entries_total,
+        "exits": exits_total,
+        "unchanged": unchanged,
+        "total_new": total_new,
+        "net": net_value,
+        "net_pct": net_pct,
+        "control_ok": control_value == total_new,
+    }
+
+    fig = go.Figure(
+        go.Waterfall(
+            orientation="v",
+            measure=measures,
+            x=x_values,
+            y=y_values,
+            text=text_values,
+            textposition="outside",
+            textfont={
+                "size": 15,
+                "color": "#111827",
+                "family": "Arial Black, Arial, sans-serif",
+            },
+            cliponaxis=False,
+            customdata=custom_values,
+            connector={
+                "line": {
+                    "color": "rgba(55,65,81,0.75)",
+                    "width": 1.2,
+                    "dash": "dot",
+                }
+            },
+            increasing={
+                "marker": {
+                    "color": "#70AD47",
+                    "line": {"color": "#375623", "width": 1.3},
+                }
+            },
+            decreasing={
+                "marker": {
+                    "color": "#C00000",
+                    "line": {"color": "#7F0000", "width": 1.3},
+                }
+            },
+            totals={
+                "marker": {
+                    "color": "#4472C4",
+                    "line": {"color": "#17365D", "width": 1.4},
+                }
+            },
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Tipo: %{customdata[0]}<br>"
+                "Previa: %{customdata[1]}<br>"
+                "Nueva: %{customdata[2]}<br>"
+                "Posiciones: %{customdata[3]:,}<br>"
+                "Aporte sobre total previo: %{customdata[4]:+.1f}%"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                f"<b>Balance de posiciones {target} ({marco}) | "
+                "Total previo + movimientos = Total nuevo</b>"
+            ),
+            "x": 0.5,
+            "xanchor": "center",
+            "font": {
+                "size": 23,
+                "color": "#111827",
+                "family": "Arial Black, Arial, sans-serif",
+            },
+        },
+        template="plotly_white",
+        height=625,
+        margin={"l": 75, "r": 35, "t": 105, "b": 165},
+        showlegend=False,
+        waterfallgap=0.24,
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        font={
+            "size": 14,
+            "color": "#1F2937",
+            "family": "Arial, sans-serif",
+        },
+        hoverlabel={
+            "bgcolor": "white",
+            "bordercolor": "#156082",
+            "font": {
+                "size": 14,
+                "color": "#111827",
+            },
+        },
+    )
+
+    fig.update_xaxes(
+        title="",
+        tickangle=-38,
+        automargin=True,
+        showline=True,
+        linecolor="#4B5563",
+        linewidth=1.2,
+        tickfont={
+            "size": 13,
+            "color": "#1F2937",
+            "family": "Arial, sans-serif",
+        },
+    )
+    fig.update_yaxes(
+        title={
+            "text": "N° de posiciones",
+            "font": {
+                "size": 15,
+                "color": "#1F2937",
+                "family": "Arial, sans-serif",
+            },
+        },
+        rangemode="tozero",
+        gridcolor="rgba(107,114,128,0.30)",
+        zeroline=True,
+        zerolinecolor="#4B5563",
+        tickfont={
+            "size": 13,
+            "color": "#1F2937",
+        },
+    )
+
+    movements = pd.DataFrame(movement_rows)
+    return fig, summary, movements

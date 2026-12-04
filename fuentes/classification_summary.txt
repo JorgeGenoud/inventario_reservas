@@ -1,0 +1,163 @@
+"""Pure data preparation for SEC/PRMS well classification summaries."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Collection, Sequence
+from typing import TypedDict
+
+import pandas as pd
+
+from src.visualization.classifications import _norm_fluido_principal_for_color
+
+SummaryDefinition = tuple[str, Collection[str], str]
+
+
+class PreparedClassificationSummary(TypedDict):
+    """Prepared values consumed by the SEC/PRMS summary renderer."""
+
+    work: pd.DataFrame
+    ups_rows: int
+    visible_fluids: list[str]
+    total_unique: int
+
+
+def normalize_reserve_resource_category(value: object) -> str:
+    """Normalize display prefixes, separators, and known category aliases."""
+    if pd.isna(value):
+        return ""
+    text = str(value).strip().upper()
+    if "|" in text:
+        text = text.split("|")[-1].strip()
+    text = re.sub(r"\s+", "", text).replace("_", "-")
+    aliases = {
+        "C1P": "C1-P",
+        "C2P": "C2-P",
+        "C3P": "C3-P",
+        "C1SD": "C1-SD",
+        "C2SD": "C2-SD",
+        "C3SD": "C3-SD",
+    }
+    return aliases.get(text.replace("-", ""), text)
+
+
+def classification_source_column(
+    classification_mode: object,
+    category_mode: object,
+) -> str:
+    """Select the SEC/PRMS and new/previous category source column."""
+    framework = str(classification_mode or "SEC").strip().upper()
+    moment = str(category_mode or "NUEVA").strip().upper()
+    if framework == "PRMS":
+        return "CatRes_PRMS_Previa" if moment == "PREVIA" else "CatRes_PRMS_Nueva"
+    return "CatRes_Previa" if moment == "PREVIA" else "CatRes_Nueva"
+
+
+def summary_unique_count(
+    df: pd.DataFrame | None,
+    categories: Collection[str],
+    fluid: str | None = None,
+) -> int:
+    """Count distinct nonblank wells for selected categories and optional fluid."""
+    if df is None or df.empty:
+        return 0
+    work = df
+    if fluid is not None:
+        work = work.loc[work["__summary_fluid__"].eq(fluid)]
+    work = work.loc[work["__summary_category__"].isin(set(categories))]
+    if "Pozo DBU" in work.columns:
+        return int(
+            work["Pozo DBU"].dropna().astype(str).str.strip()
+            .replace("", pd.NA).dropna().nunique()
+        )
+    return int(len(work))
+
+
+def build_summary_table(
+    df: pd.DataFrame | None,
+    definitions: Sequence[SummaryDefinition],
+    visible_fluids: Sequence[str],
+) -> pd.DataFrame:
+    """Build category and per-fluid well counts in the requested order."""
+    rows = []
+    for label, categories, _color_key in definitions:
+        row = {
+            "Clasificación": label,
+            "N° de Pozos": summary_unique_count(df, categories),
+        }
+        for fluid in visible_fluids:
+            row[f"{fluid} · N° de Pozos"] = summary_unique_count(
+                df,
+                categories,
+                fluid=fluid,
+            )
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def prepare_classification_summary_data(
+    source_df: pd.DataFrame,
+    source_column: str,
+) -> PreparedClassificationSummary:
+    """Prepare normalized rows and totals for the SEC/PRMS summary.
+
+    The caller validates that the source dataframe is non-empty and contains
+    ``source_column`` so it can show the corresponding Streamlit messages.
+
+    Args:
+        source_df: Filtered inventory dataframe selected for the summary.
+        source_column: SEC/PRMS and new/previous category column to summarize.
+
+    Returns:
+        A copied working dataframe without UPS rows, the UPS row count, visible
+        fluids in display order, and the distinct-well total.
+
+    Raises:
+        ValueError: If ``source_column`` is not present in ``source_df``.
+    """
+    if source_column not in source_df.columns:
+        raise ValueError(
+            f"Source column {source_column!r} is not present in the dataframe."
+        )
+
+    work = source_df.copy()
+    work["__summary_category__"] = work[source_column].map(
+        normalize_reserve_resource_category
+    )
+    if "Fluido Principal" in work.columns:
+        work["__summary_fluid__"] = (
+            work["Fluido Principal"]
+            .map(_norm_fluido_principal_for_color)
+            .fillna("Otros")
+            .astype(str)
+            .str.strip()
+        )
+    else:
+        work["__summary_fluid__"] = "Otros"
+
+    ups_rows = int(work["__summary_category__"].eq("UPS").sum())
+    work = work.loc[work["__summary_category__"].ne("UPS")].copy()
+    visible_fluids = [
+        fluid
+        for fluid in ("Oil", "Gas", "Otros")
+        if work["__summary_fluid__"].eq(fluid).any()
+    ]
+    if "Pozo DBU" in work.columns:
+        total_unique = int(
+            work["Pozo DBU"]
+            .dropna()
+            .astype(str)
+            .str.strip()
+            .replace("", pd.NA)
+            .dropna()
+            .nunique()
+        )
+    else:
+        total_unique = int(len(work))
+
+    return {
+        "work": work,
+        "ups_rows": ups_rows,
+        "visible_fluids": visible_fluids,
+        "total_unique": total_unique,
+    }

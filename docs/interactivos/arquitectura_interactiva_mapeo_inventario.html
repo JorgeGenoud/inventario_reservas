@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arquitectura Interactiva — Mapeo de Inventario de Reservas (new_mapeo) · YPF v1.1</title>
+<style>
+:root {
+  --ypf-blue: #0065BD;
+  --ypf-blue-100: #0451DD;
+  --ypf-blue-dark: #004687;
+  --ypf-sky: #03BFFE;
+  --ypf-sky-mid: #0295CC;
+  --ypf-sky-soft: #E6F7FF;
+  --ypf-sky-tint: #F2F9FE;
+  --ypf-sky-border: #C4E3F6;
+  --ypf-green: #00B86B;
+  --ypf-green-text: #007543;
+  --ypf-green-bg: #E6FBF2;
+  --ypf-orange: #F77F00;
+  --ypf-orange-text: #A65200;
+  --ypf-orange-bg: #FFF3E5;
+  --ypf-red: #DC3545;
+  --ypf-red-text: #B02130;
+  --ypf-red-bg: #FDECEF;
+  --ypf-purple: #7D50A5;
+  --ypf-purple-text: #5E397F;
+  --ypf-purple-bg: #F3ECF8;
+  --ypf-teal: #0F766E;
+  --ypf-teal-bg: #E6F7F5;
+  --ypf-slate: #4A6572;
+  --ypf-slate-bg: #EDF3F7;
+  --bg: #EEF6FC;
+  --surface: #FFFFFF;
+  --surface-alt: #F7FBFE;
+  --text: #0F2537;
+  --text-secondary: #3A546A;
+  --text-muted: #5B768D;
+  --border: #CBE2F2;
+  --shadow-sm: 0 2px 8px rgba(0, 101, 189, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 70, 135, 0.09);
+  --font-display: "DIN 2014", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: linear-gradient(180deg, #EAF4FC 0%, var(--bg) 100%);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+button:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid var(--ypf-sky);
+  outline-offset: 2px;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: linear-gradient(100deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 52%, #008AD6 100%);
+  border-bottom: 3px solid var(--ypf-sky);
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-md);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.ypf-logo {
+  background: #FFFFFF;
+  color: var(--ypf-blue);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  padding: 6px 13px;
+  border-radius: 8px;
+}
+.brand-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.28); }
+.brand h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.15;
+}
+.brand p { margin: 2px 0 0; font-size: 12px; color: #D6F1FF; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.view-tabs {
+  display: inline-flex;
+  background: rgba(0, 35, 71, 0.35);
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 4px;
+}
+.tab-btn {
+  border: none;
+  background: transparent;
+  color: #D6F1FF;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tab-btn[aria-selected="true"] {
+  background: #FFFFFF;
+  color: var(--ypf-blue-dark);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+}
+.btn-sky {
+  border: none;
+  background: var(--ypf-sky);
+  color: #00294D;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.btn-sky:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn-header {
+  background: rgba(255,255,255,0.14);
+  color: #FFFFFF;
+  border: 1px solid rgba(255,255,255,0.25);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.btn-header:hover { background: rgba(255,255,255,0.24); }
+.subbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pill-btn:hover { border-color: var(--ypf-sky); color: var(--ypf-blue); }
+.pill-btn.active {
+  background: var(--ypf-blue);
+  color: #FFFFFF;
+  border-color: var(--ypf-blue-dark);
+}
+.perf-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.perf-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--ypf-sky-soft);
+  color: var(--ypf-blue-dark);
+  border: 1px solid var(--ypf-sky-border);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.workspace {
+  max-width: 1580px;
+  margin: 18px auto 28px;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 1fr 410px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1160px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+.diagram-pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tour-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--ypf-sky);
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.tour-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+.step-pill {
+  background: var(--ypf-blue);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.tour-text { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+.tour-controls { display: flex; gap: 6px; }
+.tour-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ypf-blue-dark);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tour-btn:hover { background: var(--ypf-sky-soft); border-color: var(--ypf-sky); }
+.canvas-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+svg.arch-canvas { width: 100%; height: auto; display: block; min-width: 820px; }
+.zone-box { fill: #F8FCFF; stroke: #9ACCE8; stroke-width: 1.4; stroke-dasharray: 6 4; rx: 12; }
+.zone-label { font-family: "DIN 2014", "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 800; fill: #004687; letter-spacing: 0.05em; }
+.ui-container { fill: #F2F9FE; stroke: #0295CC; stroke-width: 1.5; rx: 12; }
+.node { cursor: pointer; transition: opacity 0.2s ease, filter 0.15s ease; }
+.node:hover rect.node-rect { filter: drop-shadow(0 4px 10px rgba(0, 101, 189, 0.22)); }
+.node.selected rect.node-rect { stroke: #03BFFE !important; stroke-width: 3px !important; filter: drop-shadow(0 0 8px rgba(3, 191, 254, 0.55)); }
+.node.dimmed { opacity: 0.22; }
+.node-rect { rx: 10; stroke-width: 1.8; }
+.node-type-input .node-rect { fill: #FFF3E5; stroke: #F77F00; }
+.node-type-engine .node-rect { fill: #E6F7FF; stroke: #0065BD; }
+.node-type-ui .node-rect { fill: #FFFFFF; stroke: #0295CC; }
+.node-type-store .node-rect { fill: #F3ECF8; stroke: #7D50A5; }
+.node-type-out .node-rect { fill: #E6FBF2; stroke: #00B86B; }
+.node-type-qa .node-rect { fill: #FDECEF; stroke: #DC3545; }
+.node-title { font-family: "DIN 2014", "Segoe UI", sans-serif; font-size: 12px; font-weight: 800; fill: #0F2537; pointer-events: none; }
+.node-sub { font-family: "Open Sans", "Segoe UI", sans-serif; font-size: 10px; font-weight: 600; fill: #3A546A; pointer-events: none; }
+.node-badge { font-family: "Roboto Mono", monospace; font-size: 9px; font-weight: 700; fill: #004687; pointer-events: none; }
+.edge { fill: none; stroke: #7FB3D5; stroke-width: 2; cursor: pointer; transition: opacity 0.2s ease, stroke 0.2s ease; }
+.edge.active { stroke: #0065BD; stroke-width: 2.8; stroke-dasharray: 8 5; animation: flowDash 0.9s linear infinite; }
+.edge.dimmed { opacity: 0.16; }
+@keyframes flowDash { to { stroke-dashoffset: -26; } }
+.legend {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.leg-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; border: 2px solid; display: inline-block; }
+.inspector {
+  position: sticky;
+  top: 84px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.insp-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ypf-sky-soft);
+  color: var(--ypf-blue-dark);
+  border: 1px solid var(--ypf-sky-border);
+}
+.inspector h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ypf-blue-dark);
+}
+.insp-file {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+.insp-desc { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.insp-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+.insp-card h3 {
+  margin: 0 0 7px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ypf-blue);
+}
+.insp-card ul { margin: 0; padding-left: 17px; font-size: 12.5px; line-height: 1.48; color: var(--text); }
+.insp-card li { margin-bottom: 4px; }
+.compare-card {
+  background: var(--ypf-green-bg);
+  border: 1px solid #9EE5C4;
+  border-left: 4px solid var(--ypf-green);
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+.compare-card h3 {
+  margin: 0 0 5px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ypf-green-text);
+}
+.compare-card p { margin: 0; font-size: 12.5px; line-height: 1.45; color: #0B3D28; }
+.conn-group h4 {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  background: var(--ypf-sky-tint);
+  border: 1px solid var(--ypf-sky-border);
+  color: var(--ypf-blue-dark);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip:hover { background: var(--ypf-blue); color: #FFFFFF; border-color: var(--ypf-blue); }
+.kbd-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 6px;
+  color: var(--text);
+}
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="ypf-logo">YPF</div>
+    <div class="brand-divider"></div>
+    <div>
+      <h1>Arquitectura Interactiva — Mapeo de Inventario de Reservas</h1>
+      <p>new_mapeo · Arquitectura Hexagonal (FastAPI + Polars + React 19 SVG) vs Legado Streamlit · Estándar YPF v1.1</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="view-tabs" role="tablist" aria-label="Cambiar vista de arquitectura">
+      <button class="tab-btn" role="tab" data-view="flow" aria-selected="true">Flujo de Datos (Pipeline)</button>
+      <button class="tab-btn" role="tab" data-view="arch" aria-selected="false">Arquitectura Hexagonal</button>
+    </div>
+    <button id="btn-tour" class="btn-sky" type="button">▶ Recorrido Guiado</button>
+    <button id="btn-export-svg" class="btn-header" type="button">↓ SVG</button>
+    <button id="btn-export-png" class="btn-header" type="button">↓ PNG</button>
+  </div>
+</header>
+
+<div class="subbar">
+  <div id="flow-filters" class="filter-pills" role="group" aria-label="Filtrar por etapa del pipeline">
+    <button class="pill-btn active" data-stage="all" type="button">Todas las etapas</button>
+    <button class="pill-btn" data-stage="ingesta" type="button">1. Ingesta & Validación</button>
+    <button class="pill-btn" data-stage="dominio" type="button">2. Motores de Dominio</button>
+    <button class="pill-btn" data-stage="persistencia" type="button">3. Persistencia & Caché</button>
+    <button class="pill-btn" data-stage="presentacion" type="button">4. UI React & Salidas</button>
+  </div>
+  <div class="perf-badges">
+    <span class="perf-chip">19 Tablas ORM (MariaDB / SQL Server)</span>
+    <span class="perf-chip">42 Endpoints FastAPI · SSE</span>
+    <span class="perf-chip">88 Tests Pytest · 26 ADRs</span>
+  </div>
+</div>
+
+<main class="workspace">
+  <section class="diagram-pane">
+    <div class="tour-bar" id="tour-bar">
+      <div class="tour-info">
+        <span class="step-pill" id="tour-step-pill">Exploración libre</span>
+        <span class="tour-text" id="tour-desc">Hacé clic en cualquier nodo o iniciá el Recorrido Guiado para seguir el dato de punta a punta.</span>
+      </div>
+      <div class="tour-controls">
+        <button class="tour-btn" id="tour-prev" type="button">← Anterior</button>
+        <button class="tour-btn" id="tour-next" type="button">Siguiente →</button>
+        <button class="tour-btn" id="tour-reset" type="button">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="canvas-card">
+      <!-- VISTA 1: FLUJO DE DATOS (PIPELINE) -->
+      <svg id="flow-svg" class="arch-canvas" viewBox="0 0 1120 695" role="img" aria-label="Diagrama interactivo del pipeline de datos de Mapeo de Inventario de Reservas">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#7FB3D5" />
+          </marker>
+          <marker id="arrow-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#0065BD" />
+          </marker>
+        </defs>
+
+        <!-- Zonas punteadas -->
+        <rect class="zone-box" x="16" y="16" width="228" height="660" />
+        <text class="zone-label" x="30" y="38">1. FUENTES & INGESTA</text>
+
+        <rect class="zone-box" x="260" y="16" width="280" height="660" />
+        <text class="zone-label" x="274" y="38">2. DOMINIO & MOTORES POLARS</text>
+
+        <rect class="zone-box" x="556" y="16" width="248" height="660" />
+        <text class="zone-label" x="570" y="38">3. PERSISTENCIA & GOBIERNO</text>
+
+        <rect class="ui-container" x="820" y="16" width="284" height="660" />
+        <text class="zone-label" x="834" y="38">4. PRESENTACIÓN REACT 19 & SALIDAS</text>
+
+        <!-- Aristas -->
+        <path class="edge" data-from="src-excel" data-to="preflight-val" d="M 130 132 L 130 176" marker-end="url(#arrow)" />
+        <path class="edge" data-from="preflight-val" data-to="async-worker" d="M 130 258 L 130 302" marker-end="url(#arrow)" />
+        <path class="edge" data-from="src-kmz" data-to="async-worker" d="M 130 472 L 130 388" marker-end="url(#arrow)" />
+        <path class="edge" data-from="async-worker" data-to="polars-loader" d="M 226 344 L 278 134" marker-end="url(#arrow)" />
+        <path class="edge" data-from="polars-loader" data-to="join-engines" d="M 400 176 L 400 220" marker-end="url(#arrow)" />
+        <path class="edge" data-from="join-engines" data-to="qaqc-engine" d="M 400 304 L 400 348" marker-end="url(#arrow)" />
+        <path class="edge" data-from="join-engines" data-to="tecnicos-engine" d="M 400 304 L 400 476" marker-end="url(#arrow)" />
+        <path class="edge" data-from="polars-loader" data-to="cache-parquet" d="M 522 134 L 574 134" marker-end="url(#arrow)" />
+        <path class="edge" data-from="async-worker" data-to="db-derv1" d="M 226 344 L 574 282" marker-end="url(#arrow)" />
+        <path class="edge" data-from="db-derv1" data-to="join-engines" d="M 574 262 L 522 262" marker-end="url(#arrow)" />
+        <path class="edge" data-from="db-derv1" data-to="rollover-gov" d="M 680 326 L 680 374" marker-end="url(#arrow)" />
+        <path class="edge" data-from="rollover-gov" data-to="app-config-store" d="M 680 460 L 680 510" marker-end="url(#arrow)" />
+        <path class="edge" data-from="join-engines" data-to="api-masters" d="M 522 262 L 838 118" marker-end="url(#arrow)" />
+        <path class="edge" data-from="tecnicos-engine" data-to="api-masters" d="M 522 520 L 838 138" marker-end="url(#arrow)" />
+        <path class="edge" data-from="qaqc-engine" data-to="api-masters" d="M 522 390 L 838 128" marker-end="url(#arrow)" />
+        <path class="edge" data-from="api-masters" data-to="ui-tabs" d="M 962 162 L 962 214" marker-end="url(#arrow)" />
+        <path class="edge" data-from="ui-sidebar" data-to="api-masters" d="M 962 436 L 962 162" marker-end="url(#arrow)" />
+        <path class="edge" data-from="api-masters" data-to="export-stream" d="M 962 162 L 962 560" marker-end="url(#arrow)" />
+
+        <!-- Nodos Zona 1: Ingesta -->
+        <g class="node node-type-input" data-id="src-excel" data-stage="ingesta" tabindex="0">
+          <rect class="node-rect" x="34" y="56" width="192" height="76" />
+          <text class="node-badge" x="44" y="72">6 MAESTROS EXCEL / XLSB</text>
+          <text class="node-title" x="44" y="92">Archivos Maestros</text>
+          <text class="node-sub" x="44" y="109">Inventario, Agrupa, RES-REC,</text>
+          <text class="node-sub" x="44" y="122">Hub/AdR Pivot, Plan Anual</text>
+        </g>
+
+        <g class="node node-type-qa" data-id="preflight-val" data-stage="ingesta" tabindex="0">
+          <rect class="node-rect" x="34" y="176" width="192" height="82" />
+          <text class="node-badge" x="44" y="192">DRY-RUN · SHA-256</text>
+          <text class="node-title" x="44" y="212">Validación Preflight</text>
+          <text class="node-sub" x="44" y="229">/api/v1/preflight-upload</text>
+          <text class="node-sub" x="44" y="242">Deduplicación + Estructura</text>
+        </g>
+
+        <g class="node node-type-engine" data-id="async-worker" data-stage="ingesta" tabindex="0">
+          <rect class="node-rect" x="34" y="302" width="192" height="86" />
+          <text class="node-badge" x="44" y="318">COLA ASÍNCRONA + SSE</text>
+          <text class="node-title" x="44" y="338">Ingesta No Bloqueante</text>
+          <text class="node-sub" x="44" y="355">/api/v1/jobs/{id}/events</text>
+          <text class="node-sub" x="44" y="369">AsyncIngestionUseCase</text>
+        </g>
+
+        <g class="node node-type-input" data-id="src-kmz" data-stage="ingesta" tabindex="0">
+          <rect class="node-rect" x="34" y="472" width="192" height="82" />
+          <text class="node-badge" x="44" y="488">GEOESPACIAL EPSG:22182</text>
+          <text class="node-title" x="44" y="508">Capas KMZ / KML</text>
+          <text class="node-sub" x="44" y="525">AREAS.kmz + innerBoundaryIs</text>
+          <text class="node-sub" x="44" y="539">Reproyección pyproj</text>
+        </g>
+
+        <!-- Nodos Zona 2: Dominio -->
+        <g class="node node-type-engine" data-id="polars-loader" data-stage="dominio" tabindex="0">
+          <rect class="node-rect" x="278" y="92" width="244" height="84" />
+          <text class="node-badge" x="290" y="108">RUST SIMD · ZERO-COPY</text>
+          <text class="node-title" x="290" y="128">Polars + FastExcel + PyXLSB</text>
+          <text class="node-sub" x="290" y="145">Lectura .xlsx/.xlsm/.xlsb sin GIL</text>
+          <text class="node-sub" x="290" y="159">Intercambio columnar PyArrow</text>
+        </g>
+
+        <g class="node node-type-engine" data-id="join-engines" data-stage="dominio" tabindex="0">
+          <rect class="node-rect" x="278" y="220" width="244" height="84" />
+          <text class="node-badge" x="290" y="236">BR-01 · BR-02 · BR-10 · BR-11</text>
+          <text class="node-title" x="290" y="256">Motores de Cruce y KPIs</text>
+          <text class="node-sub" x="290" y="273">Cascada Hub/AdR, t_Nivel, PA,</text>
+          <text class="node-sub" x="290" y="287">Point-in-Polygon KMZ, Gun Barrel</text>
+        </g>
+
+        <g class="node node-type-qa" data-id="qaqc-engine" data-stage="dominio" tabindex="0">
+          <rect class="node-rect" x="278" y="348" width="244" height="82" />
+          <text class="node-badge" x="290" y="364">SPEC-008 · 7 REGLAS</text>
+          <text class="node-title" x="290" y="384">Motor Auditoría QA/QC</text>
+          <text class="node-sub" x="290" y="401">Distancias, Coords, Duplicados,</text>
+          <text class="node-sub" x="290" y="415">Niveles sin equivalencia</text>
+        </g>
+
+        <g class="node node-type-engine" data-id="tecnicos-engine" data-stage="dominio" tabindex="0">
+          <rect class="node-rect" x="278" y="476" width="244" height="88" />
+          <text class="node-badge" x="290" y="492">BR-07 · BR-08 · ARPS</text>
+          <text class="node-title" x="290" y="512">Pozos Tipo, RES-REC & Técnicos</text>
+          <text class="node-sub" x="290" y="529">Escalamiento P50/P90, FVU/FC,</text>
+          <text class="node-sub" x="290" y="543">Métrico / Imperial / BOE</text>
+        </g>
+
+        <!-- Nodos Zona 3: Persistencia -->
+        <g class="node node-type-store" data-id="cache-parquet" data-stage="persistencia" tabindex="0">
+          <rect class="node-rect" x="574" y="92" width="212" height="84" />
+          <text class="node-badge" x="586" y="108">ADR-003 · BR-12</text>
+          <text class="node-title" x="586" y="128">Caché L1 RAM + L2 Parquet</text>
+          <text class="node-sub" x="586" y="145">Firma SHA-256(path|size|mtime)</text>
+          <text class="node-sub" x="586" y="159">Compresión columnar zstd</text>
+        </g>
+
+        <g class="node node-type-store" data-id="db-derv1" data-stage="persistencia" tabindex="0">
+          <rect class="node-rect" x="574" y="230" width="212" height="96" />
+          <text class="node-badge" x="586" y="246">ADR-004 · ADR-026 · 19 TABLAS</text>
+          <text class="node-title" x="586" y="266">Base Relacional DER_v1</text>
+          <text class="node-sub" x="586" y="283">MariaDB 10.6 / SQL Server</text>
+          <text class="node-sub" x="586" y="297">SQLAlchemy 2.0 + URL.create()</text>
+          <text class="node-sub" x="586" y="311">Alembic v11→v15 portátil</text>
+        </g>
+
+        <g class="node node-type-store" data-id="rollover-gov" data-stage="persistencia" tabindex="0">
+          <rect class="node-rect" x="574" y="374" width="212" height="86" />
+          <text class="node-badge" x="586" y="390">ADR-006 · ADR-025 · ACID</text>
+          <text class="node-title" x="586" y="410">Gobierno DRAFT/ACTUAL</text>
+          <text class="node-sub" x="586" y="427">Promoción atómica + Rollover Q</text>
+          <text class="node-sub" x="586" y="441">auditoria_promocion_lotes</text>
+        </g>
+
+        <g class="node node-type-store" data-id="app-config-store" data-stage="persistencia" tabindex="0">
+          <rect class="node-rect" x="574" y="510" width="212" height="78" />
+          <text class="node-badge" x="586" y="526">ADR-024 · SINGLETON</text>
+          <text class="node-title" x="586" y="546">Configuración Global</text>
+          <text class="node-sub" x="586" y="563">Tabla app_config (q_actual)</text>
+          <text class="node-sub" x="586" y="576">/api/v1/config</text>
+        </g>
+
+        <!-- Nodos Zona 4: Presentación -->
+        <g class="node node-type-engine" data-id="api-masters" data-stage="presentacion" tabindex="0">
+          <rect class="node-rect" x="838" y="82" width="248" height="80" />
+          <text class="node-badge" x="850" y="98">FASTAPI 0.115 · THREADPOOL</text>
+          <text class="node-title" x="850" y="118">API REST UC-01..UC-19</text>
+          <text class="node-sub" x="850" y="135">42 endpoints Pydantic v2</text>
+          <text class="node-sub" x="850" y="149">run_in_threadpool no bloqueante</text>
+        </g>
+
+        <g class="node node-type-ui" data-id="ui-tabs" data-stage="presentacion" tabindex="0">
+          <rect class="node-rect" x="838" y="214" width="248" height="114" />
+          <text class="node-badge" x="850" y="230">REACT 19 · SVG ISOTRÓPICO</text>
+          <text class="node-title" x="850" y="250">4 Pestañas Analíticas</text>
+          <text class="node-sub" x="850" y="268">• Mapeo de Inventario (SVG 1:1)</text>
+          <text class="node-sub" x="850" y="283">• Pozos Tipo (GOR, Curvas, EUR)</text>
+          <text class="node-sub" x="850" y="298">• Volumenes RES-REC (Waterfall)</text>
+          <text class="node-sub" x="850" y="313">• Volumenes TÉCNICOS (FVU/FC)</text>
+        </g>
+
+        <g class="node node-type-ui" data-id="ui-sidebar" data-stage="presentacion" tabindex="0">
+          <rect class="node-rect" x="838" y="376" width="248" height="106" />
+          <text class="node-badge" x="850" y="392">ADR-009 · ADR-016 · ADR-018</text>
+          <text class="node-title" x="850" y="412">Sidebar + Selector 2×2</text>
+          <text class="node-sub" x="850" y="429">17 filtros multivalor Draft/Applied</text>
+          <text class="node-sub" x="850" y="444">Versiones ACTUAL/HISTORICO</text>
+          <text class="node-sub" x="850" y="459">Modal Carga SSE & Rollover Q</text>
+        </g>
+
+        <g class="node node-type-out" data-id="export-stream" data-stage="presentacion" tabindex="0">
+          <rect class="node-rect" x="838" y="560" width="248" height="86" />
+          <text class="node-badge" x="850" y="576">ADR-005 · ADR-013 · STREAMING</text>
+          <text class="node-title" x="850" y="596">Exportaciones Streaming</text>
+          <text class="node-sub" x="850" y="613">Excel XlsxWriter BytesIO</text>
+          <text class="node-sub" x="850" y="627">TXT Tabulado (TSV) · CSV · Animación</text>
+        </g>
+      </svg>
+
+      <!-- VISTA 2: ARQUITECTURA HEXAGONAL POR CAPAS -->
+      <svg id="arch-svg" class="arch-canvas hidden" viewBox="0 0 1120 695" role="img" aria-label="Diagrama de Arquitectura Hexagonal Ports and Adapters de new_mapeo">
+        <defs>
+          <marker id="arrow2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#0065BD" />
+          </marker>
+        </defs>
+
+        <rect class="zone-box" x="24" y="20" width="1072" height="145" />
+        <text class="zone-label" x="40" y="42">CAPA DE PRESENTACIÓN (FRONTEND SPA — frontend/mapeo-frontend/src)</text>
+
+        <rect class="zone-box" x="24" y="185" width="1072" height="145" />
+        <text class="zone-label" x="40" y="207">CAPA DE APLICACIÓN (CASOS DE USO & ROUTERS FASTAPI — backend/src/application)</text>
+
+        <rect class="ui-container" x="24" y="350" width="1072" height="150" />
+        <text class="zone-label" x="40" y="372">NÚCLEO DE DOMINIO PURO (SIN DEPENDENCIAS DE INFRA — backend/src/domain)</text>
+
+        <rect class="zone-box" x="24" y="520" width="1072" height="155" />
+        <text class="zone-label" x="40" y="542">ADAPTADORES DE INFRAESTRUCTURA (PORTS & ADAPTERS — backend/src/infrastructure)</text>
+
+        <!-- Flechas de dependencia hacia adentro -->
+        <path class="edge" data-from="hex-ui" data-to="hex-app" d="M 560 148 L 560 220" marker-end="url(#arrow2)" />
+        <path class="edge" data-from="hex-app" data-to="hex-domain" d="M 560 314 L 560 388" marker-end="url(#arrow2)" />
+        <path class="edge" data-from="hex-infra-db" data-to="hex-ports" d="M 275 558 L 275 480" marker-end="url(#arrow2)" />
+        <path class="edge" data-from="hex-infra-load" data-to="hex-ports" d="M 790 558 L 790 480" marker-end="url(#arrow2)" />
+
+        <!-- Capa Presentación -->
+        <g class="node node-type-ui" data-id="hex-ui" data-stage="presentacion" tabindex="0">
+          <rect class="node-rect" x="54" y="56" width="1012" height="92" />
+          <text class="node-badge" x="70" y="76">REACT 19 + TYPESCRIPT 5.7 + MUI 9 + VITE 6 + SVG NATIVO</text>
+          <text class="node-title" x="70" y="98">App.tsx · Sidebar.tsx · MapeoTab · PozosTipoTab · ResRecTab · TecnicosTab</text>
+          <text class="node-sub" x="70" y="118">Hooks (useSelectorAndFilters, useAppConfig, useAsyncFileIngestion) · Adaptadores (XhrSseIngestionAdapter, LocalStoragePreferencesAdapter) · Diseño YPF v1.1</text>
+        </g>
+
+        <!-- Capa Aplicación -->
+        <g class="node node-type-engine" data-id="hex-app" data-stage="presentacion" tabindex="0">
+          <rect class="node-rect" x="54" y="220" width="1012" height="94" />
+          <text class="node-badge" x="70" y="240">ORQUESTADORES Y ROUTERS HTTP / SSE</text>
+          <text class="node-title" x="70" y="262">masters_pipeline.py (UC-01..19) · async_jobs_router.py · promote_inventory.py · config_router.py · validation_router.py</text>
+          <text class="node-sub" x="70" y="282">DTOs Pydantic v2 · QuarterRolloverUseCase · ProvisionSchemaUseCase · AsyncIngestionUseCase · Exportación Streaming Excel/TXT</text>
+        </g>
+
+        <!-- Capa Dominio -->
+        <g class="node node-type-engine" data-id="hex-domain" data-stage="dominio" tabindex="0">
+          <rect class="node-rect" x="54" y="388" width="490" height="94" />
+          <text class="node-badge" x="70" y="408">ENTIDADES, VALUE OBJECTS Y SERVICIOS PUROS</text>
+          <text class="node-title" x="70" y="430">masters.py · join_engines.py · tecnicos_domain_service.py</text>
+          <text class="node-sub" x="70" y="450">WellTrajectory · InventoryWellEntity · TypeWellCurveEntity · QA/QC (7 reglas) · BR-01..BR-15</text>
+        </g>
+
+        <g class="node node-type-out" data-id="hex-ports" data-stage="dominio" tabindex="0">
+          <rect class="node-rect" x="570" y="388" width="496" height="94" />
+          <text class="node-badge" x="586" y="408">CONTRATOS PROTOCOL (DIP / ISP)</text>
+          <text class="node-title" x="586" y="430">master_repositories.py · database_port.py · master_loaders.py</text>
+          <text class="node-sub" x="586" y="450">IDatabaseUrlBuilder · IDatabaseDialectStrategy · IAsyncTaskQueue · IValidationPort · IDeduplicationPort</text>
+        </g>
+
+        <!-- Capa Infraestructura -->
+        <g class="node node-type-store" data-id="hex-infra-db" data-stage="persistencia" tabindex="0">
+          <rect class="node-rect" x="54" y="558" width="490" height="98" />
+          <text class="node-badge" x="70" y="578">PERSISTENCIA DUAL PORTABLE</text>
+          <text class="node-title" x="70" y="600">mariadb_repositories.py + sqlserver_repositories/ (9 repos)</text>
+          <text class="node-sub" x="70" y="620">models.py (19 tablas) · sqlalchemy_url_builder.py (URL.create) · database_dialects.py · Alembic</text>
+        </g>
+
+        <g class="node node-type-input" data-id="hex-infra-load" data-stage="ingesta" tabindex="0">
+          <rect class="node-rect" x="570" y="558" width="496" height="98" />
+          <text class="node-badge" x="586" y="578">LOADERS, CACHÉ & COLA ASÍNCRONA</text>
+          <text class="node-title" x="586" y="600">polars_excel_adapters.py · masters_filesystem_adapters.py</text>
+          <text class="node-sub" x="586" y="620">fastexcel · pyxlsb · PolarsParquetCacheDecorator · task_queue_adapters.py · ingestion_validator_adapter.py</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="legend" aria-label="Leyenda de tipos de componentes">
+      <span class="leg-item"><span class="swatch" style="background:#FFF3E5;border-color:#F77F00"></span>Fuentes / Loaders</span>
+      <span class="leg-item"><span class="swatch" style="background:#E6F7FF;border-color:#0065BD"></span>Motores / API</span>
+      <span class="leg-item"><span class="swatch" style="background:#F3ECF8;border-color:#7D50A5"></span>Persistencia / Caché</span>
+      <span class="leg-item"><span class="swatch" style="background:#FFFFFF;border-color:#0295CC"></span>Interfaz React 19</span>
+      <span class="leg-item"><span class="swatch" style="background:#E6FBF2;border-color:#00B86B"></span>Salidas / Contratos</span>
+      <span class="leg-item"><span class="swatch" style="background:#FDECEF;border-color:#DC3545"></span>Validación / QA-QC</span>
+    </div>
+  </section>
+
+  <aside class="inspector" id="inspector" aria-live="polite">
+    <span class="insp-badge" id="insp-badge">SELECCIONÁ UN NODO</span>
+    <h2 id="insp-title">Mapeo de Inventario de Reservas</h2>
+    <div class="insp-file" id="insp-file">C:\proyectos\new_mapeo</div>
+    <p class="insp-desc" id="insp-desc">Hacé clic en cualquier componente del diagrama para inspeccionar su ruta real en el repositorio, responsabilidades, conexiones y mejoras frente al sistema legado.</p>
+    <div class="insp-card">
+      <h3>Detalles técnicos clave</h3>
+      <ul id="insp-bullets">
+        <li>Arquitectura Hexagonal estricta con 26 ADRs documentados.</li>
+        <li>Motor vectorial Polars + DuckDB + PyArrow en backend Python.</li>
+        <li>Persistencia relacional dual MariaDB / SQL Server con 19 tablas ORM.</li>
+        <li>Frontend React 19 + TypeScript + SVG isotrópico 1:1 sin WebGL.</li>
+      </ul>
+    </div>
+    <div class="compare-card" id="insp-compare">
+      <h3>Comparativa vs Legado (App_Mapeo_Inventario_Reservas)</h3>
+      <p id="insp-compare-text">Reemplaza el monolito Streamlit app.py (~33.200 líneas, Pandas + OpenPyXL + Plotly) por una arquitectura desacoplada, testeable (88 tests pytest) y auditable en base de datos.</p>
+    </div>
+    <div class="conn-group">
+      <h4>Recibe datos de</h4>
+      <div class="chips" id="insp-inputs"></div>
+    </div>
+    <div class="conn-group">
+      <h4>Conecta hacia</h4>
+      <div class="chips" id="insp-outputs"></div>
+    </div>
+    <div class="kbd-hint">
+      <span>Atajos de teclado</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>Esc</kbd> reset</span>
+    </div>
+  </aside>
+</main>
+
+<script>
+const NODES = {
+  "src-excel": {
+    badge: "ENTRADA · 6 MAESTROS",
+    title: "Archivos Maestros (Excel / XLSB)",
+    file: "00-Archivos_Pivot · 01-Inventario · 02-Agrupa Pozos · 03-RES-REC (.xlsb) · 05-PA",
+    desc: "Fuentes oficiales del ejercicio trimestral de Reservas y Recursos. Combina dominios periódicos (Año + Q) y maestros globales siempre vigentes.",
+    bullets: [
+      "Inventario (.xlsx/.xlsm): hojas Inicio + pozos + polígonos de libros.",
+      "Agrupa Pozos: curvas mensuales PozosTipo (P_Tipo_list + Arps) y volúmenes técnicos.",
+      "RES-REC (.xlsb): lectura binaria nativa con pyxlsb sin conversión previa (BR-13).",
+      "Maestros globales: Hub/AdR Pivot, Plan Anual (DATOS PA.xlsx) y KMZ."
+    ],
+    vsLegacy: "En el legado cada recarga releía carpetas locales desde disco en cada sesión de Streamlit. En new_mapeo los archivos ingresan por carga gobernada con trazabilidad a base relacional.",
+    inputs: [],
+    outputs: ["preflight-val"]
+  },
+  "preflight-val": {
+    badge: "VALIDACIÓN · DRY-RUN",
+    title: "Validación Preflight y Deduplicación SHA-256",
+    file: "backend/src/application/use_cases/validation_router.py · backend/src/infrastructure/deduplication.py",
+    desc: "Antes de escribir en base de datos, valida estructura, columnas obligatorias, extensión y calcula hash SHA-256 para evitar ingestas duplicadas en el mismo período.",
+    bullets: [
+      "Endpoint POST /api/v1/preflight-upload (Dry-Run estructural).",
+      "Sha256DeduplicationService bloquea mismo archivo/contenido en el mismo período.",
+      "Reglas definidas en SPEC-008 y ADR-023."
+    ],
+    vsLegacy: "El legado no tenía validación preflight ni deduplicación por hash; un archivo mal formado o repetido rompía la vista recién al renderizar.",
+    inputs: ["src-excel"],
+    outputs: ["async-worker"]
+  },
+  "async-worker": {
+    badge: "INGESTA ASÍNCRONA · SSE",
+    title: "Ingesta No Bloqueante con Progreso SSE",
+    file: "backend/src/application/use_cases/async_ingestion.py · backend/src/application/use_cases/async_jobs_router.py",
+    desc: "Procesa cargas pesadas en segundo plano mediante cola asíncrona y emite eventos de progreso en tiempo real vía Server-Sent Events (SSE) hacia el frontend.",
+    bullets: [
+      "POST /api/v1/jobs/ingest, GET /api/v1/jobs/{job_id}, GET /api/v1/jobs/{job_id}/events.",
+      "Soporta carga directa a ACTUAL/HISTORICO o modo DRAFT para siguiente Q.",
+      "Persiste atómicamente en DER_v1 sin congelar el event loop de FastAPI."
+    ],
+    vsLegacy: "En Streamlit una carga bloqueaba toda la sesión del usuario con spinner opaco; aquí corre en background con barra de progreso en vivo (AsyncJobsProgressTray.tsx).",
+    inputs: ["preflight-val", "src-kmz"],
+    outputs: ["polars-loader", "db-derv1"]
+  },
+  "src-kmz": {
+    badge: "GEOESPACIAL · CRS",
+    title: "Capas Geoespaciales KMZ / KML",
+    file: "backend/src/infrastructure/loaders/masters_filesystem_adapters.py · backend/src/domain/services/join_engines.py",
+    desc: "Ingesta de polígonos de concesiones (AREAS.kmz), fluidos e incertidumbre con soporte de anillos interiores (huecos innerBoundaryIs) y reproyección a Gauss-Krüger Faja 2.",
+    bullets: [
+      "Reproyección obligatoria WGS84 (EPSG:4326) → EPSG:22182 con pyproj (BR-14).",
+      "Almacenamiento normalizado en poligonos_kmz_capas y poligonos_kmz_vertices.",
+      "Test Point-in-Polygon (Ray-Casting) para inferir AdR predominante vecina (BR-11)."
+    ],
+    vsLegacy: "Evita reproyectar XML/KML en cada rerun; los polígonos y vértices se sirven indexados desde BD con simplificación opcional.",
+    inputs: [],
+    outputs: ["async-worker"]
+  },
+  "polars-loader": {
+    badge: "MOTOR VECTORIAL · RUST",
+    title: "Polars + FastExcel + PyXLSB",
+    file: "backend/src/infrastructure/loaders/polars_excel_adapters.py · backend/src/domain/services/polars_vector_engines.py",
+    desc: "Capa de lectura y cómputo columnar en Rust sin GIL. Lee Excel vía fastexcel (Calamine → Arrow) y binarios .xlsb con pyxlsb.",
+    bullets: [
+      "Intercambio zero-copy con Apache Arrow (PyArrow 26) y DuckDB.",
+      "Transformaciones vectorizadas sin bucles Python fila a fila.",
+      "Lectura de RES-REC .xlsb nativa sin conversión intermedia (ADR-014)."
+    ],
+    vsLegacy: "Reemplaza Pandas + OpenPyXL del legado (documentado en stack.md: lectura pesada pasa de ~45s a <700ms con fastexcel).",
+    inputs: ["async-worker"],
+    outputs: ["join-engines", "cache-parquet"]
+  },
+  "join-engines": {
+    badge: "DOMINIO PURO · 6 JOINS",
+    title: "Motores de Cruce, KPIs y Análisis Espacial",
+    file: "backend/src/domain/services/join_engines.py · backend/src/domain/specifications/inventory_filter_spec.py",
+    desc: "Implementa los 6 cruces maestros (ADR-011) y los servicios analíticos de inventario: Hub/AdR en cascada de 3 niveles (BR-01), t_Nivel (BR-02), exclusión UPS (BR-05), KPIs exactos (BR-06), Plan Anual (BR-10) y Gun Barrel 2D.",
+    bullets: [
+      "Chain of Responsibility para Hub/AdR: Archivo+UMR → UMR+Tipo → UMR único.",
+      "KPI Longitud Promedio Ponderada: promedio de medianas por pozo único normalizado.",
+      "Cruce PA vs Inventario con llave compuesta UMR||DBU y detección de conflictos."
+    ],
+    vsLegacy: "Desacopla la lógica que estaba embebida en 33.200 líneas de app.py en servicios de dominio puros con tests unitarios independientes.",
+    inputs: ["polars-loader", "db-derv1"],
+    outputs: ["qaqc-engine", "tecnicos-engine", "api-masters"]
+  },
+  "qaqc-engine": {
+    badge: "CALIDAD · 7 REGLAS",
+    title: "Motor de Auditoría QA/QC Nivel 2",
+    file: "backend/src/domain/services/qaqc_domain_service.py · backend/src/application/use_cases/validation_router.py",
+    desc: "Evalúa 7 reglas de calidad de datos mediante patrón Specification + Composite sobre el inventario activo.",
+    bullets: [
+      "Valida distancia Boca-LP, rangos de coordenadas EPSG:22182 y longitud de rama.",
+      "Detecta pozos duplicados, completitud de metadatos y niveles sin equivalencia t_Nivel.",
+      "Expuesto en POST /api/v1/masters/qaqc (UC-09) y GET /api/v1/qaqc/audit."
+    ],
+    vsLegacy: "Permite auditar calidad antes de promover un lote DRAFT a ACTUAL mediante API dedicada y panel QA/QC reactivo.",
+    inputs: ["join-engines"],
+    outputs: ["api-masters"]
+  },
+  "tecnicos-engine": {
+    badge: "RESERVAS · VOLÚMENES",
+    title: "Pozos Tipo, RES-REC y Volúmenes Técnicos",
+    file: "backend/src/domain/services/tecnicos_domain_service.py · backend/src/domain/services/calculation_engines.py",
+    desc: "Motor determinístico de curvas Pozo Tipo (escalamiento P50/P90 y Arps), balances RES-REC (Gross/Net) y perfiles mensuales de Volúmenes Técnicos (FVU vs Fin de Concesión).",
+    bullets: [
+      "Constantes físicas inmutables: DIAS_PROMEDIO_MES = 30.4167 y FACTOR_M3_A_BBL = 6.28935 (BR-08).",
+      "Soporta Métrico, Imperial y BOE con 6 fluidos y desglose POST FC.",
+      "Filtros cruzados Pozo/Perfil ↔ Cat_Actual preservando catálogo completo multiselección."
+    ],
+    vsLegacy: "Mantiene 100% paridad numérica y visual con los cálculos del legado, pero ejecutándose en un servicio de dominio testeado (test_tecnicos_domain_service.py).",
+    inputs: ["join-engines"],
+    outputs: ["api-masters"]
+  },
+  "cache-parquet": {
+    badge: "CACHÉ L1/L2 · ZSTD",
+    title: "Caché Multinivel RAM + Parquet",
+    file: "backend/src/infrastructure/loaders/polars_excel_adapters.py · backend/src/infrastructure/persistence/container.py",
+    desc: "Decorator de caché en dos niveles: memoria RAM (L1) y archivos columnares Parquet comprimidos con zstd (L2), invalidados por firma de metadatos SHA-256.",
+    bullets: [
+      "Firma rápida SHA-256(path|st_size|st_mtime_ns) sin releer el contenido (BR-12).",
+      "Caché de catálogos DB en MastersDependencyContainer (_get_cached_db).",
+      "Acelera consultas repetidas de inventario, documentos técnicos y opciones de filtros."
+    ],
+    vsLegacy: "Reemplaza caché pickle de Streamlit (frágil ante cambios de versión y no columnar) por Parquet/zstd y caché de contenedor controlada.",
+    inputs: ["polars-loader"],
+    outputs: []
+  },
+  "db-derv1": {
+    badge: "BASE RELACIONAL · 19 TABLAS",
+    title: "Base Relacional DER_v1 (MariaDB / SQL Server)",
+    file: "backend/src/infrastructure/persistence/models.py · backend/src/infrastructure/config/sqlalchemy_url_builder.py",
+    desc: "Modelo relacional normalizado de 19 tablas SQLAlchemy 2.0 con tipos portables y repositorios duales para MariaDB 10.6+ y Microsoft SQL Server.",
+    bullets: [
+      "Construcción segura de credenciales con SQLAlchemy URL.create() y DatabasePassword enmascarado (ADR-026 / SPEC-009).",
+      "Migraciones lineales Alembic v11→v15 validadas con linters DBA para ambos motores.",
+      "9 repositorios dedicados en sqlserver_repositories/ y paridad completa con mariadb_repositories.py."
+    ],
+    vsLegacy: "El legado no tenía base de datos relacional ni esquema versionado; operaba leyendo directamente archivos Excel de carpetas compartidas.",
+    inputs: ["async-worker"],
+    outputs: ["join-engines", "rollover-gov"]
+  },
+  "rollover-gov": {
+    badge: "GOBIERNO ACID · LOTES",
+    title: "Ciclo DRAFT → ACTUAL → HISTORICO y Rollover Q",
+    file: "backend/src/application/use_cases/promote_inventory.py · backend/src/application/use_cases/quarter_rollover.py",
+    desc: "Gestiona la promoción atómica de lotes trimestrales y el cierre de trimestre (rollover), garantizando un único ACTUAL vigente por dominio y marco.",
+    bullets: [
+      "Promoción en 5 pasos (/promote/{id}/step1..5) + auditoría en auditoria_promocion_lotes.",
+      "Rollover irreversible POST /api/v1/config/rollover-quarter (ADR-025).",
+      "Invariante única uq_release_actual_domain_marco en lotes_carga_maestros."
+    ],
+    vsLegacy: "En el legado cambiar de trimestre implicaba renombrar carpetas manualmente en el servidor de archivos sin registro de auditoría.",
+    inputs: ["db-derv1"],
+    outputs: ["app-config-store"]
+  },
+  "app-config-store": {
+    badge: "SINGLETON · CONFIG",
+    title: "Configuración Global (app_config)",
+    file: "backend/src/config/app_config.py · backend/src/application/use_cases/config_router.py",
+    desc: "Almacén singleton en base de datos que guarda el trimestre activo (q_actual), año de ejercicio y parámetros globales del sistema.",
+    bullets: [
+      "Endpoints GET y PATCH /api/v1/config (ADR-024).",
+      "Cargado en el bootstrap de FastAPI y consumido en frontend vía AppConfigContext.tsx."
+    ],
+    vsLegacy: "Centraliza la configuración que antes requería editar variables o constantes directamente en el código fuente.",
+    inputs: ["rollover-gov"],
+    outputs: []
+  },
+  "api-masters": {
+    badge: "API REST · 42 ENDPOINTS",
+    title: "FastAPI REST Layer (UC-01 a UC-19)",
+    file: "backend/main.py · backend/src/application/use_cases/masters_pipeline.py",
+    desc: "Expone todos los casos de uso del sistema bajo /api/v1/* con validación estricta Pydantic v2 y ejecución de carga CPU/IO en threadpool.",
+    bullets: [
+      "19 casos de uso maestros en masters_pipeline.py (inventario, pozos tipo, técnicos, resrec, kmz, pa, qaqc, gunbarrel).",
+      "Contratos versionados en _bmad-output/adr-specs/specs/companions/api-contracts.md.",
+      "Ejecución no bloqueante mediante starlette.concurrency.run_in_threadpool."
+    ],
+    vsLegacy: "Separa completamente cómputo y presentación, habilitando múltiples clientes concurrentes y pruebas automatizadas de contrato.",
+    inputs: ["join-engines", "tecnicos-engine", "qaqc-engine", "ui-sidebar"],
+    outputs: ["ui-tabs", "export-stream"]
+  },
+  "ui-tabs": {
+    badge: "FRONTEND · REACT 19 + SVG",
+    title: "4 Pestañas Analíticas e Interacción SVG 1:1",
+    file: "frontend/mapeo-frontend/src/components/tabs/ (MapeoTab, PozosTipoTab, ResRecTab, TecnicosTab)",
+    desc: "Aplicación SPA en React 19 + TypeScript + MUI 9 bajo Manual de Marca YPF v1.1. Renderiza mapas y gráficos en SVG nativo isotrópico sin límites de contextos WebGL.",
+    bullets: [
+      "InteractiveWellMap.tsx y ContinuousGeoMap.tsx: pan/zoom O(1) con non-scaling-stroke y fillRule=evenodd.",
+      "TypeWellCurveChart.tsx, ResRecCharts.tsx (Waterfall + Apiladas) y TecnicosProfileChart.tsx.",
+      "Tabla corporativa jerárquica AdR / Cat. RES con subtotales y totales generales."
+    ],
+    vsLegacy: "Elimina los cuelgues por límite de 16 contextos WebGL de Plotly en el navegador y evita re-ejecutar todo el script Python en cada clic.",
+    inputs: ["api-masters"],
+    outputs: []
+  },
+  "ui-sidebar": {
+    badge: "CONTROL GLOBAL · 17 FILTROS",
+    title: "Sidebar, Selector 2×2 y Modales de Gestión",
+    file: "frontend/mapeo-frontend/src/components/Sidebar.tsx · src/hooks/useSelectorAndFilters.ts",
+    desc: "Panel lateral con estado Draft/Applied (ADR-009), Selector 2×2 ortogonal (BR-15), 17 filtros multivalor dinámicos, selector de versiones ACTUAL/HISTORICO y modales de carga/rollover.",
+    bullets: [
+      "Selector 2×2: Marco (SEC/PRMS), Categoría (NUEVA/PREVIA), Color por y Etiqueta por.",
+      "DataUploadModal.tsx + XhrSseIngestionAdapter.ts para carga con streaming SSE.",
+      "ActualQuarterModal.tsx para ejecutar rollover trimestral controlado."
+    ],
+    vsLegacy: "Mantiene la ergonomía conocida por los geocientistas pero sin recargar toda la página al modificar cada filtro antes de aplicar.",
+    inputs: [],
+    outputs: ["api-masters"]
+  },
+  "export-stream": {
+    badge: "SALIDAS · STREAMING",
+    title: "Exportaciones Streaming (Excel / TXT / CSV)",
+    file: "backend/src/application/use_cases/masters_pipeline.py (UC-16, UC-19) · export_data.py",
+    desc: "Genera descargas masivas directamente en memoria (BytesIO + XlsxWriter / Polars TSV) servidas con StreamingResponse sin archivos temporales en disco.",
+    bullets: [
+      "POST /api/v1/masters/export/excel (multi-reporte con XlsxWriter in_memory).",
+      "POST /api/v1/masters/export/txt (TSV tabulado con Polars).",
+      "POST /api/v1/masters/tecnicos/export (TXT y Excel de escenarios técnicos)."
+    ],
+    vsLegacy: "Reduce memoria pico y evita escritura de archivos temporales bloqueados en disco del servidor.",
+    inputs: ["api-masters"],
+    outputs: []
+  },
+  "hex-ui": {
+    badge: "CAPA PRESENTACIÓN",
+    title: "SPA React 19 + TypeScript + Manual YPF v1.1",
+    file: "frontend/mapeo-frontend/src/",
+    desc: "Consume únicamente contratos HTTP/SSE de /api/v1/* sin conocer detalles de SQL ni de la estructura interna de MariaDB/SQL Server.",
+    bullets: [
+      "Tema unificado en src/theme/mapeoTheme.ts y src/styles/streamlit.css.",
+      "Paletas científicas aisladas en src/theme/chartPalettes.ts y src/utils/catResColors.ts.",
+      "Puertos frontend: IngestionJobPort.ts y PreferencesPort.ts."
+    ],
+    vsLegacy: "Sustituye el acoplamiento total UI+SQL+Pandas de Streamlit por componentes React tipados.",
+    inputs: [],
+    outputs: ["hex-app"]
+  },
+  "hex-app": {
+    badge: "CAPA APLICACIÓN",
+    title: "Casos de Uso y Routers FastAPI",
+    file: "backend/src/application/",
+    desc: "Orquesta validaciones, transacciones, cola asíncrona y exposición REST. Depende de los puertos de dominio, nunca de implementaciones concretas.",
+    bullets: [
+      "14 módulos de casos de uso en backend/src/application/use_cases/.",
+      "Contratos DTO Pydantic v2 y puerto async_jobs.py."
+    ],
+    vsLegacy: "Permite invocar cualquier caso de uso desde HTTP, CLI o tests sin levantar interfaz web.",
+    inputs: ["hex-ui"],
+    outputs: ["hex-domain"]
+  },
+  "hex-domain": {
+    badge: "NÚCLEO DE DOMINIO",
+    title: "Entidades Inmutables, Value Objects y Servicios",
+    file: "backend/src/domain/",
+    desc: "Corazón de las 15 reglas de negocio (BR-01 a BR-15). Cero imports de FastAPI o SQLAlchemy.",
+    bullets: [
+      "Entidades y VOs congelados en domain/entities/masters.py (ADR-007).",
+      "Servicios: join_engines.py, qaqc_domain_service.py, tecnicos_domain_service.py, calculation_engines.py."
+    ],
+    vsLegacy: "Aísla las fórmulas de reservas y geociencias para probarlas en milisegundos con pytest.",
+    inputs: ["hex-app"],
+    outputs: []
+  },
+  "hex-ports": {
+    badge: "PUERTOS · PROTOCOL",
+    title: "Interfaces de Inversión de Dependencias (DIP)",
+    file: "backend/src/domain/ports/",
+    desc: "Define contratos estructurales Python Protocol para repositorios, dialectos SQL, builders de URL, loaders, deduplicación y validación.",
+    bullets: [
+      "database_port.py (IDatabaseUrlBuilder, IDatabaseDialectStrategy, DatabasePassword).",
+      "master_repositories.py, master_loaders.py, deduplication_port.py, validation_ports.py."
+    ],
+    vsLegacy: "Permite cambiar entre MariaDB y SQL Server por configuración (.env) sin tocar un solo caso de uso.",
+    inputs: ["hex-infra-db", "hex-infra-load"],
+    outputs: []
+  },
+  "hex-infra-db": {
+    badge: "INFRAESTRUCTURA · BD",
+    title: "Repositorios Duales MariaDB & SQL Server",
+    file: "backend/src/infrastructure/persistence/ · backend/src/infrastructure/config/",
+    desc: "Implementa los puertos de persistencia sobre SQLAlchemy 2.0 y Alembic para ambos motores corporativos.",
+    bullets: [
+      "mariadb_repositories.py y paquete sqlserver_repositories/ (9 repositorios).",
+      "SqlAlchemyUrlBuilder usando URL.create() para escaping seguro de contraseñas (ADR-026).",
+      "Container de inyección de dependencias en container.py y sqlserver_container.py."
+    ],
+    vsLegacy: "Aporta persistencia transaccional ACID y portabilidad corporativa a SQL Server.",
+    inputs: [],
+    outputs: ["hex-ports"]
+  },
+  "hex-infra-load": {
+    badge: "INFRAESTRUCTURA · I/O",
+    title: "Loaders Polars, Caché Parquet y Cola Asíncrona",
+    file: "backend/src/infrastructure/loaders/ · backend/src/infrastructure/async_jobs/",
+    desc: "Adaptadores de lectura de Excel/XLSB/KMZ, caché multinivel y ejecución de tareas en segundo plano.",
+    bullets: [
+      "polars_excel_adapters.py, masters_filesystem_adapters.py, ingestion_validator_adapter.py.",
+      "task_queue_adapters.py para jobs de ingesta y streaming SSE."
+    ],
+    vsLegacy: "Desacopla el formato físico de los archivos de entrada del modelo de dominio.",
+    inputs: [],
+    outputs: ["hex-ports"]
+  }
+};
+
+const TOUR_STEPS = [
+  { id: "src-excel", text: "Paso 1/8 — Todo comienza con los 6 maestros oficiales (Inventario, Agrupa Pozos, RES-REC .xlsb, Pivot Hub/AdR, Plan Anual y KMZ)." },
+  { id: "preflight-val", text: "Paso 2/8 — Validación Dry-Run y deduplicación SHA-256 rechazan archivos dañados o repetidos antes de tocar la base." },
+  { id: "async-worker", text: "Paso 3/8 — El worker asíncrono procesa la ingesta en segundo plano y transmite progreso en vivo por SSE." },
+  { id: "polars-loader", text: "Paso 4/8 — Polars + FastExcel + PyXLSB leen los libros en modo columnar sin GIL y alimentan la caché Parquet." },
+  { id: "db-derv1", text: "Paso 5/8 — Los datos se persisten en DER_v1 (19 tablas portables MariaDB / SQL Server) con gobierno DRAFT/ACTUAL/HISTORICO." },
+  { id: "join-engines", text: "Paso 6/8 — Los motores de dominio ejecutan los 6 cruces maestros, las 7 reglas QA/QC y los cálculos de Pozos Tipo / Técnicos." },
+  { id: "api-masters", text: "Paso 7/8 — FastAPI expone 42 endpoints REST (UC-01..UC-19) ejecutados en threadpool para servir múltiples usuarios." },
+  { id: "ui-tabs", text: "Paso 8/8 — React 19 renderiza las 4 pestañas en SVG isotrópico 1:1 bajo el Manual de Marca YPF v1.1 y exporta en streaming." }
+];
+
+let currentView = "flow";
+let activeStage = "all";
+let selectedId = null;
+let tourIdx = -1;
+
+const flowSvg = document.getElementById("flow-svg");
+const archSvg = document.getElementById("arch-svg");
+const tourBar = document.getElementById("tour-bar");
+const btnTour = document.getElementById("btn-tour");
+const flowFilters = document.getElementById("flow-filters");
+
+function getActiveSvg() {
+  return currentView === "flow" ? flowSvg : archSvg;
+}
+
+function renderInspector(id) {
+  const n = NODES[id];
+  if (!n) return;
+  selectedId = id;
+  document.getElementById("insp-badge").textContent = n.badge;
+  document.getElementById("insp-title").textContent = n.title;
+  document.getElementById("insp-file").textContent = n.file;
+  document.getElementById("insp-desc").textContent = n.desc;
+
+  const ul = document.getElementById("insp-bullets");
+  ul.innerHTML = "";
+  n.bullets.forEach(b => {
+    const li = document.createElement("li");
+    li.textContent = b;
+    ul.appendChild(li);
+  });
+
+  const cmp = document.getElementById("insp-compare");
+  if (n.vsLegacy) {
+    cmp.classList.remove("hidden");
+    document.getElementById("insp-compare-text").textContent = n.vsLegacy;
+  } else {
+    cmp.classList.add("hidden");
+  }
+
+  renderChips("insp-inputs", n.inputs);
+  renderChips("insp-outputs", n.outputs);
+  highlightSelection(id);
+}
+
+function renderChips(containerId, ids) {
+  const wrap = document.getElementById(containerId);
+  wrap.innerHTML = "";
+  if (!ids || !ids.length) {
+    const span = document.createElement("span");
+    span.style.fontSize = "12px";
+    span.style.color = "var(--text-muted)";
+    span.textContent = "— Ninguno —";
+    wrap.appendChild(span);
+    return;
+  }
+  ids.forEach(targetId => {
+    if (!NODES[targetId]) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.dataset.jump = targetId;
+    btn.textContent = NODES[targetId].title;
+    btn.addEventListener("click", () => renderInspector(targetId));
+    wrap.appendChild(btn);
+  });
+}
+
+function highlightSelection(id) {
+  const svg = getActiveSvg();
+  const markerAct = currentView === "flow" ? "url(#arrow-active)" : "url(#arrow2)";
+  const markerDef = currentView === "flow" ? "url(#arrow)" : "url(#arrow2)";
+  svg.querySelectorAll(".node").forEach(el => {
+    el.classList.toggle("selected", el.dataset.id === id);
+  });
+  svg.querySelectorAll(".edge").forEach(el => {
+    const related = el.dataset.from === id || el.dataset.to === id;
+    el.classList.toggle("active", related);
+    el.setAttribute("marker-end", related ? markerAct : markerDef);
+  });
+}
+
+function applyStageFilter(stage) {
+  activeStage = stage;
+  flowFilters.querySelectorAll(".pill-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.stage === stage);
+  });
+  flowSvg.querySelectorAll(".node").forEach(el => {
+    const dim = stage !== "all" && el.dataset.stage !== stage;
+    el.classList.toggle("dimmed", dim);
+  });
+  flowSvg.querySelectorAll(".edge").forEach(el => {
+    if (stage === "all") {
+      el.classList.remove("dimmed");
+      return;
+    }
+    const fromNode = flowSvg.querySelector(`.node[data-id="${el.dataset.from}"]`);
+    const toNode = flowSvg.querySelector(`.node[data-id="${el.dataset.to}"]`);
+    const match = (fromNode && fromNode.dataset.stage === stage) || (toNode && toNode.dataset.stage === stage);
+    el.classList.toggle("dimmed", !match);
+  });
+}
+
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.setAttribute("aria-selected", String(b.dataset.view === view));
+  });
+  const isFlow = view === "flow";
+  flowSvg.classList.toggle("hidden", !isFlow);
+  archSvg.classList.toggle("hidden", isFlow);
+  btnTour.classList.toggle("hidden", !isFlow);
+  tourBar.classList.toggle("hidden", !isFlow);
+  flowFilters.classList.toggle("hidden", !isFlow);
+  renderInspector(isFlow ? "src-excel" : "hex-domain");
+}
+
+function goTour(idx) {
+  if (currentView !== "flow") switchView("flow");
+  applyStageFilter("all");
+  tourIdx = (idx + TOUR_STEPS.length) % TOUR_STEPS.length;
+  const step = TOUR_STEPS[tourIdx];
+  document.getElementById("tour-step-pill").textContent = `Paso ${tourIdx + 1} / ${TOUR_STEPS.length}`;
+  document.getElementById("tour-desc").textContent = step.text;
+  renderInspector(step.id);
+}
+
+function resetTour() {
+  tourIdx = -1;
+  applyStageFilter("all");
+  document.getElementById("tour-step-pill").textContent = "Exploración libre";
+  document.getElementById("tour-desc").textContent = "Hacé clic en cualquier nodo o iniciá el Recorrido Guiado para seguir el dato de punta a punta.";
+  renderInspector(currentView === "flow" ? "src-excel" : "hex-domain");
+}
+
+function buildStandaloneSvg() {
+  const svg = getActiveSvg();
+  const clone = svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const styleEl = document.createElementNS("http://www.w3.org/2000/svg", "style");
+  styleEl.textContent = `
+    .zone-box{fill:#F8FCFF;stroke:#9ACCE8;stroke-width:1.4;stroke-dasharray:6 4;rx:12}
+    .zone-label{font-family:"DIN 2014","Segoe UI",sans-serif;font-size:11.5px;font-weight:800;fill:#004687}
+    .ui-container{fill:#F2F9FE;stroke:#0295CC;stroke-width:1.5;rx:12}
+    .node-rect{rx:10;stroke-width:1.8}
+    .node-type-input .node-rect{fill:#FFF3E5;stroke:#F77F00}
+    .node-type-engine .node-rect{fill:#E6F7FF;stroke:#0065BD}
+    .node-type-ui .node-rect{fill:#FFFFFF;stroke:#0295CC}
+    .node-type-store .node-rect{fill:#F3ECF8;stroke:#7D50A5}
+    .node-type-out .node-rect{fill:#E6FBF2;stroke:#00B86B}
+    .node-type-qa .node-rect{fill:#FDECEF;stroke:#DC3545}
+    .node-title{font-family:"DIN 2014","Segoe UI",sans-serif;font-size:12px;font-weight:800;fill:#0F2537}
+    .node-sub{font-family:"Open Sans","Segoe UI",sans-serif;font-size:10px;font-weight:600;fill:#3A546A}
+    .node-badge{font-family:"Roboto Mono",monospace;font-size:9px;font-weight:700;fill:#004687}
+    .edge{fill:none;stroke:#7FB3D5;stroke-width:2}
+    .edge.active{stroke:#0065BD;stroke-width:2.8}
+  `;
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bg.setAttribute("width", "1120");
+  bg.setAttribute("height", "695");
+  bg.setAttribute("fill", "#FFFFFF");
+  clone.insertBefore(bg, clone.firstChild);
+  clone.insertBefore(styleEl, clone.firstChild);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+document.getElementById("btn-export-svg").addEventListener("click", () => {
+  const xml = buildStandaloneSvg();
+  downloadBlob(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }), `arquitectura_new_mapeo_${currentView}.svg`);
+});
+
+document.getElementById("btn-export-png").addEventListener("click", () => {
+  const xml = buildStandaloneSvg();
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2240;
+    canvas.height = 1390;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(b => {
+      if (b) downloadBlob(b, `arquitectura_new_mapeo_${currentView}.png`);
+      URL.revokeObjectURL(url);
+    }, "image/png");
+  };
+  img.src = url;
+});
+
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+flowFilters.querySelectorAll(".pill-btn").forEach(b => b.addEventListener("click", () => applyStageFilter(b.dataset.stage)));
+btnTour.addEventListener("click", () => goTour(0));
+document.getElementById("tour-prev").addEventListener("click", () => goTour(tourIdx <= 0 ? TOUR_STEPS.length - 1 : tourIdx - 1));
+document.getElementById("tour-next").addEventListener("click", () => goTour(tourIdx < 0 ? 0 : tourIdx + 1));
+document.getElementById("tour-reset").addEventListener("click", resetTour);
+
+document.querySelectorAll("svg .node").forEach(el => {
+  el.addEventListener("click", () => renderInspector(el.dataset.id));
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      renderInspector(el.dataset.id);
+    }
+  });
+});
+
+document.querySelectorAll("svg .edge").forEach(el => {
+  el.addEventListener("click", () => renderInspector(el.dataset.to));
+});
+
+document.addEventListener("keydown", e => {
+  if (e.target && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.key === "ArrowRight" && currentView === "flow") goTour(tourIdx < 0 ? 0 : tourIdx + 1);
+  if (e.key === "ArrowLeft" && currentView === "flow") goTour(tourIdx <= 0 ? TOUR_STEPS.length - 1 : tourIdx - 1);
+  if (e.key === "Escape") resetTour();
+});
+
+renderInspector("src-excel");
+</script>
+</body>
+</html>

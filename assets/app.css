@@ -1,0 +1,181 @@
+:root {
+    --mapeo-primary: #156082;
+    --mapeo-primary-background: #EAF3F6;
+    --mapeo-primary-border: #8FB6C3;
+}
+
+section[data-testid="stSidebar"]:not([data-collapsed="true"]) {
+    min-width: 22rem !important;
+}
+
+#main-section-loading-overlay {
+    display: none;
+}
+
+[data-testid="stApp"][data-test-script-state="running"] #main-section-loading-overlay {
+    display: block;
+}
+
+[data-testid="stApp"][data-test-script-state="running"]:has(#main-section-loading-overlay) [data-stale="true"] {
+    display: none !important;
+}
+
+.main-section-loading-card {
+    align-items: center;
+    background: var(--mapeo-primary-background);
+    border-left: 4px solid var(--mapeo-primary);
+    border-radius: 6px;
+    color: var(--mapeo-primary);
+    display: flex;
+    font-size: 0.95rem;
+    font-weight: 700;
+    gap: 0.65rem;
+    margin: 0.5rem 0 0.9rem;
+    padding: 0.7rem 1rem;
+}
+
+.main-section-loading-spinner {
+    animation: mapeo-section-loading-spin 0.8s linear infinite;
+    border: 3px solid var(--mapeo-primary-border);
+    border-radius: 50%;
+    border-top-color: var(--mapeo-primary);
+    height: 1.35rem;
+    width: 1.35rem;
+}
+
+[data-testid="stApp"][data-test-script-state="running"]
+.st-key-main_sections [data-mapeo-loading-disabled="true"],
+.st-key-main_sections [aria-disabled="true"] {
+    cursor: wait !important;
+    opacity: 0.45 !important;
+}
+
+@keyframes mapeo-section-loading-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-section-loading-spinner {
+        animation: none;
+    }
+}
+
+div[data-testid="stExpander"] details summary,
+div[data-testid="stExpander"] details summary p {
+    color: inherit !important;
+    font-size: 1.02rem !important;
+    font-weight: 700 !important;
+}
+
+div[data-testid="stExpander"] details summary {
+    padding-bottom: 0.48rem !important;
+    padding-top: 0.48rem !important;
+}
+
+.stButton > button {
+    background: var(--mapeo-primary-background) !important;
+    border: 1px solid var(--mapeo-primary-border) !important;
+    border-radius: 0.7rem !important;
+    color: var(--mapeo-primary) !important;
+    font-size: 0.83rem !important;
+    font-weight: 700 !important;
+    min-height: 2.25rem !important;
+    padding-left: 0.45rem !important;
+    padding-right: 0.45rem !important;
+    white-space: nowrap !important;
+}
+
+.stButton > button:hover {
+    border-color: var(--mapeo-primary) !important;
+    color: var(--mapeo-primary) !important;
+}
+
+.stButton > button[kind="primary"],
+.stFormSubmitButton > button {
+    background: var(--mapeo-primary) !important;
+    border-color: var(--mapeo-primary) !important;
+    box-shadow:
+        0 0 0 2px rgba(21, 96, 130, 0.18),
+        0 2px 6px rgba(21, 96, 130, 0.25) !important;
+    color: #FFFFFF !important;
+}
+
+[data-testid="stTabs"] [role="tablist"] {
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+[data-testid="stTabs"] [data-testid="stTab"] {
+    padding: 10px !important;
+}
+
+[data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] {
+    background: var(--mapeo-primary) !important;
+    color: #FFFFFF !important;
+}
+
+[data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] [data-testid="stMarkdownContainer"],
+[data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] p {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] .react-aria-SelectionIndicator {
+    background-color: #FF4B4B !important;
+}
+
+div[data-testid="stDataFrame"] [role="columnheader"],
+div[data-testid="stTable"] th {
+    font-weight: 700 !important;
+}
+
+.stale-element,
+[data-testid="staleElement"],
+[data-stale="true"] {
+    filter: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+}
+
+button:disabled,
+.stButton button:disabled {
+    filter: none !important;
+    opacity: 1 !important;
+}
+
+div[data-testid="stVerticalBlock"],
+div[data-testid="stHorizontalBlock"],
+div[data-testid="stElementContainer"] {
+    transition: opacity 0.08s ease-in-out !important;
+}
+
+div[data-testid="stStatusWidget"] {
+    align-items: center !important;
+    background: #EAF4F7 !important;
+    border: 1px solid #8FB6C3 !important;
+    border-radius: 0.70rem !important;
+    box-shadow: 0 2px 8px rgba(21, 96, 130, 0.16) !important;
+    color: #156082 !important;
+    display: flex !important;
+    gap: 0.45rem !important;
+    min-height: 2.30rem !important;
+    min-width: 0 !important;
+    padding: 0.38rem 0.72rem !important;
+}
+
+div[data-testid="stStatusWidget"] svg {
+    color: #156082 !important;
+    fill: #156082 !important;
+    flex: 0 0 auto !important;
+    height: 1.22rem !important;
+    width: 1.22rem !important;
+}
+
+div[data-testid="stStatusWidget"] span,
+div[data-testid="stStatusWidget"] p {
+    color: #156082 !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+}

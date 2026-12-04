@@ -1,0 +1,328 @@
+"""Streamlit components for RES-REC volumes."""
+
+from collections.abc import Callable, Sequence
+import html as html_lib
+from typing import Any
+
+import pandas as pd
+import streamlit as st
+
+from src.resrec.volume_summary import (
+    RESREC_PRODUCT_COL_CANDIDATES,
+    RESREC_ZERO_TOL,
+    find_resrec_column,
+)
+
+
+def render_resrec_volume_charts(
+    grouped: pd.DataFrame | None,
+    volume_label: str,
+    section_title: str,
+    *,
+    order_products: Callable[[list[str]], list[str]],
+    build_stacked_bar: Callable[[pd.DataFrame, str, str], Any | None],
+    build_waterfall: Callable[[pd.DataFrame, str, str, str], Any | None],
+) -> None:
+    """Render the RES-REC stacked-bar and Res/Rec waterfall charts."""
+    if grouped is None or grouped.empty:
+        return
+
+    product_totals = (
+        grouped
+        .groupby("__product__", dropna=False)["__volume__"]
+        .sum()
+        .reset_index()
+    )
+    product_totals["__volume__"] = pd.to_numeric(
+        product_totals["__volume__"],
+        errors="coerce",
+    ).fillna(0)
+    product_totals = product_totals[
+        product_totals["__volume__"] != 0
+    ]
+
+    products = order_products(
+        product_totals["__product__"]
+        .dropna()
+        .astype(str)
+        .unique()
+        .tolist()
+    )
+    if not products:
+        return
+
+    with st.expander(
+        f"📊 Gráficos {section_title}",
+        expanded=False,
+    ):
+        fig_stacked = build_stacked_bar(
+            grouped,
+            volume_label,
+            f"{section_title} - Barras apiladas por fluido y categoría",
+        )
+        if fig_stacked is not None:
+            st.plotly_chart(
+                fig_stacked,
+                width="stretch",
+                config={"displaylogo": False},
+                alt=f"{section_title}: barras apiladas por fluido y categoría",
+            )
+        else:
+            st.info(
+                "No hay datos distintos de cero para el gráfico de barras apiladas."
+            )
+
+        st.markdown("---")
+        selected_product = st.selectbox(
+            "Fluido para Waterfall Res a Rec",
+            products,
+            key=f"resrec_waterfall_product_{section_title}",
+        )
+        fig_waterfall = build_waterfall(
+            grouped,
+            volume_label,
+            selected_product,
+            f"{section_title} - Waterfall Res a Rec - {selected_product}",
+        )
+        if fig_waterfall is not None:
+            st.plotly_chart(
+                fig_waterfall,
+                width="stretch",
+                config={"displaylogo": False},
+                alt=f"{section_title}: waterfall Res a Rec para {selected_product}",
+            )
+        else:
+            st.info(
+                "No hay datos distintos de cero para el gráfico Waterfall."
+            )
+
+
+def render_resrec_fluid_kpis(
+    dataframe: pd.DataFrame | None,
+    volume_column: str,
+    volume_label: str,
+    section_label: str,
+    *,
+    order_products: Callable[[list[str]], list[str]],
+    infer_operator: Callable[[pd.DataFrame], str | None],
+    infer_participacion: Callable[[pd.DataFrame], str | None],
+    unit_for_product: Callable[[str, str], str],
+    render_kpi_row: Callable[..., None],
+) -> None:
+    """Render aggregated RES-REC product KPIs for a selected volume."""
+    if (
+        dataframe is None
+        or dataframe.empty
+        or not volume_column
+        or volume_column not in dataframe.columns
+    ):
+        return
+
+    product_column = find_resrec_column(
+        dataframe,
+        RESREC_PRODUCT_COL_CANDIDATES,
+    )
+    if product_column is None:
+        return
+
+    work = dataframe[
+        [
+            product_column,
+            volume_column,
+        ]
+    ].copy()
+    work[product_column] = (
+        work[product_column]
+        .fillna("(vacío)")
+        .astype(str)
+        .str.strip()
+        .replace("", "(vacío)")
+    )
+    work[volume_column] = pd.to_numeric(
+        work[volume_column],
+        errors="coerce",
+    ).fillna(0)
+
+    grouped_kpis = (
+        work
+        .groupby(product_column, dropna=False)[volume_column]
+        .sum()
+        .reset_index()
+    )
+    if grouped_kpis.empty:
+        return
+
+    grouped_kpis = grouped_kpis[
+        grouped_kpis[volume_column].abs() >= RESREC_ZERO_TOL
+    ].copy()
+    if grouped_kpis.empty:
+        return
+
+    products = order_products(
+        grouped_kpis[product_column]
+        .dropna()
+        .astype(str)
+        .unique()
+        .tolist()
+    )
+    kpis: list[tuple[str, str, str]] = []
+
+    operator = infer_operator(dataframe)
+    if operator is not None:
+        kpis.append(
+            (
+                "Operador",
+                operator,
+                "Operador detectado en la base RES-REC filtrada. Si hay más de uno, se muestra 'Múltiples'.",
+            )
+        )
+
+    participation = infer_participacion(dataframe)
+    if participation is not None:
+        kpis.append(
+            (
+                "Participación",
+                participation,
+                "Valor tomado de la columna Participacion de la base RES-REC filtrada.",
+            )
+        )
+
+    for product in products:
+        value = float(
+            grouped_kpis.loc[
+                grouped_kpis[product_column].astype(str) == str(product),
+                volume_column,
+            ].sum()
+        )
+        if abs(value) < RESREC_ZERO_TOL:
+            continue
+
+        unit = unit_for_product(volume_label, product)
+        label = (
+            f"{section_label} - {product} [{unit}]"
+            if unit
+            else f"{section_label} - {product}"
+        )
+        kpis.append(
+            (
+                label,
+                f"{value:,.2f}",
+                f"Total {section_label} para {product}, usando {volume_label}.",
+            )
+        )
+
+    if kpis:
+        render_kpi_row(
+            kpis,
+            columns=min(len(kpis), 4),
+        )
+
+
+def render_resrec_context_header(
+    filtered_dataframe: pd.DataFrame,
+    resrec_dataframe: pd.DataFrame,
+    adr_selection: Sequence[str],
+    areas_selection: Sequence[str],
+    *,
+    infer_unique_text: Callable[[pd.DataFrame, str], str | None],
+    format_unique_date: Callable[..., str],
+    infer_operator: Callable[[pd.DataFrame], str | None],
+    infer_participacion: Callable[[pd.DataFrame], str | None],
+    render_context_subtitles: Callable[..., None],
+) -> None:
+    """Render RES-REC context labels using explicit state and callbacks."""
+    adr_text = None
+    area_text = None
+
+    if len(adr_selection) == 1:
+        adr_text = str(adr_selection[0]).strip()
+    elif len(areas_selection) == 1:
+        adr_text = infer_unique_text(filtered_dataframe, "AdR")
+
+    if len(areas_selection) == 1:
+        area_text = str(areas_selection[0]).strip()
+    elif len(adr_selection) == 1:
+        area_text = infer_unique_text(filtered_dataframe, "Area")
+
+    show_context_details = bool(
+        (adr_text is not None and str(adr_text).strip() != "")
+        or (area_text is not None and str(area_text).strip() != "")
+    )
+    if not show_context_details:
+        return
+
+    concession_end_text = format_unique_date(
+        filtered_dataframe,
+        "Fin de Concesión",
+        empty_value="N/D",
+    )
+    operator_text = infer_operator(resrec_dataframe)
+    participation_text = infer_participacion(resrec_dataframe)
+    if operator_text is None:
+        operator_text = "N/D"
+    if participation_text is None:
+        participation_text = "N/D"
+
+    render_context_subtitles(
+        line_1=[
+            ("Área de Reserva (AdR):", str(adr_text).strip() if adr_text else "N/D"),
+            (
+                "Fin de Concesión:",
+                str(concession_end_text).strip() if concession_end_text else "N/D",
+            ),
+        ],
+        line_2=[
+            ("Área:", str(area_text).strip() if area_text else "N/D"),
+        ],
+        line_3=[
+            ("Operador:", operator_text),
+            ("Participación:", participation_text),
+        ],
+    )
+
+
+def render_resrec_source_file(
+    dataframe: pd.DataFrame | None,
+) -> None:
+    """Render the source file names for the current RES-REC selection."""
+    source_files_text = "N/D"
+
+    if (
+        dataframe is not None
+        and not dataframe.empty
+        and "Archivo_Origen_RESREC" in dataframe.columns
+    ):
+        source_files = (
+            dataframe["Archivo_Origen_RESREC"]
+            .dropna()
+            .astype(str)
+            .str.strip()
+            .replace("", pd.NA)
+            .dropna()
+            .unique()
+            .tolist()
+        )
+        source_files = sorted(
+            filename
+            for value in source_files
+            if (filename := str(value).strip())
+        )
+
+        if source_files:
+            source_files_text = ", ".join(source_files)
+
+    st.markdown(
+        f"""
+        <div style="
+            margin: 0.10rem 0 0.55rem 0;
+            color: #0F3440;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            font-weight: 500;
+        ">
+            <span style="font-weight:900; color:#0F4C66;">Archivo fuente:</span>
+            {html_lib.escape(source_files_text)}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )

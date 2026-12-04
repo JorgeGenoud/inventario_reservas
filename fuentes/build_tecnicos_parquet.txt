@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+from src.cache.pickle_store import load_pickle_cache
+from src.cache.tecnicos_parquet import build_tecnicos_parquet_snapshot
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Build one versioned Parquet snapshot from a trusted technical "
+            "pickle cache."
+        )
+    )
+    parser.add_argument(
+        "--source-pickle",
+        required=True,
+        type=Path,
+        help="Path to the trusted agrupa_pozos_<MARCO>_<digest>.pkl cache.",
+    )
+    parser.add_argument(
+        "--cache-dir",
+        required=True,
+        type=Path,
+        help="Absolute cache root used by the DuckDB pilot app process.",
+    )
+    args = parser.parse_args(argv)
+    if not args.cache_dir.is_absolute():
+        parser.error("--cache-dir debe ser una ruta absoluta.")
+
+    payload = load_pickle_cache(args.source_pickle)
+    if not isinstance(payload, dict):
+        parser.error("El archivo .pkl no contiene un payload de caché válido.")
+
+    dataframe = payload.get("df")
+    if not isinstance(dataframe, pd.DataFrame):
+        parser.error("El payload .pkl no contiene un dataframe técnico.")
+
+    marco = payload.get("marco")
+    source_digest = payload.get("source_digest")
+    if not isinstance(marco, str) or not isinstance(source_digest, str):
+        parser.error("El payload .pkl no contiene marco y source_digest.")
+
+    snapshot_path = build_tecnicos_parquet_snapshot(
+        dataframe,
+        args.cache_dir,
+        marco,
+        source_digest,
+    )
+    size_mib = snapshot_path.stat().st_size / (1024 * 1024)
+    print(f"Snapshot: {snapshot_path}")
+    print(f"Filas: {len(dataframe):,}")
+    print(f"Tamaño: {size_mib:.2f} MiB")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

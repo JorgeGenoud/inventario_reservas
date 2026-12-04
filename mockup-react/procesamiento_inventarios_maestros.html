@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquitectura de Procesamiento: Inventarios y Maestros de Datos</title>
+  <style>
+    :root {
+      --primary: #156082;
+      --primary-dark: #0e435c;
+      --primary-bg: #EAF3F6;
+      --primary-border: #8FB6C3;
+      --accent-red: #FF4B4B;
+      --accent-green: #059669;
+      --accent-amber: #D97706;
+      --accent-purple: #7C3AED;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --font: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, #156082 0%, #0B3954 100%);
+      color: #FFFFFF;
+      padding: 1.5rem 2.2rem;
+      box-shadow: 0 2px 10px rgba(15, 76, 102, 0.2);
+    }
+    .topbar h1 {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.75rem;
+      font-weight: 800;
+    }
+    .topbar p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #CFE6F0;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      background: #FFFFFF;
+      padding: 0.75rem 2.2rem 0 2.2rem;
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      padding: 0.75rem 1.15rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 0.45rem 0.45rem 0 0;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover {
+      color: var(--primary);
+      background: var(--primary-bg);
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 3px;
+      background: var(--accent-red);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 1.75rem 2.2rem 3.5rem 2.2rem;
+    }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    /* Cards & Badges */
+    .card {
+      background: var(--card);
+      border: 1.4px solid var(--primary-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 2px 6px rgba(21, 96, 130, 0.08);
+      margin-bottom: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--primary);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-blue { background: var(--primary-bg); color: var(--primary); border: 1px solid var(--primary-border); }
+    .badge-green { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+    .badge-amber { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+    .badge-purple { background: #F5F3FF; color: #5B21B6; border: 1px solid #DDD6FE; }
+    .badge-red { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      background: #F1F5F9;
+      color: #0F172A;
+      padding: 0.14rem 0.38rem;
+      border-radius: 4px;
+      border: 1px solid #E2E8F0;
+    }
+
+    /* Stepper for 1 Inventory Processing */
+    .stepper-layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      background: #FFFFFF;
+      border: 1.4px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.6rem;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .step-btn:hover {
+      border-color: var(--primary-border);
+      background: #F8FAFC;
+    }
+    .step-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-bg);
+      box-shadow: 0 2px 8px rgba(21, 96, 130, 0.15);
+    }
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+    .step-btn.active .step-num {
+      background: var(--accent-red);
+    }
+    .step-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+      margin-bottom: 0.15rem;
+    }
+    .step-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Tables */
+    .data-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    .data-table th {
+      background: #F1F5F9;
+      color: #1E293B;
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: top;
+    }
+    .data-table tr:hover td {
+      background: #F8FAFC;
+    }
+
+    /* Folder Grid */
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 1.25rem;
+    }
+    .folder-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.75rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .folder-card:hover {
+      border-color: var(--primary-border);
+      transform: translateY(-2px);
+    }
+    .folder-card.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(21, 96, 130, 0.25);
+    }
+    .folder-card.active .folder-sub {
+      color: #E0F2FE;
+    }
+    .folder-icon { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .folder-name { font-weight: 800; font-size: 0.84rem; }
+    .folder-sub { font-size: 0.73rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* Pipeline boxes */
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 0.85rem;
+    }
+    .pipeline-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+    }
+    .pipeline-box h4 {
+      margin: 0 0 0.45rem 0;
+      font-size: 0.88rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Relation Interactive Map */
+    .rel-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .rel-item {
+      background: #FFFFFF;
+      border: 1.4px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      margin-bottom: 0.65rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .rel-item:hover {
+      border-color: var(--primary-border);
+    }
+    .rel-item.active {
+      border-color: var(--primary);
+      background: var(--primary-bg);
+    }
+
+    .formula-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 0.65rem 0;
+      line-height: 1.55;
+    }
+    .formula-box .hl { color: #38BDF8; font-weight: 700; }
+    .formula-box .cm { color: #94A3B8; }
+    .formula-box .str { color: #A7F3D0; }
+
+    @media (max-width: 1024px) {
+      .stepper-layout, .rel-grid, .pipeline-row {
+        grid-template-columns: 1fr;
+      }
+      .folder-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <h1>🗺️ Arquitectura de Procesamiento de Archivos, Inventarios y Maestros de Datos</h1>
+    <p>Radiografía técnica interactiva basada en el código real de <b>app.py</b>, <b>src/loaders/inventario_loader.py</b> y <b>src/pozos_tipo_consolidador.py</b></p>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('tab-inv', this)">1. Cómo se Procesa 1 Archivo de Inventario (Paso a Paso)</button>
+    <button class="nav-tab" onclick="switchTab('tab-folders', this)">2. Los 6 Folders Locales y Qué Maestros Conforman</button>
+    <button class="nav-tab" onclick="switchTab('tab-relaciones', this)">3. Cómo se Relaciona el Inventario con los Otros Maestros (Joins)</button>
+    <button class="nav-tab" onclick="switchTab('tab-traza', this)">4. Simulador en Vivo: Trazabilidad Completa de 1 Pozo</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- TAB 1: PROCESAMIENTO DE 1 ARCHIVO DE INVENTARIO PASO A PASO       -->
+    <!-- ================================================================= -->
+    <section id="tab-inv" class="section-view active">
+      <div class="card">
+        <div class="card-top-bar"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem 0; font-size:1.3rem; color:var(--primary);">
+              Ciclo de Vida de 1 Archivo Excel de Inventario (<code>01-Inventarios/*.xlsx | *.xlsm</code>)
+            </h2>
+            <p style="margin:0; font-size:0.88rem; color:var(--muted);">
+              Hacé clic en cada una de las 7 etapas para inspeccionar qué celdas/columnas lee el código, qué cálculos ejecuta y qué columnas agrega al Maestro.
+            </p>
+          </div>
+          <span class="badge badge-blue">src/loaders/inventario_loader.py + app.py</span>
+        </div>
+      </div>
+
+      <div class="stepper-layout">
+        <div id="inv-steps-list"></div>
+        <div id="inv-step-detail" class="card" style="margin-bottom:0;"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 2: LOS 6 FOLDERS LOCALES Y QUÉ MAESTROS CONFORMAN             -->
+    <!-- ================================================================= -->
+    <section id="tab-folders" class="section-view">
+      <div class="card">
+        <div class="card-top-bar"></div>
+        <h2 style="margin:0 0 0.25rem 0; font-size:1.3rem; color:var(--primary);">
+          Procesamiento de Carpetas Locales → Maestros de Información en Memoria
+        </h2>
+        <p style="margin:0; font-size:0.88rem; color:var(--muted);">
+          Seleccioná cualquiera de las 6 carpetas del proyecto para ver qué archivos levanta, cómo los procesa y cuál es la estructura del Maestro de Datos que genera.
+        </p>
+      </div>
+
+      <div class="folder-grid" id="folder-cards-bar"></div>
+      <div id="folder-detail-box" class="card"></div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 3: RELACIONES Y LLAVES DE CRUCE ENTRE MAESTROS                -->
+    <!-- ================================================================= -->
+    <section id="tab-relaciones" class="section-view">
+      <div class="card">
+        <div class="card-top-bar"></div>
+        <h2 style="margin:0 0 0.25rem 0; font-size:1.3rem; color:var(--primary);">
+          Mapa de Relaciones: Cómo se Cruza el Inventario con Todos los Maestros
+        </h2>
+        <p style="margin:0; font-size:0.88rem; color:var(--muted);">
+          El Maestro de Inventario (<code>view_df</code> / <code>filtered_df</code>) actúa como tabla hecho central. Hacé clic en cada relación para ver la llave exacta de cruce, las reglas de prioridad (fallbacks) y qué columnas/cálculos habilita.
+        </p>
+
+        <!-- SVG Lineage Diagram -->
+        <div style="margin-top:1rem; background:#FAFBFD; border:1px solid var(--border); border-radius:10px; padding:0.75rem;">
+          <svg viewBox="0 0 980 290" style="width:100%; height:270px;">
+            <!-- Connectors -->
+            <g stroke="#8FB6C3" stroke-width="2.2" fill="none">
+              <path d="M 250 55 L 370 120" />
+              <path d="M 250 145 L 370 145" />
+              <path d="M 250 235 L 370 170" />
+              <path d="M 610 120 L 730 55" />
+              <path d="M 610 145 L 730 145" />
+              <path d="M 610 170 L 730 235" />
+            </g>
+
+            <!-- Left Nodes -->
+            <g style="cursor:pointer" onclick="selectRel(0)">
+              <rect x="20" y="25" width="230" height="62" rx="9" fill="#EAF3F6" stroke="#156082" stroke-width="1.8"/>
+              <text x="135" y="49" text-anchor="middle" font-size="12" font-weight="800" fill="#156082">00-Archivos_Pivot (Hub y AdR)</text>
+              <text x="135" y="69" text-anchor="middle" font-size="10.5" fill="#334155">Key: Archivo_Origen + UMR ID</text>
+            </g>
+            <g style="cursor:pointer" onclick="selectRel(1)">
+              <rect x="20" y="115" width="230" height="62" rx="9" fill="#EAF3F6" stroke="#156082" stroke-width="1.8"/>
+              <text x="135" y="139" text-anchor="middle" font-size="12" font-weight="800" fill="#156082">00-Archivos_Pivot (GOR_PoTi)</text>
+              <text x="135" y="159" text-anchor="middle" font-size="10.5" fill="#334155">Key: Archivo + Pozo Tipo (P Tipo)</text>
+            </g>
+            <g style="cursor:pointer" onclick="selectRel(2)">
+              <rect x="20" y="205" width="230" height="62" rx="9" fill="#EAF3F6" stroke="#156082" stroke-width="1.8"/>
+              <text x="135" y="229" text-anchor="middle" font-size="12" font-weight="800" fill="#156082">02-Agrupa Pozos (Pozos Tipo)</text>
+              <text x="135" y="249" text-anchor="middle" font-size="10.5" fill="#334155">Key: Archivo Key + P Tipo Key</text>
+            </g>
+
+            <!-- Center Node: MAESTRO INVENTARIO -->
+            <g>
+              <rect x="370" y="88" width="240" height="114" rx="12" fill="#156082" stroke="#0B3954" stroke-width="2.5"/>
+              <text x="490" y="122" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFFFFF">MAESTRO DE INVENTARIO</text>
+              <text x="490" y="142" text-anchor="middle" font-size="11" fill="#BAE6FD">01-Inventarios (wells_df → view_df)</text>
+              <text x="490" y="164" text-anchor="middle" font-size="10.5" fill="#E0F2FE">Pozo DBU · UMR ID · P Tipo · Nivel</text>
+              <text x="490" y="182" text-anchor="middle" font-size="10.5" fill="#E0F2FE">Coords Boca/LP/EP · Cat SEC/PRMS</text>
+            </g>
+
+            <!-- Right Nodes -->
+            <g style="cursor:pointer" onclick="selectRel(3)">
+              <rect x="730" y="25" width="230" height="62" rx="9" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+              <text x="845" y="49" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">03-RES-REC &amp; 02-Técnicos</text>
+              <text x="845" y="69" text-anchor="middle" font-size="10.5" fill="#334155">Key: UMR ID + Marco (SEC / PRMS)</text>
+            </g>
+            <g style="cursor:pointer" onclick="selectRel(4)">
+              <rect x="730" y="115" width="230" height="62" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+              <text x="845" y="139" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">04-Poligonos KMZ</text>
+              <text x="845" y="159" text-anchor="middle" font-size="10.5" fill="#334155">Key Espacial: (Coord_E-O_LP, Coord_N-S_LP)</text>
+            </g>
+            <g style="cursor:pointer" onclick="selectRel(5)">
+              <rect x="730" y="205" width="230" height="62" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8"/>
+              <text x="845" y="229" text-anchor="middle" font-size="12" font-weight="800" fill="#5B21B6">05-PA (DATOS PA.xlsx)</text>
+              <text x="845" y="249" text-anchor="middle" font-size="10.5" fill="#334155">Key: UMR ID || Pozo DBU (fallback DBU)</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="rel-grid">
+        <div id="rel-list"></div>
+        <div id="rel-detail" class="card" style="margin-bottom:0;"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 4: SIMULADOR DE TRAZABILIDAD DE 1 POZO                        -->
+    <!-- ================================================================= -->
+    <section id="tab-traza" class="section-view">
+      <div class="card">
+        <div class="card-top-bar"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem 0; font-size:1.3rem; color:var(--primary);">
+              Simulador de Trazabilidad End-to-End: De los 6 Folders al Pozo Consolidado
+            </h2>
+            <p style="margin:0; font-size:0.88rem; color:var(--muted);">
+              Elegí un pozo de ejemplo y un escenario para ver cómo se ensamblan sus datos desde cada archivo local y cómo cambian sus cálculos de EUR y estado.
+            </p>
+          </div>
+          <div style="display:flex; gap:0.75rem; align-items:center;">
+            <label style="font-size:0.85rem; font-weight:700;">Pozo DBU:</label>
+            <select id="sim-well-select" onchange="renderTraceSimulator()" style="padding:0.45rem 0.7rem; border-radius:6px; border:1px solid var(--primary-border); font-weight:700;">
+              <option value="0">YPF.Nq.LC-101H (Loma Campana · Oil)</option>
+              <option value="1">YPF.Nq.ACH-302H (La Amarga Chica · Oil · Con Cambio)</option>
+              <option value="2">YPF.Nq.ADC-602H (Aguada del Chañar · Gas)</option>
+            </select>
+            <label style="font-size:0.85rem; font-weight:700;">Marco:</label>
+            <select id="sim-marco-select" onchange="renderTraceSimulator()" style="padding:0.45rem 0.7rem; border-radius:6px; border:1px solid var(--primary-border); font-weight:700;">
+              <option value="SEC">SEC</option>
+              <option value="PRMS">PRMS</option>
+            </select>
+            <label style="font-size:0.85rem; font-weight:700;">Escenario PT:</label>
+            <select id="sim-esc-select" onchange="renderTraceSimulator()" style="padding:0.45rem 0.7rem; border-radius:6px; border:1px solid var(--primary-border); font-weight:700;">
+              <option value="P50">P50 (1 + Incr_P50/P90)</option>
+              <option value="P90">P90 (Base = 1.0)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="sim-trace-output"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // DATA FOR TAB 1: 7 STEPS OF PROCESSING 1 INVENTORY FILE
+    // =========================================================================
+    const INV_STEPS = [
+      {
+        num: 1,
+        title: "Detección de Esquema y Hojas del Excel",
+        sub: "_list_excel_files() + _get_workbook_info()",
+        file: "src/loaders/inventario_loader.py (L48-L183)",
+        summary: "Al abrir un archivo .xlsx o .xlsm de 01-Inventarios (ignorando temporales ~$), el cargador inspecciona las hojas disponibles para decidir el modo de lectura y extraer metadatos globales de la concesión.",
+        inputs: [
+          ["Archivo físico", "01-Inventarios/Inventario_LomaCampana_Q3-26.xlsm"],
+          ["Hoja de Metadatos", "Hoja 'Inicio' (opcional pero estándar)"],
+          ["Hoja de Pozos (Moderna)", "Hoja 'Inventario-Crono' (encabezado en Fila 2 / índice 1)"],
+          ["Hoja de Pozos (Legada)", "Hoja 'DATOS' (columnas A:R para pozos y T:U para polígono X/Y)"]
+        ],
+        code: `MULTI_SHEET_NAME = "Inventario-Crono"  # header = fila 2 (0-based: 1)
+LEGACY_SHEET_NAME = "DATOS"             # A:R = pozos, T:U = polígono
+INICIO_SHEET_NAME = "Inicio"            # metadatos de concesión`,
+        outputs: [
+          ["Modo detectado", "Esquema moderno (Inventario-Crono) o legado (DATOS)"],
+          ["Ejercicio", "Extraído por regex r'(Q.*)$' del nombre del archivo (ej. 'Q3-26')"]
+        ]
+      },
+      {
+        num: 2,
+        title: "Extracción de Metadatos desde Hoja 'Inicio'",
+        sub: "Celdas fijas B1:D4 + Lookup en columnas V, X, Y",
+        file: "src/loaders/inventario_loader.py (L106-L180)",
+        summary: "Lee las primeras 4 filas (columnas B:D) de la hoja 'Inicio' para obtener los parámetros del bloque, y luego busca el nombre del Área en la columna X para recuperar el AdR (columna V) y la Fecha de Fin de Concesión (columna Y).",
+        inputs: [
+          ["Inicio!B1", "Area (ej. 'LOMA CAMPANA')"],
+          ["Inicio!B2", "Fluido Principal (ej. 'OIL' o 'GAS')"],
+          ["Inicio!B3", "Trimestre (ej. '3Q2026')"],
+          ["Inicio!D4", "UMR ID (ej. 'UMR_LC_01') — clave crítica para cruzar con Hub, RES-REC, Técnicos y PA"],
+          ["Inicio!Columna X → V, Y", "Busca fila donde Col X == Area → extrae Col V ('AdR') y Col Y ('Fin de Concesión')"]
+        ],
+        code: `# Lectura de celdas en hoja Inicio (usecols="B:D", nrows=4)
+info["Area"]             = inicio_info_df.iloc[0, 0]  # Celda B1
+info["Fluido Principal"] = inicio_info_df.iloc[1, 0]  # Celda B2
+info["Trimestre"]        = inicio_info_df.iloc[2, 0]  # Celda B3
+info["UMR ID"]           = inicio_info_df.iloc[3, 2]  # Celda D4
+# Cruce interno en hoja Inicio: donde Columna X == Area -> Col V = AdR, Col Y = Fin de Concesión`,
+        outputs: [
+          ["Metadatos heredados a cada pozo del archivo", "Area, Fluido Principal, Trimestre, UMR ID, AdR, Fin de Concesión, Ejercicio"]
+        ]
+      },
+      {
+        num: 3,
+        title: "Normalización de Columnas y Sanitización Geométrica",
+        sub: "_normalize_dataframe()",
+        file: "src/loaders/inventario_loader.py (L237-L305)",
+        summary: "Valida las 13 columnas obligatorias y 12 opcionales, limpia strings, convierte fechas (PEM, Fin de Concesión), completa el Año desde la fecha PEM si viene vacío, y descarta cualquier fila que no tenga Pozo DBU o sus 6 coordenadas Gauss-Krüger completas.",
+        inputs: [
+          ["Identificación y Ubicación", "Pozo DBU, Pad, Nivel, Zona"],
+          ["Categorías SEC y PRMS", "CatRes_Previa, CatRes_Nueva, CatRes_PRMS_Previa, CatRes_PRMS_Nueva"],
+          ["Temporalidad", "Año, PEM (si Año es NaN, se calcula Año = PEM.dt.year)"],
+          ["6 Coordenadas Obligatorias", "Coord_E-O_Boca, Coord_N-S_Boca, Coord_E-O_LP, Coord_N-S_LP, Coord_E-O_EP, Coord_N-S_EP"],
+          ["Atributos Técnicos en hoja", "Long (longitud rama), P Tipo (Pozo Tipo asignado), EUR, etc."]
+        ],
+        code: `if "Año" in df.columns and "PEM" in df.columns:
+    df["Año"] = df["Año"].fillna(df["PEM"].dt.year)
+
+coord_cols = ["Coord_E-O_Boca", "Coord_N-S_Boca", "Coord_E-O_LP", "Coord_N-S_LP", "Coord_E-O_EP", "Coord_N-S_EP"]
+df = df.dropna(subset=["Pozo DBU"] + coord_cols).copy()`,
+        outputs: [
+          ["Filas válidas garantizadas", "100% de las filas resultantes tienen Pozo DBU y geometría 2D completa (Boca → LP → EP)"]
+        ]
+      },
+      {
+        num: 4,
+        title: "Cálculo de Grosor Estratigráfico y Banderas de Cambio",
+        sub: "_compute_grosor() + CambioFlag / CambioDetalle",
+        file: "src/loaders/inventario_loader.py (L220-L302)",
+        summary: "Asigna un grosor de traza escalonado según el Nivel de landing y calcula si el pozo migró de categoría entre la evaluación Previa y la Nueva.",
+        inputs: [
+          ["Nivel", "Lista ordenada de niveles únicos presentes en el inventario"],
+          ["CatRes_Previa vs CatRes_Nueva", "Categorías de reserva antes y después de la certificación"]
+        ],
+        code: `escala_base = [2.2, 2.8, 3.4, 4.0, 4.6, 5.2, 5.8, 6.4]
+df["Grosor"] = df["Nivel"].map(grosor_map).fillna(2.8)
+df["Archivo_Origen"] = source_file
+df["CambioFlag"] = df["CatRes_Previa"].fillna("") != df["CatRes_Nueva"].fillna("")
+df["CambioDetalle"] = df["CatRes_Previa"].fillna("(vacío)") + " > " + df["CatRes_Nueva"].fillna("(vacío)")`,
+        outputs: [
+          ["Grosor", "Float (2.2 a 6.4) usado por Plotly para diferenciar niveles superpuestos"],
+          ["CambioFlag / CambioDetalle", "Booleano y string de transición (ej. 'PND > PD')"]
+        ]
+      },
+      {
+        num: 5,
+        title: "Consolidación Multi-Archivo y Cache Persistente en Disco",
+        sub: "load_inventory_data() + _get_loaded_inventory()",
+        file: "src/loaders/inventario_loader.py (L349-L375) + app.py (L2346-L2386)",
+        summary: "Concatena todos los archivos Excel válidos de la carpeta activa (01-Inventarios o HISTORICO/<año>/<versión>) en un único DataFrame maestro wells_df y guarda un snapshot .pkl en disco firmado por tamaño y mtime de los archivos.",
+        inputs: [
+          ["Todos los .xlsx/.xlsm de la carpeta", "Lista de DataFrames normalizados por archivo"],
+          ["Firma de caché", "Ruta, tamaño en bytes y fecha de modificación (st_mtime_ns)"]
+        ],
+        code: `frames = [_read_inventory_sheet(excel_path) for excel_path in sources]
+wells_df = pd.concat(frames, ignore_index=True)
+# En app.py: se persiste en cache de disco y en st.session_state["loaded_wells_df"]`,
+        outputs: [
+          ["Maestro Primario: wells_df", "DataFrame unificado con todos los pozos de todos los archivos de inventario"]
+        ]
+      },
+      {
+        num: 6,
+        title: "Unificación de Niveles (t_Nivel) y Vista Activa (SEC / PRMS)",
+        sub: "build_view_dataframe() + _unify_nivel_column()",
+        file: "app.py (L2578-L2649)",
+        summary: "Traduce los nombres crudos de Nivel a su Nivel_Valido oficial según la tabla de equivalencias t_Nivel (guardando Nivel_Original para auditoría QA/QC) y define Categoria_Activa, GrupoColor y TextoEtiqueta según el selector 2x2.",
+        inputs: [
+          ["Selector Marco", "SEC (usa CatRes_Nueva/Previa) o PRMS (usa CatRes_PRMS_Nueva/Previa)"],
+          ["Selector Ver Categoría", "NUEVA o PREVIA"],
+          ["Selector Color por", "CAT_RES, LANDING, AREA, POTI o AÑO"],
+          ["Tabla t_Nivel (NIVEL_EQUIV_MAP)", "Diccionario de sinónimos estratigráficos → Nivel_Valido"]
+        ],
+        code: `df["Categoria_Activa"] = df[nueva_col] if category_mode == "NUEVA" else df[previa_col]
+view_df = _unify_nivel_column(view_df)  # Nivel -> Nivel_Valido, preserva Nivel_Original`,
+        outputs: [
+          ["Maestro de Vista: view_df", "DataFrame con Nivel estandarizado, Categoria_Activa, GrupoColor y TextoEtiqueta"]
+        ]
+      },
+      {
+        num: 7,
+        title: "Enriquecimiento con Hub/AdR, Exclusión de UPS y Cálculo de KPIs",
+        sub: "_attach_hub_adr_to_inventory() + _exclude_ups_from_mapeo()",
+        file: "app.py (L20063, L21693-L21900)",
+        summary: "Cruza view_df en memoria con 01_Hub y AdR.xlsx para anexar HUB, Tipo de Área y Tipo de Inventario. Luego aplica los 17 filtros del Sidebar, excluye pozos con categoría 'UPS' (o 'Oil | UPS', 'Gas | UPS') y calcula la Longitud Promedio Ponderada tomando primero la mediana de Long por cada Pozo DBU único.",
+        inputs: [
+          ["view_df + hub_adr_lookup", "Cruce por Archivo_Origen + UMR ID (o fallback por UMR ID)"],
+          ["filtered_df", "Resultado de apply_inventory_filters()"],
+          ["Columna Long", "Longitud horizontal en metros por pozo"]
+        ],
+        code: `kpi_df = _exclude_ups_from_mapeo(filtered_df, clasificacion_mode)
+# Consolidación de repetidos por mediana antes del promedio:
+long_por_pozo = long_base.groupby("__pozo_key__")["__long_numeric__"].median()
+longitud_promedio_ponderada = float(long_por_pozo.mean())`,
+        outputs: [
+          ["Maestro Final Filtrado: filtered_df / kpi_df", "Base lista para el Mapa 2D, Gun Barrel, Mapa EUR, Tablas, QA/QC y cruces con otros maestros"]
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // DATA FOR TAB 2: THE 6 FOLDERS AND THEIR DATA MASTERS
+    // =========================================================================
+    const FOLDERS_DATA = [
+      {
+        id: "01-Inventarios",
+        icon: "🗂️",
+        name: "01-Inventarios",
+        sub: "Maestro Central de Pozos",
+        masterName: "Maestro de Inventario de Pozos (wells_df → view_df → filtered_df)",
+        filesRead: "Todos los archivos *.xlsx y *.xlsm en 01-Inventarios/ (o en 01-Inventarios/HISTORICO/<Año>/<Versión>/). Hojas: Inicio, Inventario-Crono (o DATOS) y t_Nivel.",
+        functions: "load_inventory_data(), _read_inventory_sheet(), _get_workbook_info(), _get_loaded_inventory(), _unify_nivel_column()",
+        processSteps: [
+          "Lee metadatos del bloque en hoja Inicio (B1=Area, B2=Fluido Principal, B3=Trimestre, D4=UMR ID, V=AdR, Y=Fin de Concesión).",
+          "Extrae tabla de pozos desde Inventario-Crono (fila 2), valida las 6 coordenadas Gauss-Krüger (Boca, LP, EP) y calcula Año desde PEM.",
+          "Estandariza Nivel contra t_Nivel (Nivel_Valido) y genera banderas CambioFlag y CambioDetalle (SEC y PRMS)."
+        ],
+        schemaCols: ["Pozo DBU (PK lógica)", "UMR ID (FK)", "Archivo_Origen (FK)", "Pad", "Area", "AdR", "Fluido Principal", "Trimestre", "Ejercicio", "Nivel / Nivel_Original", "Zona", "P Tipo (FK)", "Long", "Año / PEM", "CatRes_Previa / CatRes_Nueva", "CatRes_PRMS_Previa / CatRes_PRMS_Nueva", "Coord_E-O_Boca / N-S_Boca", "Coord_E-O_LP / N-S_LP", "Coord_E-O_EP / N-S_EP", "CambioFlag / CambioDetalle"]
+      },
+      {
+        id: "00-Archivos_Pivot",
+        icon: "🔗",
+        name: "00-Archivos_Pivot",
+        sub: "Maestros Pivot Hub/AdR y GOR",
+        masterName: "1) Maestro Lookup Hub/AdR (hub_adr_lookup) · 2) Maestro GOR PoTi",
+        filesRead: "01_Hub y AdR.xlsx (hoja AREAS) y 00_GOR_PoTi.xlsx",
+        functions: "_load_and_prepare_hub_adr_lookup() (app.py L1796), _attach_hub_adr_to_inventory() (app.py L20063)",
+        processSteps: [
+          "De 01_Hub y AdR.xlsx (hoja AREAS): normaliza claves __hub_archivo_key__, __hub_umr_key__ y __hub_tipo_key__ (deducido de columna Tipo Inventario o del prefijo del nombre de archivo).",
+          "Filtra filas con UMR ID y AdR obligatorios y construye el diccionario de enriquecimiento jerárquico.",
+          "De 00_GOR_PoTi.xlsx: extrae la relación de Gas-Oil Ratio (GOR) asociada a cada Pozo Tipo / área para el tab 'Mapa GOR PoTi'."
+        ],
+        schemaCols: ["__hub_archivo_key__", "__hub_umr_key__ (UMR ID)", "__hub_tipo_key__", "HUB (ej. HUB OIL / HUB GAS)", "Tipo de Área (ej. NOC)", "Tipo Inventario", "AdR", "Area", "GOR (m³/m³)"]
+      },
+      {
+        id: "02-Agrupa Pozos",
+        icon: "📈",
+        name: "02-Agrupa Pozos",
+        sub: "Maestros Pozos Tipo y Técnicos",
+        masterName: "1) Maestro de Curvas de Pozos Tipo (pozos_tipo_base_preparada) · 2) Maestro de Volúmenes Técnicos (df_tecnicos_canonical)",
+        filesRead: "Plantillas .xlsm/.xlsx en 02-Agrupa Pozos/SEC/, 02-Agrupa Pozos/PRMS/ y subcarpetas HISTORICO/.",
+        functions: "src/pozos_tipo_consolidador.py, _get_loaded_pozos_tipo() (L2389), _get_pozos_tipo_variante_preparada() (L2513), _get_tecnicos_session_database() (L12186)",
+        processSteps: [
+          "Maestro 1 (Pozos Tipo): detecta hojas tipo 'PozosTipo', busca hacia arriba el nombre de cada curva (P Tipo), extrae series mensuales (Periodo, Gas Km3/d, Oil m3/d), parámetros Arps (Qi, b, Dei, Def, T switch) y factores (Incr_P50/P90, Factor Fasb/BdP, Factor NGL/BdP, Factor Gasol/BdP).",
+          "Calcula variantes P50 (Factor = 1 + Incr_P50/P90) y P90 (Factor = 1.0) y convierte tasas a EUR Oil (Km3 y kbbl) y EUR Gas (Mm3 y KBOE) usando 30.4167 días/mes y 6.28935 bbl/m3.",
+          "Maestro 2 (Volúmenes Técnicos): consolida los perfiles de producción agrupados por UMR ID y categoría del marco activo (SEC o PRMS), con cache en sesión y disco (.pkl)."
+        ],
+        schemaCols: ["Archivo Key", "P Tipo / P Tipo Key", "Periodo (Mes 1..N)", "Oil (m3/d) / Oil bbl/d", "Gas (Km3/d) / Gas KBOE/d", "Incr_P50/P90", "Factor Fasb/BdP", "Factor NGL/BdP", "Factor Gasol/BdP", "EUR Oil Km3 / EUR Oil kbbl", "EUR Gas Mm3 / EUR Gas KBOE", "UMR ID (en Maestro Técnicos)"]
+      },
+      {
+        id: "03-RES-REC",
+        icon: "🛢️",
+        name: "03-RES-REC",
+        sub: "Maestro Balances Volumétricos",
+        masterName: "Maestro de Reservas y Recursos por UMR (df_resrec_all → df_resrec_view)",
+        filesRead: "Archivos *.xlsx, *.xlsm y *.xlsb en 03-RES-REC/SEC/, 03-RES-REC/PRMS/ e HISTORICO/.",
+        functions: "_cached_load_resrec_database() (app.py L14508), _read_single_resrec_file(), _filter_resrec_by_inventory_selection() (L31908)",
+        processSteps: [
+          "Lee exclusivamente la subcarpeta del marco activo (SEC o PRMS), soportando planillas binarias .xlsb y .xlsx.",
+          "Calcula firma SHA/digest de los archivos para no releer mientras no cambien.",
+          "Normaliza los cuadros oficiales de volúmenes (Petróleo, Gas, BOE) por UMR ID y categoría de reserva/recurso, y los filtra dinámicamente según los UMR ID presentes en el inventario filtrado."
+        ],
+        schemaCols: ["UMR ID (FK)", "Marco (SEC / PRMS)", "Archivo Fuente RES-REC", "Categoría (PD, PDNP, PND, 1P, 2P, 3P, 1C, 2C, 3C, U1..U3)", "Fluido / Producto", "Volumen Técnico / Económico (MMbbl, Bcf, MMBOE)"]
+      },
+      {
+        id: "04-Poligonos KMZ",
+        icon: "🧭",
+        name: "04-Poligonos KMZ",
+        sub: "Maestro Geoespacial KML/KMZ",
+        masterName: "Maestro de Capas Vectoriales y Polígonos (geometries_lonlat → EPSG:22182)",
+        filesRead: "AREAS.kmz, FLUIDOS_Jul-26.kmz, RP_GS_Zona A/B/C...kmz, RP_OIL_Zona A/B/C_C+OI...kmz, RP_OIL_Zona A/B/C_RESTO...kmz",
+        functions: "_load_area_polygons_from_kmz_path() (app.py L9610), _add_area_polygons_to_map()",
+        processSteps: [
+          "Descomprime archivos .kmz en memoria (zipfile.ZipFile) y extrae doc.kml y demás archivos .kml internos.",
+          "Parsea bloques <Placemark>, extrae estilos (<LineStyle>, <PolyStyle>), distingue Polygon vs LineString (sin cerrar líneas abiertas).",
+          "Transforma coordenadas Lon/Lat (WGS84) al sistema plano Gauss-Krüger destino (por defecto EPSG:22182) y aplica simplificación de vértices según 'Detalle polígonos KMZ' (100 a 2000 puntos)."
+        ],
+        schemaCols: ["Placemark Name (Nombre Área / Zona)", "Geometry Type (Polygon / LineString)", "Coordinates X/Y (EPSG:22182)", "Line Color / Fill Color (KML Style)", "AdR Vecina Predominante (por cruce espacial con pozos)"]
+      },
+      {
+        id: "05-PA",
+        icon: "📅",
+        name: "05-PA",
+        sub: "Maestro Plan Anual (PA)",
+        masterName: "Maestro de Plan Anual y Cruce de Actividad (pa_df → pa_matched / pa_unique)",
+        filesRead: "05-PA/DATOS PA.xlsx (hoja 'PA')",
+        functions: "_load_pa_data() (app.py L17349), _prepare_pa_inventory_match() (L17420), _pa_only_wells() (L17212)",
+        processSteps: [
+          "Valida las 4 columnas obligatorias en hoja PA: POZO PA, FECHA_PEM_PA, UMR ID y Pozo DBU.",
+          "Extrae coordenadas opcionales del Excel PA con prefijo PA_ (PA_Coord_E-O_Boca, etc.) para poder dibujar en negro/fucsia los pozos 'Solo en PA' que no existen en el inventario.",
+          "Calcula Año PEM, Mes PEM, Trimestre PEM, Días a PEM respecto a hoy y clasifica el Estado PEM (Sin fecha, Vencida, 0-30 días, 31-90 días, 91-180 días, >180 días)."
+        ],
+        schemaCols: ["POZO PA", "Pozo DBU (FK)", "UMR ID (FK)", "__pa_comp__ (UMR||DBU)", "FECHA_PEM_PA", "Año PEM / Trimestre PEM", "Días a PEM / Estado PEM", "PA_Coord_E-O/N-S (Boca, LP, EP)", "Estado cruce (En Reservas y PA / Solo en Reservas / Solo en PA)"]
+      }
+    ];
+
+    // =========================================================================
+    // DATA FOR TAB 3: RELATIONSHIPS & JOIN KEYS
+    // =========================================================================
+    const RELATIONS_DATA = [
+      {
+        title: "1. Inventario ↔ 01_Hub y AdR.xlsx (Enriquecimiento Jerárquico)",
+        badge: "Cascada de 3 Niveles",
+        badgeClass: "badge-blue",
+        leftMaster: "Maestro Inventario (view_df)",
+        rightMaster: "Maestro Pivot Hub/AdR (hub_adr_lookup)",
+        keys: [
+          "Prioridad 1 (Exacta): Archivo_Origen normalizado + UMR ID (__hub_archivo_key__ + __hub_umr_key__)",
+          "Prioridad 2 (Por Tipo): UMR ID + Tipo Inventario (__hub_umr_key__ + __hub_tipo_key__)",
+          "Prioridad 3 (Por Bloque): UMR ID único (__hub_umr_key__)"
+        ],
+        injectedCols: "Inyecta o actualiza en view_df: HUB, Tipo de Área, Tipo Inventario, AdR y Area.",
+        code: `# app.py: _attach_hub_adr_to_inventory(view_df, hub_adr_lookup)
+# Cruza en cascada sin duplicar filas de view_df (1 a 1 por índice de pozo)
+view_df = _attach_hub_adr_to_inventory(view_df, hub_adr_lookup)`
+      },
+      {
+        title: "2. Inventario ↔ 00_GOR_PoTi.xlsx (Relación Gas-Petróleo por Pozo Tipo)",
+        badge: "Join por Pozo Tipo",
+        badgeClass: "badge-blue",
+        leftMaster: "Maestro Inventario (filtered_df)",
+        rightMaster: "Maestro Pivot GOR_PoTi",
+        keys: [
+          "Llave Primaria: Nombre de Pozo Tipo normalizado (P Tipo / POTI) + Archivo/Área"
+        ],
+        injectedCols: "Asocia el GOR (m³/m³) a cada pozo del inventario para renderizar el 'Mapa GOR PoTi' y las tablas estadísticas de GOR.",
+        code: `# En tab_pt_gor (app.py L27560):
+# Asocia cada pozo ubicado espacialmente (Coord_LP) con el GOR de su Pozo Tipo`
+      },
+      {
+        title: "3. Inventario ↔ 02-Agrupa Pozos (Curvas de Pozos Tipo y Cálculo de EUR)",
+        badge: "Join Técnico + Escalamiento P50/P90",
+        badgeClass: "badge-green",
+        leftMaster: "Maestro Inventario (columna 'P Tipo' y 'Archivo_Origen')",
+        rightMaster: "Maestro Pozos Tipo (pozos_tipo_base_preparada / df_var)",
+        keys: [
+          "Llave Compuesta: Archivo Key + P Tipo Key (nombre de archivo en mayúsculas + nombre de curva Pozo Tipo)",
+          "Fallback: P Tipo Key global cuando el nombre de curva es único"
+        ],
+        injectedCols: "Permite calcular el EUR Oil (Km3 / kbbl) y EUR Gas (Mm3 / KBOE) de cada pozo del inventario integrando los períodos mensuales de su curva tipo escalada por Factor_Escenario (1 + Incr_P50/P90 en P50, o 1.0 en P90).",
+        code: `# app.py L2536-L2564:
+Factor_Escenario = (1 + Incr_P50_P90) if escenario == "P50" else 1.0
+EUR_Oil_Km3  = sum(Oil_m3_d * Factor_Escenario * 30.4167 / 1000)
+EUR_Oil_kbbl = EUR_Oil_Km3 * 6.28935`
+      },
+      {
+        title: "4. Inventario ↔ 03-RES-REC y 02-Agrupa Pozos (Volúmenes Técnicos)",
+        badge: "Join por UMR ID + Marco",
+        badgeClass: "badge-green",
+        leftMaster: "Maestro Inventario Filtrado (filtered_df['UMR ID'].unique())",
+        rightMaster: "Maestro RES-REC (df_resrec_all) y Maestro Técnicos (df_tecnicos_all)",
+        keys: [
+          "Llave de Filtro Cruzado: UMR ID (extraído originalmente de Inicio!D4 del inventario) + Marco Activo (SEC o PRMS)"
+        ],
+        injectedCols: "Cuando el usuario filtra el inventario por HUB, Área, AdR o Pozo en el Sidebar, la app obtiene el conjunto de UMR IDs sobrevivientes en filtered_df y filtra automáticamente las bases de Volúmenes RES-REC y Volúmenes TÉCNICOS.",
+        code: `# app.py L31908 y L32391:
+df_resrec_view = _filter_resrec_by_inventory_selection(df_resrec_all, filtered_df)
+df_tecnicos_canonical, warnings = _prepare_tecnicos_canonical_base(df_tecnicos_all, filtered_df, marco)`
+      },
+      {
+        title: "5. Inventario ↔ 04-Poligonos KMZ (Cruce Espacial en Gauss-Krüger)",
+        badge: "Spatial Point-in-Polygon",
+        badgeClass: "badge-amber",
+        leftMaster: "Maestro Inventario Completo (wells_df: Coord_E-O_LP, Coord_N-S_LP)",
+        rightMaster: "Maestro Polígonos KMZ (AREAS.kmz reproyectado a EPSG:22182)",
+        keys: [
+          "Llave Espacial: Coordenadas planas (X_LP, Y_LP) dentro del polígono cerrado de cada bloque KMZ"
+        ],
+        injectedCols: "Identifica qué pozos caen dentro de cada polígono de AREAS.kmz para determinar el 'AdR predominante' de las concesiones vecinas ('Mostrar nombres de AdR vecinas') sin alterar los KPIs del área filtrada.",
+        code: `# app.py L20300 + map_enhancements.py:
+# Cruza espacialmente cada polígono KMZ con los Landing Points del inventario completo
+# para rotular el AdR predominante en bloques vecinos.`
+      },
+      {
+        title: "6. Inventario ↔ 05-PA / DATOS PA.xlsx (Cruce Reservas vs Plan Anual)",
+        badge: "Join Compuesto + Fallback DBU",
+        badgeClass: "badge-purple",
+        leftMaster: "Maestro Inventario (UMR ID, Pozo DBU, Año, Categoria_Activa)",
+        rightMaster: "Maestro Plan Anual (pa_df: UMR ID, Pozo DBU, POZO PA, FECHA_PEM_PA)",
+        keys: [
+          "Paso 1 (Compuesta): __pa_comp__ == __inv_comp__ (UMR ID normalizado + '||' + Pozo DBU normalizado)",
+          "Paso 2 (Respaldo): __pa_dbu__ == __inv_dbu__ cuando el Pozo DBU es único en el inventario"
+        ],
+        injectedCols: "Clasifica cada pozo en: 1) 'En Reservas y PA' (resaltado con borde fucsia #FF00A8 en el mapa y contabilizado en la columna PA de la leyenda), 2) 'Solo en Reservas', o 3) 'Solo en PA' (dibujado en negro #000000 con borde fucsia usando PA_Coord_*).",
+        code: `# app.py L17394 y L17420:
+pa["__pa_comp__"]  = pa["__pa_umr__"] + "||" + pa["__pa_dbu__"]
+inv["__inv_comp__"] = inv["__inv_umr__"] + "||" + inv["__inv_dbu__"]
+# Empareja primero por UMR||DBU y luego por DBU único.`
+      }
+    ];
+
+    // =========================================================================
+    // DATA FOR TAB 4: LIVE WELL TRACEABILITY SIMULATOR
+    // =========================================================================
+    const SAMPLE_WELLS = [
+      {
+        dbu: "YPF.Nq.LC-101H",
+        invFile: "Inv_LomaCampana_Q3-26.xlsm",
+        inicioB1_Area: "LOMA CAMPANA",
+        inicioB2_Fluido: "OIL",
+        inicioB3_Trim: "3Q2026",
+        inicioD4_Umr: "UMR-LC-01",
+        inicioV_Adr: "LC-Norte",
+        inicioY_Fin: "2048-11-15",
+        pad: "PAD-LC-10",
+        nivelRaw: "Org. Inf.",
+        nivelValido: "Orgánico Inferior",
+        pTipo: "PT-LC-OIL-01",
+        long: 2850,
+        anio: 2025,
+        catSecPrevia: "PD",
+        catSecNueva: "PD",
+        catPrmsPrevia: "PD",
+        catPrmsNueva: "PD",
+        coords: "Boca(2531200, 5742100) → LP(2531550, 5742400) → EP(2534400, 5742480)",
+        hub: "HUB OIL NORTE",
+        tipoArea: "NOC",
+        tipoInv: "Oficial",
+        gor: 115,
+        incrP50P90: 0.18,
+        eurOilP90_Km3: 102.8,
+        eurGasP90_Mm3: 11.8,
+        resrecVol1P: "148.4 MMbbl (acumulado UMR-LC-01)",
+        paPozo: "LC-101H-PA",
+        paFechaPem: "15/05/2025",
+        paEstado: "En Reservas y PA (Mismo Año · Borde Fucsia #FF00A8)"
+      },
+      {
+        dbu: "YPF.Nq.ACH-302H",
+        invFile: "Inv_LaAmargaChica_Q3-26.xlsm",
+        inicioB1_Area: "LA AMARGA CHICA",
+        inicioB2_Fluido: "OIL",
+        inicioB3_Trim: "3Q2026",
+        inicioD4_Umr: "UMR-ACH-02",
+        inicioV_Adr: "ACH-Centro",
+        inicioY_Fin: "2049-06-30",
+        pad: "PAD-ACH-30",
+        nivelRaw: "COCINA",
+        nivelValido: "Cocina",
+        pTipo: "PT-ACH-OIL-02",
+        long: 3020,
+        anio: 2026,
+        catSecPrevia: "PND",
+        catSecNueva: "PDNP",
+        catPrmsPrevia: "PND",
+        catPrmsNueva: "PDNP",
+        coords: "Boca(2542100, 5751000) → LP(2542420, 5751300) → EP(2545440, 5751360)",
+        hub: "HUB OIL NORTE",
+        tipoArea: "NOC",
+        tipoInv: "Oficial",
+        gor: 129,
+        incrP50P90: 0.15,
+        eurOilP90_Km3: 109.2,
+        eurGasP90_Mm3: 14.1,
+        resrecVol1P: "132.0 MMbbl (acumulado UMR-ACH-02)",
+        paPozo: "ACH-302H-PA",
+        paFechaPem: "20/08/2026",
+        paEstado: "En Reservas y PA (Migró PND > PDNP)"
+      },
+      {
+        dbu: "YPF.Nq.ADC-602H",
+        invFile: "Inv_AguadaDelChanar_Q3-26.xlsm",
+        inicioB1_Area: "AGUADA DEL CHAÑAR",
+        inicioB2_Fluido: "GAS",
+        inicioB3_Trim: "3Q2026",
+        inicioD4_Umr: "UMR-ADC-04",
+        inicioV_Adr: "ADC-Gas",
+        inicioY_Fin: "2053-09-01",
+        pad: "PAD-ADC-60",
+        nivelRaw: "OMed",
+        nivelValido: "Orgánico Medio",
+        pTipo: "PT-ADC-GAS-01",
+        long: 3250,
+        anio: 2027,
+        catSecPrevia: "PRO",
+        catSecNueva: "PND",
+        catPrmsPrevia: "C1-P",
+        catPrmsNueva: "PND",
+        coords: "Boca(2554800, 5736200) → LP(2555100, 5736500) → EP(2558350, 5736590)",
+        hub: "HUB GAS",
+        tipoArea: "NOC",
+        tipoInv: "Oficial",
+        gor: 3000,
+        incrP50P90: 0.22,
+        eurOilP90_Km3: 15.0,
+        eurGasP90_Mm3: 282.8,
+        resrecVol1P: "890.5 Bcf (acumulado UMR-ADC-04)",
+        paPozo: "ADC-602H-PA",
+        paFechaPem: "10/03/2027",
+        paEstado: "En Reservas y PA (>180 días a PEM)"
+      }
+    ];
+
+    // =========================================================================
+    // RENDER LOGIC
+    // =========================================================================
+    let currentStepIdx = 0;
+    let currentFolderIdx = 0;
+    let currentRelIdx = 0;
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function renderInvStepper() {
+      const listEl = document.getElementById('inv-steps-list');
+      listEl.innerHTML = INV_STEPS.map((s, idx) => `
+        <button class="step-btn ${idx === currentStepIdx ? 'active' : ''}" onclick="selectInvStep(${idx})">
+          <span class="step-num">${s.num}</span>
+          <div>
+            <div class="step-title">${s.title}</div>
+            <div class="step-sub">${s.sub}</div>
+          </div>
+        </button>
+      `).join('');
+
+      const s = INV_STEPS[currentStepIdx];
+      const detailEl = document.getElementById('inv-step-detail');
+      detailEl.innerHTML = `
+        <div class="card-top-bar"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+          <span class="badge badge-blue">Etapa ${s.num} de ${INV_STEPS.length}</span>
+          <code>${s.file}</code>
+        </div>
+        <h3 style="margin:0 0 0.4rem 0; font-size:1.22rem; color:var(--primary);">${s.title}</h3>
+        <p style="margin:0 0 1rem 0; font-size:0.92rem;">${s.summary}</p>
+
+        <h4 style="margin:0 0 0.35rem 0; font-size:0.9rem; color:#334155;">📥 Datos / Celdas de Entrada</h4>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Origen / Columna</th><th>Descripción y Regla</th></tr></thead>
+            <tbody>
+              ${s.inputs.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="margin:0.9rem 0 0.35rem 0; font-size:0.9rem; color:#334155;">⚙️ Fragmento Clave del Procesamiento en Python</h4>
+        <pre class="formula-box">${s.code}</pre>
+
+        <h4 style="margin:0.9rem 0 0.35rem 0; font-size:0.9rem; color:#065F46;">📤 Salida Generada en el Maestro</h4>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Artefacto / Columna Resultante</th><th>Detalle</th></tr></thead>
+            <tbody>
+              ${s.outputs.map(r => `<tr><td><span class="badge badge-green">${r[0]}</span></td><td>${r[1]}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function selectInvStep(idx) {
+      currentStepIdx = idx;
+      renderInvStepper();
+    }
+
+    function renderFoldersSection() {
+      const barEl = document.getElementById('folder-cards-bar');
+      barEl.innerHTML = FOLDERS_DATA.map((f, idx) => `
+        <div class="folder-card ${idx === currentFolderIdx ? 'active' : ''}" onclick="selectFolder(${idx})">
+          <div class="folder-icon">${f.icon}</div>
+          <div class="folder-name">${f.name}</div>
+          <div class="folder-sub">${f.sub}</div>
+        </div>
+      `).join('');
+
+      const f = FOLDERS_DATA[currentFolderIdx];
+      const boxEl = document.getElementById('folder-detail-box');
+      boxEl.innerHTML = `
+        <div class="card-top-bar"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+          <span class="badge badge-blue">Carpeta Local: ${f.name}</span>
+          <code>${f.functions}</code>
+        </div>
+        <h3 style="margin:0 0 0.35rem 0; font-size:1.25rem; color:var(--primary);">
+          ${f.icon} Maestro que conforma: ${f.masterName}
+        </h3>
+        <p style="margin:0 0 0.85rem 0; font-size:0.88rem; color:var(--muted);">
+          <b>Archivos que levanta:</b> ${f.filesRead}
+        </p>
+
+        <div class="pipeline-row">
+          ${f.processSteps.map((st, i) => `
+            <div class="pipeline-box">
+              <h4><span>Paso ${i + 1}</span></h4>
+              <div style="font-size:0.85rem;">${st}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <h4 style="margin:1.1rem 0 0.45rem 0; font-size:0.9rem; color:#334155;">
+          🗂️ Columnas / Atributos que integran este Maestro en Memoria
+        </h4>
+        <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
+          ${f.schemaCols.map(c => `<code>${c}</code>`).join('')}
+        </div>
+      `;
+    }
+
+    function selectFolder(idx) {
+      currentFolderIdx = idx;
+      renderFoldersSection();
+    }
+
+    function renderRelationsSection() {
+      const listEl = document.getElementById('rel-list');
+      listEl.innerHTML = RELATIONS_DATA.map((r, idx) => `
+        <div class="rel-item ${idx === currentRelIdx ? 'active' : ''}" onclick="selectRel(${idx})">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+            <span class="badge ${r.badgeClass}">${r.badge}</span>
+          </div>
+          <div style="font-weight:700; font-size:0.88rem;">${r.title}</div>
+        </div>
+      `).join('');
+
+      const r = RELATIONS_DATA[currentRelIdx];
+      const detailEl = document.getElementById('rel-detail');
+      detailEl.innerHTML = `
+        <div class="card-top-bar"></div>
+        <span class="badge ${r.badgeClass}" style="margin-bottom:0.5rem;">${r.badge}</span>
+        <h3 style="margin:0 0 0.75rem 0; font-size:1.2rem; color:var(--primary);">${r.title}</h3>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <tbody>
+              <tr><th style="width:180px;">Maestro Izquierdo</th><td><b>${r.leftMaster}</b></td></tr>
+              <tr><th>Maestro Derecho</th><td><b>${r.rightMaster}</b></td></tr>
+              <tr>
+                <th>Llave(s) de Cruce</th>
+                <td>
+                  <ul style="margin:0; padding-left:1.1rem;">
+                    ${r.keys.map(k => `<li>${k}</li>`).join('')}
+                  </ul>
+                </td>
+              </tr>
+              <tr><th>Resultado del Cruce</th><td>${r.injectedCols}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="margin:0.9rem 0 0.35rem 0; font-size:0.88rem; color:#334155;">Código de Cruce en la Aplicación</h4>
+        <pre class="formula-box">${r.code}</pre>
+      `;
+    }
+
+    function selectRel(idx) {
+      currentRelIdx = idx;
+      renderRelationsSection();
+    }
+
+    function renderTraceSimulator() {
+      const wellIdx = Number(document.getElementById('sim-well-select').value);
+      const marco = document.getElementById('sim-marco-select').value;
+      const esc = document.getElementById('sim-esc-select').value;
+      const w = SAMPLE_WELLS[wellIdx];
+
+      const catPrevia = marco === 'SEC' ? w.catSecPrevia : w.catPrmsPrevia;
+      const catNueva = marco === 'SEC' ? w.catSecNueva : w.catPrmsNueva;
+      const cambioFlag = catPrevia !== catNueva;
+      const cambioDetalle = `${catPrevia} > ${catNueva}`;
+
+      const factorEsc = esc === 'P50' ? (1 + w.incrP50P90) : 1.0;
+      const eurOilKm3 = (w.eurOilP90_Km3 * factorEsc).toFixed(1);
+      const eurOilKbbl = (w.eurOilP90_Km3 * factorEsc * 6.28935).toFixed(0);
+      const eurGasMm3 = (w.eurGasP90_Mm3 * factorEsc).toFixed(1);
+
+      const outEl = document.getElementById('sim-trace-output');
+      outEl.innerHTML = `
+        <div class="pipeline-row">
+          <!-- 1. 01-Inventarios -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-top-bar"></div>
+            <span class="badge badge-blue">1. 01-Inventarios (${w.invFile})</span>
+            <h4 style="margin:0.5rem 0 0.4rem 0; color:var(--primary);">Lectura Hoja Inicio + Inventario-Crono</h4>
+            <div style="font-size:0.83rem;">
+              <div>• <b>Inicio!B1 (Area):</b> <code>${w.inicioB1_Area}</code></div>
+              <div>• <b>Inicio!B2 (Fluido):</b> <code>${w.inicioB2_Fluido}</code></div>
+              <div>• <b>Inicio!B3 (Trimestre):</b> <code>${w.inicioB3_Trim}</code></div>
+              <div>• <b>Inicio!D4 (UMR ID):</b> <code>${w.inicioD4_Umr}</code></div>
+              <div>• <b>Inicio!Col V/Y:</b> AdR <code>${w.inicioV_Adr}</code> · Fin <code>${w.inicioY_Fin}</code></div>
+              <hr style="border:none; border-top:1px solid var(--border); margin:0.45rem 0;">
+              <div>• <b>Pozo DBU:</b> <code>${w.dbu}</code> (Pad: <code>${w.pad}</code>)</div>
+              <div>• <b>Nivel (t_Nivel):</b> <code>${w.nivelRaw}</code> → <b><code>${w.nivelValido}</code></b></div>
+              <div>• <b>Long:</b> <code>${w.long} m</code> · <b>Año PEM:</b> <code>${w.anio}</code></div>
+              <div>• <b>Categoría (${marco}):</b> Previa <code>${catPrevia}</code> → Nueva <code>${catNueva}</code></div>
+              <div>• <b>CambioFlag:</b> <span class="badge ${cambioFlag ? 'badge-amber' : 'badge-green'}">${cambioFlag ? 'True (' + cambioDetalle + ')' : 'False (Sin cambio)'}</span></div>
+            </div>
+          </div>
+
+          <!-- 2. 00-Archivos_Pivot -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-top-bar"></div>
+            <span class="badge badge-blue">2. 00-Archivos_Pivot (Cruce por UMR ID + P Tipo)</span>
+            <h4 style="margin:0.5rem 0 0.4rem 0; color:var(--primary);">Enriquecimiento Hub/AdR y GOR</h4>
+            <div style="font-size:0.83rem;">
+              <div>• <b>Llave usada en 01_Hub y AdR.xlsx:</b><br><code>${w.invFile.toUpperCase()} + ${w.inicioD4_Umr}</code></div>
+              <div style="margin-top:0.35rem;">• <b>HUB inyectado:</b> <code>${w.hub}</code></div>
+              <div>• <b>Tipo de Área:</b> <code>${w.tipoArea}</code></div>
+              <div>• <b>Tipo de Inventario:</b> <code>${w.tipoInv}</code></div>
+              <hr style="border:none; border-top:1px solid var(--border); margin:0.45rem 0;">
+              <div>• <b>Llave usada en 00_GOR_PoTi.xlsx:</b> <code>${w.pTipo}</code></div>
+              <div>• <b>GOR asignado:</b> <b><code>${w.gor} m³/m³</code></b></div>
+            </div>
+          </div>
+
+          <!-- 3. 02-Agrupa Pozos -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-top-bar"></div>
+            <span class="badge badge-green">3. 02-Agrupa Pozos (Curva ${w.pTipo})</span>
+            <h4 style="margin:0.5rem 0 0.4rem 0; color:#065F46;">Escalamiento ${esc} y Cálculo EUR</h4>
+            <div style="font-size:0.83rem;">
+              <div>• <b>Incr_P50/P90 leído de plantilla:</b> <code>${w.incrP50P90}</code></div>
+              <div>• <b>Factor_Escenario (${esc}):</b> <b><code>${factorEsc.toFixed(2)}</code></b></div>
+              <hr style="border:none; border-top:1px solid var(--border); margin:0.45rem 0;">
+              <div>• <b>EUR Oil (${esc}):</b> <code>${eurOilKm3} Km³</code> = <b><code>${eurOilKbbl} kbbl</code></b></div>
+              <div>• <b>EUR Gas (${esc}):</b> <b><code>${eurGasMm3} MMm³</code></b></div>
+              <div style="margin-top:0.35rem; color:var(--muted); font-size:0.78rem;">
+                Fórmula: Σ(Tasa_mensual × Factor_Escenario × 30.4167 / 1000) × 6.28935 bbl/m³
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipeline-row" style="margin-top:1rem;">
+          <!-- 4. 03-RES-REC -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-top-bar"></div>
+            <span class="badge badge-green">4. 03-RES-REC/${marco}/</span>
+            <h4 style="margin:0.5rem 0 0.4rem 0; color:#065F46;">Vinculación Volumétrica por UMR ID</h4>
+            <div style="font-size:0.83rem;">
+              <div>• <b>Filtro automático:</b> <code>UMR ID == "${w.inicioD4_Umr}"</code></div>
+              <div>• <b>Subcarpeta leída:</b> <code>03-RES-REC/${marco}/</code></div>
+              <div>• <b>Volumen Certificado UMR:</b> <b><code>${w.resrecVol1P}</code></b></div>
+            </div>
+          </div>
+
+          <!-- 5. 04-Poligonos KMZ -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-top-bar"></div>
+            <span class="badge badge-amber">5. 04-Poligonos KMZ (EPSG:22182)</span>
+            <h4 style="margin:0.5rem 0 0.4rem 0; color:#92400E;">Geometría 2D y Polígono de Concesión</h4>
+            <div style="font-size:0.83rem;">
+              <div>• <b>Trayectoria Gauss-Krüger:</b><br><code>${w.coords}</code></div>
+              <div style="margin-top:0.3rem;">• <b>Contención KMZ:</b> Polígono <code>${w.inicioB1_Area}</code> en <code>AREAS.kmz</code></div>
+            </div>
+          </div>
+
+          <!-- 6. 05-PA -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-top-bar"></div>
+            <span class="badge badge-purple">6. 05-PA/DATOS PA.xlsx</span>
+            <h4 style="margin:0.5rem 0 0.4rem 0; color:#5B21B6;">Cruce con Plan Anual</h4>
+            <div style="font-size:0.83rem;">
+              <div>• <b>Llave Compuesta:</b> <code>${w.inicioD4_Umr}||${w.dbu}</code></div>
+              <div>• <b>POZO PA:</b> <code>${w.paPozo}</code> (PEM: <code>${w.paFechaPem}</code>)</div>
+              <div>• <b>Resultado Cruce:</b> <span class="badge badge-purple">${w.paEstado}</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Initialize all views
+    renderInvStepper();
+    renderFoldersSection();
+    renderRelationsSection();
+    renderTraceSimulator();
+  </script>
+</body>
+</html>

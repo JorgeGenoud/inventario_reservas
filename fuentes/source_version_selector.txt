@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+from typing import NotRequired, TypedDict
+
+import streamlit as st
+
+from src.loaders.source_versions import (
+    CURRENT_VERSION_LABEL,
+    HISTORY_FOLDER_NAME,
+    history_versions,
+    history_years,
+)
+
+
+class SourceVersionMetadata(TypedDict):
+    mode: str
+    year: str | None
+    version: str
+    path: str
+    fallback: NotRequired[bool]
+
+
+def _safe_selectbox_state(
+    state_key: str,
+    options: Sequence[str],
+    default_index: int = 0,
+) -> str | None:
+    choices = list(options)
+    if not choices:
+        st.session_state.pop(state_key, None)
+        return None
+
+    current = st.session_state.get(state_key)
+    if current not in choices:
+        st.session_state[state_key] = choices[default_index]
+
+    return st.selectbox(
+        "Versión",
+        choices,
+        key=state_key,
+    )
+
+
+def render_source_version_selector(
+    label: str,
+    source_key: str,
+    current_root: str | Path,
+    history_root: str | Path,
+) -> tuple[Path, SourceVersionMetadata]:
+    """Render current/history selectors and return their active source."""
+    mode_key = f"source_mode_{source_key}"
+    year_key = f"source_year_{source_key}"
+    version_key = f"source_version_{source_key}"
+    current_path = Path(current_root)
+
+    st.markdown(f"**{label}**")
+    mode = st.radio(
+        f"Origen {label}",
+        [CURRENT_VERSION_LABEL, HISTORY_FOLDER_NAME],
+        horizontal=True,
+        key=mode_key,
+        label_visibility="collapsed",
+    )
+
+    if mode == CURRENT_VERSION_LABEL:
+        return current_path, {
+            "mode": CURRENT_VERSION_LABEL,
+            "year": None,
+            "version": CURRENT_VERSION_LABEL,
+            "path": str(current_path),
+        }
+
+    years = history_years(history_root)
+    if not years:
+        st.info(
+            f"{label}: no hay versiones históricas con archivos Excel válidos. "
+            f"Se continuará usando {CURRENT_VERSION_LABEL}."
+        )
+        return current_path, {
+            "mode": CURRENT_VERSION_LABEL,
+            "year": None,
+            "version": CURRENT_VERSION_LABEL,
+            "path": str(current_path),
+            "fallback": True,
+        }
+
+    if st.session_state.get(year_key) not in years:
+        st.session_state[year_key] = years[0]
+
+    year = st.selectbox("Año", years, key=year_key)
+    versions = history_versions(history_root, year)
+
+    if not versions:
+        st.warning(f"El año {year} no contiene carpetas de versión.")
+        return current_path, {
+            "mode": CURRENT_VERSION_LABEL,
+            "year": None,
+            "version": CURRENT_VERSION_LABEL,
+            "path": str(current_path),
+            "fallback": True,
+        }
+
+    version = _safe_selectbox_state(version_key, versions)
+    selected_path = Path(history_root) / str(year) / str(version)
+
+    return selected_path, {
+        "mode": HISTORY_FOLDER_NAME,
+        "year": str(year),
+        "version": str(version),
+        "path": str(selected_path),
+    }

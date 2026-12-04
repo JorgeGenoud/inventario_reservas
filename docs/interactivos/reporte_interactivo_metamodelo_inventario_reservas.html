@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Metamodelo de Información de Negocio — Mapeo de Inventario de Reservas · YPF v1.1</title>
+<style>
+:root {
+  --ypf-blue: #0065BD;
+  --ypf-blue-100: #0451DD;
+  --ypf-blue-dark: #004687;
+  --ypf-sky: #03BFFE;
+  --ypf-sky-mid: #0295CC;
+  --ypf-sky-soft: #E6F7FF;
+  --ypf-sky-tint: #F2F9FE;
+  --ypf-sky-border: #C4E3F6;
+  --ypf-green: #00B86B;
+  --ypf-green-text: #007543;
+  --ypf-green-bg: #E6FBF2;
+  --ypf-orange: #F77F00;
+  --ypf-orange-text: #A65200;
+  --ypf-orange-bg: #FFF3E5;
+  --ypf-red: #DC3545;
+  --ypf-red-text: #B02130;
+  --ypf-red-bg: #FDECEF;
+  --ypf-purple: #7D50A5;
+  --ypf-purple-text: #5E397F;
+  --ypf-purple-bg: #F3ECF8;
+  --ypf-teal: #0F766E;
+  --ypf-teal-bg: #E6F7F5;
+  --ypf-slate: #4A6572;
+  --ypf-slate-bg: #EDF3F7;
+  --bg: #EEF6FC;
+  --surface: #FFFFFF;
+  --surface-alt: #F7FBFE;
+  --text: #0F2537;
+  --text-secondary: #3A546A;
+  --text-muted: #5B768D;
+  --border: #CBE2F2;
+  --shadow-sm: 0 2px 8px rgba(0, 101, 189, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 70, 135, 0.09);
+  --font-display: "DIN 2014", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--font-body); color: var(--text); background: linear-gradient(180deg, #EAF4FC 0%, var(--bg) 100%); -webkit-font-smoothing: antialiased; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--ypf-sky); outline-offset: 2px; }
+header {
+  position: sticky; top: 0; z-index: 40;
+  background: linear-gradient(100deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 52%, #008AD6 100%);
+  border-bottom: 3px solid var(--ypf-sky);
+  padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow-md);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.ypf-logo { background: #FFFFFF; color: var(--ypf-blue); font-family: var(--font-display); font-weight: 900; font-size: 18px; letter-spacing: 0.08em; padding: 6px 13px; border-radius: 8px; }
+.brand-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.28); }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #FFFFFF; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: #D6F1FF; }
+.header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nav-link {
+  text-decoration: none; background: rgba(255,255,255,0.14); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.25);
+  font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px;
+}
+.nav-link:hover { background: rgba(255,255,255,0.25); }
+.btn-sky { border: none; background: var(--ypf-sky); color: #00294D; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+main { max-width: 1400px; margin: 22px auto 40px; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+.hero {
+  background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--ypf-blue);
+  border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow-sm);
+  display: grid; grid-template-columns: 1.7fr 1fr; gap: 20px; align-items: start;
+}
+@media (max-width: 960px) { .hero { grid-template-columns: 1fr; } }
+.hero h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 24px; color: var(--ypf-blue-dark); }
+.hero p { margin: 0 0 12px; font-size: 13.8px; line-height: 1.55; color: var(--text-secondary); }
+.hero-quote {
+  background: var(--ypf-sky-soft); border: 1px solid var(--ypf-sky-border); border-left: 4px solid var(--ypf-sky);
+  border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: var(--text);
+}
+.hero-quote strong { display: block; color: var(--ypf-blue-dark); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.meta-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; }
+.meta-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.2px; }
+.meta-row:last-child { border-bottom: none; }
+.meta-row span { color: var(--text-muted); font-weight: 600; }
+.meta-row strong { color: var(--text); text-align: right; font-family: var(--font-mono); font-size: 11.5px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.kpi-card {
+  position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px; box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--accent, var(--ypf-blue)); }
+.kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.kpi-val { font-family: var(--font-mono); font-size: 26px; font-weight: 800; color: var(--ypf-blue-dark); margin: 6px 0 4px; }
+.kpi-sub { font-size: 12px; color: var(--text-secondary); }
+.section-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-sm); }
+.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.sec-head h3 { margin: 0; font-family: var(--font-display); font-size: 19px; color: var(--ypf-blue-dark); }
+.sec-head p { margin: 3px 0 0; font-size: 13px; color: var(--text-secondary); }
+.layers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.layer-card {
+  background: var(--surface-alt); border: 1.5px solid var(--border); border-top: 4px solid var(--lcol);
+  border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.layer-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.layer-card.active { border-color: var(--lcol); background: var(--ypf-sky-tint); box-shadow: 0 0 0 2px rgba(3,191,254,0.22); }
+.layer-num { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--lcol); margin-bottom: 4px; }
+.layer-card h4 { margin: 0 0 5px; font-family: var(--font-display); font-size: 15px; color: var(--text); }
+.layer-card p { margin: 0 0 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.42; }
+.unit-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.unit-chip { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--border); color: var(--text-secondary); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.search-input {
+  flex: 1; min-width: 240px; max-width: 420px; padding: 8px 12px; border-radius: 9px;
+  border: 1.5px solid var(--border); font-family: var(--font-body); font-size: 13px; background: var(--surface-alt);
+}
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-secondary); font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+.pill.active { background: var(--ypf-blue); color: #FFFFFF; border-color: var(--ypf-blue-dark); }
+.counter-badge { font-family: var(--font-mono); font-size: 12px; font-weight: 700; background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); padding: 5px 11px; border-radius: 999px; border: 1px solid var(--ypf-sky-border); }
+.units-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 14px; }
+@media (max-width: 520px) { .units-grid { grid-template-columns: 1fr; } }
+.unit-card {
+  background: var(--surface-alt); border: 1px solid var(--border); border-top: 4px solid var(--lcol);
+  border-radius: 12px; padding: 14px 15px; display: flex; flex-direction: column; gap: 10px; break-inside: avoid;
+}
+.u-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.u-code { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--lcol); }
+.u-title { margin: 2px 0 0; font-family: var(--font-display); font-size: 16px; color: var(--ypf-blue-dark); }
+.u-badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.b-layer { font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--border); color: var(--text-secondary); }
+.b-rn { font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--ypf-purple-bg); color: var(--ypf-purple-text); border: 1px solid #D8C2EB; }
+.pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pillar { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.42; color: var(--text-secondary); }
+.pillar strong { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ypf-blue); margin-bottom: 3px; }
+.pillar.val { background: var(--ypf-green-bg); border-color: #9EE5C4; color: #0B462E; }
+.pillar.val strong { color: var(--ypf-green-text); }
+.sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 960px) { .sim-grid { grid-template-columns: 1fr; } }
+.sim-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sim-box h4 { margin: 0; font-family: var(--font-display); font-size: 16px; color: var(--ypf-blue-dark); }
+.sim-form { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.sim-field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-secondary); margin-bottom: 3px; }
+.sim-field input, .sim-field select { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: #FFFFFF; font-family: var(--font-mono); font-size: 12.2px; }
+.sim-result { border-radius: 10px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; font-family: var(--font-mono); }
+.sim-result.ok { background: var(--ypf-green-bg); border: 1px solid #9EE5C4; color: #0B462E; }
+.sim-result.err { background: var(--ypf-red-bg); border: 1px solid #F3BDC4; color: var(--ypf-red-text); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data-table th { background: var(--ypf-blue); color: #FFFFFF; text-align: left; padding: 9px 11px; font-weight: 700; white-space: nowrap; }
+table.data-table td { padding: 8px 11px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text-secondary); }
+table.data-table tr:nth-child(even) td { background: var(--surface-alt); }
+.gloss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.gloss-card { background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--ypf-sky-mid); border-radius: 10px; padding: 11px 13px; break-inside: avoid; }
+.gloss-card h4 { margin: 0 0 4px; font-family: var(--font-display); font-size: 14.5px; color: var(--ypf-blue-dark); }
+.gloss-card p { margin: 0; font-size: 12.2px; color: var(--text-secondary); line-height: 1.45; }
+.dir-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.dir-card { background: var(--surface-alt); border: 1px solid var(--border); border-top: 4px solid var(--ypf-green); border-radius: 10px; padding: 13px 14px; break-inside: avoid; }
+.dir-card h4 { margin: 0 0 5px; font-family: var(--font-display); font-size: 14.5px; color: var(--ypf-green-text); }
+.dir-card p { margin: 0; font-size: 12.3px; color: var(--text-secondary); line-height: 1.45; }
+footer { text-align: center; font-size: 12px; color: var(--text-muted); padding: 14px 20px 28px; }
+@media print {
+  body { background: #FFFFFF !important; }
+  .header-nav, .toolbar { display: none !important; }
+  header { position: static; box-shadow: none; }
+  .section-card, .hero, .kpi-card, .unit-card, .gloss-card, .dir-card { box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="ypf-logo">YPF</div>
+    <div class="brand-divider"></div>
+    <div>
+      <h1>Metamodelo de Información de Negocio — Inventario y Reservas</h1>
+      <p>Dominio Upstream No Convencional (SEC / PRMS) · Derivado de domain-models.md, business-rules.md y DER_v1</p>
+    </div>
+  </div>
+  <nav class="header-nav" aria-label="Secciones del metamodelo">
+    <a class="nav-link" href="#marco">Marco</a>
+    <a class="nav-link" href="#capas">Capas</a>
+    <a class="nav-link" href="#catalogo">Catálogo</a>
+    <a class="nav-link" href="#simuladores">Simuladores</a>
+    <a class="nav-link" href="#crud">CRUD</a>
+    <a class="nav-link" href="#glosario">Glosario</a>
+    <a class="nav-link" href="#directrices">Directrices</a>
+    <button class="btn-sky" type="button" onclick="window.print()">Imprimir / PDF</button>
+  </nav>
+</header>
+
+<main>
+  <section id="marco" class="hero">
+    <div>
+      <h2>Metamodelo Canónico de Inventario, Pozos Tipo y Reservas</h2>
+      <p>
+        Organiza las entidades inmutables, Value Objects, reglas normativas (<code>BR-01</code> a <code>BR-15</code>) y trazabilidad CRUD del dominio de Reservas y Recursos en <code>C:\proyectos\new_mapeo</code>, cubriendo los marcos internacionales <strong>SEC</strong> y <strong>PRMS</strong> bajo CRS unificado <code>EPSG:22182</code>.
+      </p>
+      <div class="hero-quote">
+        <strong>Definición Canónica del Dominio</strong>
+        Toda entidad analítica nace con trazabilidad de lote (<code>release_id</code>) o vigencia global verificada, preserva sus atributos crudos para auditoría QA/QC (ej. <code>Nivel_Original</code>) y aplica transformaciones determinísticas puras sin dependencias de infraestructura.
+      </div>
+    </div>
+    <div class="meta-box">
+      <div class="meta-row"><span>Código Documental</span><strong>Por definir</strong></div>
+      <div class="meta-row"><span>Versión Modelo</span><strong>DER_v1 · Alembic v15</strong></div>
+      <div class="meta-row"><span>Fecha Línea Base</span><strong>Noviembre 2026</strong></div>
+      <div class="meta-row"><span>Fuente Verificada</span><strong>domain-models.md / BR-01..15</strong></div>
+      <div class="meta-row"><span>Audiencia Objetivo</span><strong>Reservas, Geociencias, IT/Arquitectura</strong></div>
+    </div>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="kpi-card" style="--accent:var(--ypf-blue)"><div class="kpi-label">Capas Concéntricas</div><div class="kpi-val">5</div><div class="kpi-sub">Núcleo Pozos, Geoespacial, Producción/Curvas, Reservas/Balances y Gobierno.</div></div>
+    <div class="kpi-card" style="--accent:var(--ypf-teal)"><div class="kpi-label">Unidades de Información</div><div class="kpi-val">10</div><div class="kpi-sub">Entidades y Value Objects verificados en <code>domain/entities/masters.py</code>.</div></div>
+    <div class="kpi-card" style="--accent:var(--ypf-purple)"><div class="kpi-label">Reglas de Negocio</div><div class="kpi-val">15</div><div class="kpi-sub"><code>BR-01</code> a <code>BR-15</code> + 7 reglas de auditoría QA/QC (<code>SPEC-008</code>).</div></div>
+    <div class="kpi-card" style="--accent:var(--ypf-orange)"><div class="kpi-label">Tolerancia / Calidad</div><div class="kpi-val">100% Match</div><div class="kpi-sub">Cascada Hub/AdR 3 niveles, exclusión UPS y SHA-256 sin duplicados.</div></div>
+    <div class="kpi-card" style="--accent:var(--ypf-green)"><div class="kpi-label">Estándares Aplicados</div><div class="kpi-val">SEC · PRMS</div><div class="kpi-sub">CRS <code>EPSG:22182</code> (Gauss-Krüger Faja 2) + YPF v1.1.</div></div>
+  </section>
+
+  <section id="capas" class="section-card">
+    <div class="sec-head">
+      <div>
+        <h3>Arquitectura de Capas Concéntricas</h3>
+        <p>Hacé clic en una capa para filtrar automáticamente el catálogo de unidades de información inferior.</p>
+      </div>
+      <button id="btnAllLayers" class="pill active" type="button">Ver todas las capas</button>
+    </div>
+    <div class="layers-grid" id="layersGrid"></div>
+  </section>
+
+  <section id="catalogo" class="section-card">
+    <div class="sec-head">
+      <div>
+        <h3>Catálogo Exhaustivo de Unidades de Información (4 Pilares Canónicos)</h3>
+        <p>Buscá por entidad, regla <code>BR-xx</code>, tabla o atributo real del dominio.</p>
+      </div>
+      <span class="counter-badge" id="unitsCounter">10 / 10 unidades visibles</span>
+    </div>
+    <div class="toolbar">
+      <input id="unitSearch" class="search-input" type="search" placeholder="Buscar por nombre, BR-01..BR-15, tabla o palabra clave..." aria-label="Buscar unidades de información" />
+      <div class="pills" id="layerPills" role="group" aria-label="Filtrar catálogo por capa"></div>
+    </div>
+    <div class="units-grid" id="unitsGrid"></div>
+  </section>
+
+  <section id="simuladores" class="section-card">
+    <div class="sec-head">
+      <div>
+        <h3>Simuladores Interactivos de Reglas de Negocio (Ejecución Real en JS)</h3>
+        <p>Probá en vivo las reglas determinísticas extraídas directamente de <code>business-rules.md</code> y <code>domain/entities/masters.py</code>.</p>
+      </div>
+    </div>
+    <div class="sim-grid">
+      <div class="sim-box">
+        <h4>Simulador 1 — Normalización t_Nivel + UPS + CambioFlag (BR-02 / BR-04 / BR-05)</h4>
+        <div class="sim-form">
+          <div class="sim-field">
+            <label for="sim1Preset">Preset rápido</label>
+            <select id="sim1Preset">
+              <option value="custom">Personalizado</option>
+              <option value="coc">COC_2 · PRMS · PND → PD</option>
+              <option value="ups">OINF · SEC · PRO → OIL | UPS</option>
+              <option value="unmapped">NIVEL_X · PRMS · 1C-P → 2C-P</option>
+            </select>
+          </div>
+          <div class="sim-field">
+            <label for="sim1Marco">Marco Normativo</label>
+            <select id="sim1Marco"><option value="PRMS">PRMS</option><option value="SEC">SEC</option></select>
+          </div>
+          <div class="sim-field">
+            <label for="sim1Nivel">Nivel_Original (crudo)</label>
+            <input id="sim1Nivel" type="text" value="COC_2" />
+          </div>
+          <div class="sim-field">
+            <label for="sim1Prev">Categoría Previa</label>
+            <input id="sim1Prev" type="text" value="PND" />
+          </div>
+          <div class="sim-field" style="grid-column:span 2">
+            <label for="sim1New">Categoría Nueva</label>
+            <input id="sim1New" type="text" value="PD" />
+          </div>
+        </div>
+        <div id="sim1Result" class="sim-result ok" aria-live="polite"></div>
+      </div>
+
+      <div class="sim-box">
+        <h4>Simulador 2 — Escalamiento P50/P90 y Conversión de Unidades (BR-07 / BR-08)</h4>
+        <div class="sim-form">
+          <div class="sim-field">
+            <label for="sim2Preset">Preset de Pozo Tipo</label>
+            <select id="sim2Preset">
+              <option value="custom">Personalizado</option>
+              <option value="oil">Pozo Oil P50 (Incr +15%)</option>
+              <option value="gas">Pozo Gas P90 (Base 1.0)</option>
+            </select>
+          </div>
+          <div class="sim-field">
+            <label for="sim2Esc">Escenario</label>
+            <select id="sim2Esc"><option value="P50">P50 (escalado)</option><option value="P90">P90 (base)</option></select>
+          </div>
+          <div class="sim-field">
+            <label for="sim2Incr">Incr_P50/P90 (fracción, ej. 0.15)</label>
+            <input id="sim2Incr" type="number" step="0.01" value="0.15" />
+          </div>
+          <div class="sim-field">
+            <label for="sim2Meses">Horizonte (meses)</label>
+            <input id="sim2Meses" type="number" min="1" max="480" value="12" />
+          </div>
+          <div class="sim-field">
+            <label for="sim2Oil">Tasa Oil promedio (m³/d)</label>
+            <input id="sim2Oil" type="number" step="1" value="120" />
+          </div>
+          <div class="sim-field">
+            <label for="sim2Gas">Tasa Gas promedio (Km³/d)</label>
+            <input id="sim2Gas" type="number" step="1" value="45" />
+          </div>
+        </div>
+        <div id="sim2Result" class="sim-result ok" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="crud" class="section-card">
+    <div class="sec-head">
+      <div>
+        <h3>Ciclo de Vida y Trazabilidad CRUD por Unidad</h3>
+        <p>Mapeo exacto entre origen de archivo, lectura API, transformaciones de dominio y persistencia en <code>DER_v1</code>.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Unidad de Información</th>
+            <th>Origen (C — Create)</th>
+            <th>Lectura (R — Read)</th>
+            <th>Transformación (U — Update)</th>
+            <th>Destino / Fin (D — Persistencia / Salida)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>InventoryWellEntity</strong></td><td>Ingesta Excel Inventario vía <code>AsyncIngestionUseCase</code></td><td><code>POST /masters/inventory/enriched</code> (UC-03)</td><td>Cruce Hub/AdR (BR-01), <code>t_Nivel</code> (BR-02), exclusión UPS (BR-05)</td><td><code>inventarios_pozos</code> + Mapa SVG + Excel/TXT Streaming</td></tr>
+          <tr><td><strong>TypeWellCurveEntity</strong></td><td>Ingesta Agrupa Pozos (hojas <code>PozosTipo</code>)</td><td><code>POST /masters/pozos-tipo</code> (UC-04)</td><td>Escalamiento P50/P90 (BR-07), Arps y EUR en Métrico/Imperial/BOE</td><td><code>agrupa_pozos_curvas</code> y <code>agrupa_pozos_curvas_meses</code></td></tr>
+          <tr><td><strong>Volúmenes Técnicos</strong></td><td>Ingesta Agrupa Pozos (series mensuales técnicas)</td><td><code>POST /masters/tecnicos</code> (UC-05)</td><td>Corte FVU vs FC/POST FC, 6 fluidos, tasas diarias y tabla jerárquica</td><td><code>agrupa_pozos_volumenes_tecnicos</code> / <code>_resumen</code> + TXT/XLSX</td></tr>
+          <tr><td><strong>ResRecBalance</strong></td><td>Ingesta binaria nativa <code>.xlsb</code> con <code>pyxlsb</code> (BR-13)</td><td><code>POST /masters/resrec</code> (UC-06)</td><td>Pivoteo Polars LazyFrame Gross/Net y Waterfall Res a Rec</td><td><code>resrec_balances</code> + gráficos apilados y Waterfall</td></tr>
+          <tr><td><strong>AnnualPlanWell (PA)</strong></td><td>Ingesta maestro global <code>05-PA/DATOS PA.xlsx</code></td><td><code>POST /masters/pa-compare</code> (UC-08)</td><td>Emparejamiento <code>UMR||DBU</code> + fallback DBU único (BR-10)</td><td><code>pa_pozos</code> (siempre vigente) + overlay fucsia en mapa</td></tr>
+          <tr><td><strong>KmzPlacemarkEntity</strong></td><td>Ingesta maestro global <code>AREAS.kmz</code></td><td><code>GET /masters/kmz</code> (UC-07)</td><td>Reproyección <code>EPSG:4326 → 22182</code> (BR-14) + Ray-Casting (BR-11)</td><td><code>poligonos_kmz_capas</code> / <code>_vertices</code> + polígonos SVG</td></tr>
+          <tr><td><strong>Lote / Release & Config</strong></td><td>Alta de lote en carga o <code>POST /rollover-quarter</code></td><td><code>GET /releases</code> · <code>GET /masters/versions</code></td><td>Promoción ACID <code>DRAFT → ACTUAL → HISTORICO</code> (BR-09)</td><td><code>lotes_carga_maestros</code>, <code>auditoria_promocion_lotes</code>, <code>app_config</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="glosario" class="section-card">
+    <div class="sec-head">
+      <div>
+        <h3>Glosario de Dominio (Verificado en companions/glossary.md)</h3>
+        <p>Términos clave de ingeniería de reservorios y arquitectura utilizados en toda la plataforma.</p>
+      </div>
+    </div>
+    <div class="gloss-grid" id="glossGrid"></div>
+  </section>
+
+  <section id="directrices" class="section-card">
+    <div class="sec-head">
+      <div>
+        <h3>Directrices Arquitectónicas del Metamodelo</h3>
+        <p>Mandatos innegociables que gobiernan la evolución del modelo de datos.</p>
+      </div>
+    </div>
+    <div class="dir-grid">
+      <div class="dir-card"><h4>1. Inmutabilidad y Dominio Puro (ADR-007)</h4><p>Todas las entidades y Value Objects en <code>domain/entities/masters.py</code> son inmutables y no importan FastAPI, SQLAlchemy ni librerías de I/O.</p></div>
+      <div class="dir-card"><h4>2. Un Único CRS Métrico (BR-14 / ADR-015)</h4><p>Toda coordenada espacial opera en <code>EPSG:22182</code> (Gauss-Krüger Faja 2). Los archivos KMZ WGS84 se reproyectan en ingesta con <code>pyproj</code>.</p></div>
+      <div class="dir-card"><h4>3. Constantes Físicas Únicas (BR-08)</h4><p>Toda conversión Métrico/Imperial/BOE usa exactamente <code>DIAS_PROMEDIO_MES = 30.4167</code> y <code>FACTOR_M3_A_BBL = 6.28935</code> sin redondeos intermedios.</p></div>
+      <div class="dir-card"><h4>4. Portabilidad Relacional Dual (ADR-004 / 026)</h4><p>Las 19 tablas ORM mantienen paridad DDL MariaDB/SQL Server con FKs nombradas, chunking seguro TDS y conexión segura vía <code>URL.create()</code>.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Fuente documental verificada: <code>_bmad-output/adr-specs/specs/companions/domain-models.md</code>, <code>business-rules.md</code>, <code>glossary.md</code> y <code>backend/src/infrastructure/persistence/models.py</code> · Estándar YPF v1.1.
+</footer>
+
+<script>
+const LAYERS = [
+  { id: "c1", num: "CAPA 1", name: "Núcleo de Pozos e Inventario", col: "#0065BD", desc: "Entidad central de pozos, trayectorias 3D dirigidas y metadatos de libros.", chips: ["U-01", "U-02", "U-03"] },
+  { id: "c2", num: "CAPA 2", name: "Geoespacial y Enriquecimiento", col: "#0F766E", desc: "Polígonos KMZ en EPSG:22182, tabla Hub/AdR en cascada y equivalencias t_Nivel.", chips: ["U-04", "U-05"] },
+  { id: "c3", num: "CAPA 3", name: "Pozos Tipo y Volúmenes Técnicos", col: "#7D50A5", desc: "Curvas de declinación Arps, escalamiento P50/P90 y perfiles mensuales FVU/FC.", chips: ["U-06", "U-07"] },
+  { id: "c4", num: "CAPA 4", name: "Balances RES-REC y Plan Anual", col: "#F77F00", desc: "Balances oficiales .xlsb (Gross/Net) y contraste Reservas vs Plan Anual (PA).", chips: ["U-08", "U-09"] },
+  { id: "c5", num: "CAPA 5", name: "Gobierno, Lotes y Configuración", col: "#00B86B", desc: "Ciclo trimestral DRAFT/ACTUAL/HISTORICO, auditoría SHA-256 y app_config.", chips: ["U-10"] }
+];
+
+const UNITS = [
+  { code: "U-01", layer: "c1", col: "#0065BD", title: "InventoryWellEntity (Pozo de Inventario)", rns: ["BR-04", "BR-05", "BR-06"], p1: "Representar cada posición de pozo con su clasificación SEC/PRMS, geometría, CAPEX y EUR.", p2: "Fuente principal del Mapa SVG, KPIs, Gun Barrel, Leyendas y filtros del Sidebar (UC-03).", p3: "Registro unitario de un pozo/posición en un libro trimestral vinculado a un UMR ID.", p4: "Elimina ambigüedad entre evaluaciones Previa y Nueva, excluyendo UPS de forma consistente." },
+  { code: "U-02", layer: "c1", col: "#0065BD", title: "WellTrajectory (Value Object 6 Coords)", rns: ["BR-03", "BR-14"], p1: "Garantizar integridad geométrica inmutable de Boca, Landing Point (LP) y Ending Point (EP).", p2: "Render de trayectorias en InteractiveWellMap.tsx y cálculo de rama horizontal.", p3: "Trayectoria dirigida de un pozo no convencional expresada en metros (EPSG:22182).", p4: "Detecta geometrías inválidas o nulas antes de graficar o calcular distancias QA/QC." },
+  { code: "U-03", layer: "c1", col: "#0065BD", title: "WorkbookInicioMetadata", rns: ["BR-01"], p1: "Propagar el contexto institucional de la hoja Inicio (Area, Fluido, Trimestre, UMR ID, AdR, Fin Concesión).", p2: "Persiste en inventarios_libros y enriquece cada pozo del archivo ingerido.", p3: "Carátula oficial de cada libro de inventario entregado por el activo.", p4: "Asegura trazabilidad de Fin de Concesión para cortar horizontes FVU vs FC." },
+  { code: "U-04", layer: "c2", col: "#0F766E", title: "Catálogos Pivot (Hub/AdR, t_Nivel, GOR)", rns: ["BR-01", "BR-02"], p1: "Normalizar nombres de niveles estratigráficos y asignar HUB/AdR sin duplicar pozos.", p2: "4 tablas globales archivos_pivot_* consultadas por PivotEnrichmentService.", p3: "Diccionario corporativo de áreas de recolección, niveles y referencias GOR PoTi.", p4: "Logra 100% de consistencia en agrupaciones por Hub, AdR y Landing manteniendo Nivel_Original." },
+  { code: "U-05", layer: "c2", col: "#0F766E", title: "KmzPlacemarkEntity (Polígonos KMZ)", rns: ["BR-11", "BR-14"], p1: "Modelar concesiones, fluidos e incertidumbre con soporte de huecos innerBoundaryIs.", p2: "Servido por GET /masters/kmz y dibujado en SVG con fillRule='evenodd'.", p3: "Límites geográficos de concesiones y capas geológicas en Vaca Muerta.", p4: "Permite identificar AdR vecinas vía Point-in-Polygon sin alterar los KPIs del área filtrada." },
+  { code: "U-06", layer: "c3", col: "#7D50A5", title: "TypeWellCurveEntity + ArpsDeclineParameters", rns: ["BR-07", "BR-08"], p1: "Encapsular curvas mensuales de Pozos Tipo y sus 6 parámetros hiperbólicos Arps.", p2: "Alimenta PozosTipoTab (curvas Oil/Gas, Mapa EUR PoTi, histograma GOR) vía UC-04.", p3: "Perfil tipo de productividad esperada por formación y área (escenarios P50 y P90).", p4: "Permite comparar EUR de tabla vs integrado mensual y escalar subproductos (Fasb/NGL/Gasol)." },
+  { code: "U-07", layer: "c3", col: "#7D50A5", title: "TechnicalVolumeRecord (Volúmenes Técnicos)", rns: ["BR-08"], p1: "Modelar perfiles mensuales de 6 fluidos por UMR, Pozo/Perfil y Cat_Actual.", p2: "Alimenta TecnicosTab (tabla jerárquica AdR/Cat. RES y perfiles apilados) vía UC-05.", p3: "Pronóstico mensual de producción técnica a Fin de Vida Útil (FVU) o Fin de Concesión (FC).", p4: "Brinda trazabilidad directa entre escenarios de reservas y perfiles de producción diaria/mensual." },
+  { code: "U-08", layer: "c4", col: "#F77F00", title: "ResRecBalance (Balances Oficiales .xlsb)", rns: ["BR-08", "BR-13"], p1: "Consolidar balances oficiales de Reservas y Recursos leídos nativamente desde .xlsb.", p2: "Alimenta ResRecTab (barras apiladas Gross/Net y Waterfall Res a Rec) vía UC-06.", p3: "Balance volumétrico oficial por UMR, categoría y fluido para reporte SEC y PRMS.", p4: "Evita errores de conversión manual de .xlsb y garantiza cifras auditables Gross/Net." },
+  { code: "U-09", layer: "c4", col: "#F77F00", title: "AnnualPlanWellEntity (Plan Anual PA)", rns: ["BR-10"], p1: "Cruzar el plan de perforación anual contra el inventario de reservas vigente.", p2: "Alimenta PaCompareSection y overlay de pozos PA (borde fucsia) vía UC-08.", p3: "Cartera de pozos planificados con fecha de Puesta en Marcha (FECHA_PEM_PA).", p4: "Detecta inmediatamente pozos 'Solo en PA' sin respaldo de reservas o conflictos multi-UMR." },
+  { code: "U-10", layer: "c5", col: "#00B86B", title: "ReleaseBatch + AuditLog + AppConfig", rns: ["BR-09", "BR-12", "BR-15"], p1: "Gobernar el ciclo de vida trimestral de lotes, deduplicación SHA-256 y configuración global.", p2: "Tablas lotes_carga_maestros, auditoria_promocion_lotes y app_config (UC-13, /releases, /config).", p3: "Control de versiones oficial del cierre trimestral (Q1..Q4) y archivo histórico.", p4: "Garantiza unicidad de ACTUAL vigente, trazabilidad de auditoría y rollover irreversible seguro." }
+];
+
+const GLOSSARY = [
+  { term: "UMR ID", def: "Identificador de Unidad de Manejo de Reservas; llave crítica para cruzar Inventario, Hub/AdR, RES-REC, Técnicos y Plan Anual." },
+  { term: "Pozo DBU", def: "Identificador único del pozo en la base corporativa (ej. YPF.Nq.LC-101H), normalizado para mediana de longitud y cruce PA." },
+  { term: "SEC vs PRMS", def: "Marcos normativos internacionales de reservas. PRMS amplía SEC incorporando Recursos Contingentes (1C/2C/3C) y Prospectivos (U1/U2/U3)." },
+  { term: "EUR (Estimated Ultimate Recovery)", def: "Recuperación final estimada obtenida al integrar la curva mensual de declinación (Km³/kbbl en Oil, Mm³/KBOE en Gas)." },
+  { term: "P50 / P90", def: "Escenarios probabilísticos: P90 usa factor base 1.0 y P50 escala por (1 + Incr_P50/P90) según BR-07." },
+  { term: "t_Nivel (CANONICAL_NIVEL_MAP)", def: "Tabla de equivalencia que traduce siglas crudas (COC, OINF, BERRS) a niveles oficiales preservando Nivel_Original." },
+  { term: "EPSG:22182", def: "Sistema de coordenadas proyectadas Gauss-Krüger Faja 2 en metros, estándar espacial único del sistema (BR-14)." },
+  { term: "Rollover Trimestral (Q)", def: "Transacción ACID que avanza q_actual, archiva ACTUAL en HISTORICO y promueve los lotes DRAFT preparados (ADR-025)." }
+];
+
+const CANONICAL_NIVEL_MAP = {
+  "COC": "Cocina", "COC_2": "Cocina", "COCINA": "Cocina",
+  "OINF": "Orgánico Inferior", "OI": "Orgánico Inferior", "ORG_INF": "Orgánico Inferior",
+  "OMED": "Orgánico Medio", "OM": "Orgánico Medio", "ORG_MED": "Orgánico Medio",
+  "OSUP": "Orgánico Superior", "OS": "Orgánico Superior", "ORG_SUP": "Orgánico Superior",
+  "BERRS": "Berriasiano", "BER": "Berriasiano", "BERRIASIANO": "Berriasiano"
+};
+
+let activeLayer = "all";
+
+function renderLayers() {
+  const grid = document.getElementById("layersGrid");
+  const pills = document.getElementById("layerPills");
+  grid.innerHTML = "";
+  pills.innerHTML = '<button class="pill active" data-layer="all" type="button">Todas</button>';
+  LAYERS.forEach(l => {
+    const card = document.createElement("div");
+    card.className = "layer-card";
+    card.style.setProperty("--lcol", l.col);
+    card.dataset.layer = l.id;
+    card.innerHTML = `<div class="layer-num">${l.num}</div><h4>${l.name}</h4><p>${l.desc}</p><div class="unit-chips">${l.chips.map(c => `<span class="unit-chip">${c}</span>`).join("")}</div>`;
+    card.addEventListener("click", () => selectLayer(l.id));
+    grid.appendChild(card);
+
+    const p = document.createElement("button");
+    p.type = "button"; p.className = "pill"; p.dataset.layer = l.id; p.textContent = l.num;
+    p.addEventListener("click", () => selectLayer(l.id));
+    pills.appendChild(p);
+  });
+  pills.querySelector('[data-layer="all"]').addEventListener("click", () => selectLayer("all"));
+}
+
+function selectLayer(lid) {
+  activeLayer = lid;
+  document.querySelectorAll(".layer-card").forEach(c => c.classList.toggle("active", c.dataset.layer === lid));
+  document.querySelectorAll("#layerPills .pill").forEach(p => p.classList.toggle("active", p.dataset.layer === lid));
+  document.getElementById("btnAllLayers").classList.toggle("active", lid === "all");
+  renderUnits();
+}
+
+function renderUnits() {
+  const q = (document.getElementById("unitSearch").value || "").trim().toLowerCase();
+  const filtered = UNITS.filter(u => {
+    if (activeLayer !== "all" && u.layer !== activeLayer) return false;
+    if (!q) return true;
+    const blob = `${u.code} ${u.title} ${u.rns.join(" ")} ${u.p1} ${u.p2} ${u.p3} ${u.p4}`.toLowerCase();
+    return blob.includes(q);
+  });
+  document.getElementById("unitsCounter").textContent = `${filtered.length} / ${UNITS.length} unidades visibles`;
+  const grid = document.getElementById("unitsGrid");
+  grid.innerHTML = "";
+  filtered.forEach(u => {
+    const lObj = LAYERS.find(l => l.id === u.layer);
+    const card = document.createElement("article");
+    card.className = "unit-card";
+    card.style.setProperty("--lcol", u.col);
+    card.innerHTML = `
+      <div class="u-head">
+        <div><div class="u-code">${u.code}</div><h4 class="u-title">${u.title}</h4></div>
+        <div class="u-badges"><span class="b-layer">${lObj ? lObj.num : ""}</span>${u.rns.map(r => `<span class="b-rn">${r}</span>`).join("")}</div>
+      </div>
+      <div class="pillars">
+        <div class="pillar"><strong>Razón de Ser</strong>${u.p1}</div>
+        <div class="pillar"><strong>Uso en la Aplicación</strong>${u.p2}</div>
+        <div class="pillar"><strong>Qué Representa (Reservas)</strong>${u.p3}</div>
+        <div class="pillar val"><strong>Valor que Aporta</strong>${u.p4}</div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function runSim1() {
+  const nivelRaw = (document.getElementById("sim1Nivel").value || "").trim();
+  const prev = (document.getElementById("sim1Prev").value || "").trim();
+  const next = (document.getElementById("sim1New").value || "").trim();
+  const marco = document.getElementById("sim1Marco").value;
+  const box = document.getElementById("sim1Result");
+  if (!nivelRaw) {
+    box.className = "sim-result err";
+    box.textContent = "Ingresá un Nivel_Original para evaluar BR-02.";
+    return;
+  }
+  const key = nivelRaw.toUpperCase();
+  const mapped = CANONICAL_NIVEL_MAP[key] || null;
+  const upsSet = new Set(["UPS", "OIL | UPS", "GAS | UPS"]);
+  const isUps = upsSet.has(next.toUpperCase());
+  const cambioFlag = prev !== next;
+  const cambioDetalle = `${prev || "(vacío)"} > ${next || "(vacío)"}`;
+  box.className = mapped && !isUps ? "sim-result ok" : "sim-result err";
+  box.innerHTML =
+    `Marco: <strong>${marco}</strong><br>` +
+    `Nivel_Valido (BR-02): <strong>${mapped || "SIN EQUIVALENCIA (dispara QA/QC UnmappedNivelEquivalenceRule)"}</strong><br>` +
+    `Exclusión UPS (BR-05): <strong>${isUps ? "EXCLUIDO de KPIs/Mapa/Leyendas" : "INCLUIDO en vista"}</strong><br>` +
+    `CambioFlag (BR-04): <strong>${cambioFlag}</strong> · Detalle: <strong>${cambioDetalle}</strong>`;
+}
+
+function runSim2() {
+  const esc = document.getElementById("sim2Esc").value;
+  const incr = parseFloat(document.getElementById("sim2Incr").value);
+  const meses = parseInt(document.getElementById("sim2Meses").value, 10);
+  const oil = parseFloat(document.getElementById("sim2Oil").value);
+  const gas = parseFloat(document.getElementById("sim2Gas").value);
+  const box = document.getElementById("sim2Result");
+  if (!Number.isFinite(incr) || !Number.isFinite(meses) || meses <= 0 || !Number.isFinite(oil) || oil < 0 || !Number.isFinite(gas) || gas < 0) {
+    box.className = "sim-result err";
+    box.textContent = "Revisá los valores numéricos (meses > 0, tasas >= 0).";
+    return;
+  }
+  const DIAS_MES = 30.4167;
+  const M3_TO_BBL = 6.28935;
+  const factor = esc === "P50" ? (1.0 + incr) : 1.0;
+  const eurOilKm3 = (oil * factor * meses * DIAS_MES) / 1000;
+  const eurOilKbbl = eurOilKm3 * M3_TO_BBL;
+  const eurGasMm3 = (gas * factor * meses * DIAS_MES) / 1000;
+  const eurGasKboe = eurGasMm3 * M3_TO_BBL;
+  const totalKboe = eurOilKbbl + eurGasKboe;
+  const fmt = v => v.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  box.className = "sim-result ok";
+  box.innerHTML =
+    `Factor escenario (${esc}): <strong>${factor.toFixed(3)}</strong> (DIAS_MES=30.4167 · M3_BBL=6.28935)<br>` +
+    `EUR Oil: <strong>${fmt(eurOilKm3)} Km³</strong> (${fmt(eurOilKbbl)} kbbl)<br>` +
+    `EUR Gas: <strong>${fmt(eurGasMm3)} Mm³</strong> (${fmt(eurGasKboe)} KBOE)<br>` +
+    `Total Equivalente: <strong>${fmt(totalKboe)} KBOE</strong>`;
+}
+
+document.getElementById("btnAllLayers").addEventListener("click", () => selectLayer("all"));
+document.getElementById("unitSearch").addEventListener("input", renderUnits);
+
+document.getElementById("sim1Preset").addEventListener("change", e => {
+  const v = e.target.value;
+  if (v === "coc") { document.getElementById("sim1Marco").value = "PRMS"; document.getElementById("sim1Nivel").value = "COC_2"; document.getElementById("sim1Prev").value = "PND"; document.getElementById("sim1New").value = "PD"; }
+  if (v === "ups") { document.getElementById("sim1Marco").value = "SEC"; document.getElementById("sim1Nivel").value = "OINF"; document.getElementById("sim1Prev").value = "PRO"; document.getElementById("sim1New").value = "OIL | UPS"; }
+  if (v === "unmapped") { document.getElementById("sim1Marco").value = "PRMS"; document.getElementById("sim1Nivel").value = "NIVEL_X"; document.getElementById("sim1Prev").value = "1C-P"; document.getElementById("sim1New").value = "2C-P"; }
+  runSim1();
+});
+["sim1Marco", "sim1Nivel", "sim1Prev", "sim1New"].forEach(id => document.getElementById(id).addEventListener("input", runSim1));
+
+document.getElementById("sim2Preset").addEventListener("change", e => {
+  const v = e.target.value;
+  if (v === "oil") { document.getElementById("sim2Esc").value = "P50"; document.getElementById("sim2Incr").value = "0.15"; document.getElementById("sim2Meses").value = "12"; document.getElementById("sim2Oil").value = "140"; document.getElementById("sim2Gas").value = "30"; }
+  if (v === "gas") { document.getElementById("sim2Esc").value = "P90"; document.getElementById("sim2Incr").value = "0.20"; document.getElementById("sim2Meses").value = "24"; document.getElementById("sim2Oil").value = "15"; document.getElementById("sim2Gas").value = "210"; }
+  runSim2();
+});
+["sim2Esc", "sim2Incr", "sim2Meses", "sim2Oil", "sim2Gas"].forEach(id => document.getElementById(id).addEventListener("input", runSim2));
+
+const glossGrid = document.getElementById("glossGrid");
+GLOSSARY.forEach(g => {
+  const c = document.createElement("div");
+  c.className = "gloss-card";
+  c.innerHTML = `<h4>${g.term}</h4><p>${g.def}</p>`;
+  glossGrid.appendChild(c);
+});
+
+renderLayers();
+renderUnits();
+runSim1();
+runSim2();
+</script>
+</body>
+</html>

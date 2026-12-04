@@ -1,0 +1,43 @@
+[project]
+name = "mapeo-inventario-reservas"
+version = "1.0.0"
+description = "Backend API FastAPI + Polars + SQLAlchemy para Mapeo de Inventario de Reservas"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["backend"]
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    "frontend",
+    "docs",
+    "_bmad",
+    "_bmad-output",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501", "B008", "SIM105", "SIM108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "backend"
+namespace_packages = true
+explicit_package_bases = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+check_untyped_defs = false
+exclude = [
+    "^venv/",
+    "^frontend/",
+    "^docs/",
+]

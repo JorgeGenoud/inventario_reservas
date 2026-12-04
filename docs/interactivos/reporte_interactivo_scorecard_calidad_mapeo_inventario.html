@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scorecard de Calidad y Madurez — Mapeo de Inventario de Reservas (new_mapeo) · YPF v1.1</title>
+<style>
+:root {
+  /* Paleta oficial YPF v1.1 + Gama de Celestes */
+  --ypf-blue: #0065BD;
+  --ypf-blue-100: #0451DD;
+  --ypf-blue-dark: #004687;
+  --ypf-sky: #03BFFE;
+  --ypf-sky-mid: #0295CC;
+  --ypf-sky-soft: #E6F7FF;
+  --ypf-sky-tint: #F2F9FE;
+  --ypf-sky-border: #C4E3F6;
+
+  /* Semánticos YPF con variantes de texto WCAG AA */
+  --ypf-green: #00B86B;
+  --ypf-green-text: #007543;
+  --ypf-green-bg: #E6FBF2;
+
+  --ypf-orange: #F77F00;
+  --ypf-orange-text: #A65200;
+  --ypf-orange-bg: #FFF3E5;
+
+  --ypf-red: #DC3545;
+  --ypf-red-text: #B02130;
+  --ypf-red-bg: #FDECEF;
+
+  --ypf-purple: #7D50A5;
+  --ypf-purple-text: #5E397F;
+  --ypf-purple-bg: #F3ECF8;
+
+  /* Acentos complementarios */
+  --ypf-teal: #0F766E;
+  --ypf-teal-bg: #E6F7F5;
+  --ypf-slate: #4A6572;
+  --ypf-slate-bg: #EDF3F7;
+
+  /* Superficies y tipografía */
+  --bg: #EEF6FC;
+  --surface: #FFFFFF;
+  --surface-alt: #F7FBFE;
+  --text: #0F2537;
+  --text-secondary: #3A546A;
+  --text-muted: #5B768D;
+  --border: #CBE2F2;
+  --shadow-sm: 0 2px 8px rgba(0, 101, 189, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 70, 135, 0.09);
+
+  /* Tipografía oficial liviana (100% offline) */
+  --font-display: "DIN 2014", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: linear-gradient(180deg, #EAF4FC 0%, var(--bg) 100%);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+button:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 3px solid var(--ypf-sky);
+  outline-offset: 2px;
+}
+
+/* Header Institucional Sticky */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: linear-gradient(100deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 52%, #008AD6 100%);
+  border-bottom: 3px solid var(--ypf-sky);
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-md);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.ypf-logo {
+  background: #FFFFFF;
+  color: var(--ypf-blue);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  padding: 6px 13px;
+  border-radius: 8px;
+}
+.brand-divider { width: 1px; height: 32px; background: rgba(255, 255, 255, 0.28); }
+.brand-text h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: 0.01em;
+}
+.brand-text p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #D6F1FF;
+}
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.nav-link, .btn-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.nav-link:hover, .btn-header:hover { background: rgba(255, 255, 255, 0.24); }
+.btn-sky {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: none;
+  background: var(--ypf-sky);
+  color: #00294D;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+.btn-sky:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+/* Main Container */
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 22px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Hero + Preset Bar */
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--ypf-blue);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.hero h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--ypf-blue-dark);
+}
+.hero p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  max-width: 860px;
+}
+.hero code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--ypf-sky-tint);
+  border: 1px solid var(--ypf-sky-border);
+  color: var(--ypf-blue-dark);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.meta-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ypf-sky-soft);
+  color: var(--ypf-blue-dark);
+  border: 1px solid var(--ypf-sky-border);
+}
+.meta-pill.danger {
+  background: var(--ypf-red-bg);
+  color: var(--ypf-red-text);
+  border-color: #F5B8BF;
+}
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.preset-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-right: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pill-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pill-btn:hover { border-color: var(--ypf-blue); color: var(--ypf-blue); }
+.pill-btn.active {
+  background: var(--ypf-blue);
+  color: #FFFFFF;
+  border-color: var(--ypf-blue);
+  box-shadow: 0 2px 8px rgba(0, 101, 189, 0.22);
+}
+
+/* Top Grid: Gauge + Radar */
+.top-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+  align-items: stretch;
+}
+@media (max-width: 1060px) {
+  .top-grid { grid-template-columns: 1fr; }
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.panel-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ypf-blue-dark);
+}
+.panel-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Gauge Card */
+.gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+#gaugeSvg {
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  display: block;
+}
+.grade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.grade-A { background: var(--ypf-green-bg); color: var(--ypf-green-text); border: 1px solid #9AE6C6; }
+.grade-B { background: var(--ypf-sky-soft); color: var(--ypf-blue-dark); border: 1px solid var(--ypf-sky-border); }
+.grade-C { background: var(--ypf-orange-bg); color: var(--ypf-orange-text); border: 1px solid #FBC88D; }
+.grade-D { background: var(--ypf-red-bg); color: var(--ypf-red-text); border: 1px solid #F5B8BF; }
+
+.kpi-mini-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+.kpi-mini {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.kpi-mini-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.kpi-mini-val {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.kpi-mini-val.ok { color: var(--ypf-green-text); }
+.kpi-mini-val.warn { color: var(--ypf-orange-text); }
+.kpi-mini-val.fail { color: var(--ypf-red-text); }
+.kpi-mini-val.blue { color: var(--ypf-blue); }
+
+/* Radar Card */
+.radar-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 18px;
+  align-items: center;
+}
+@media (max-width: 780px) {
+  .radar-layout { grid-template-columns: 1fr; }
+}
+#radarSvg {
+  width: 100%;
+  max-width: 430px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+.radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.r-leg-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.r-swatch { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+.r-swatch.asis { background: var(--ypf-blue); border-top: 2px dashed var(--ypf-blue); height: 0; }
+.r-swatch.sim { background: var(--ypf-green); }
+
+.dim-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dim-mini-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dim-mini-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.dim-mini-nums {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.delta-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ypf-green-bg);
+  color: var(--ypf-green-text);
+}
+.mini-track {
+  height: 8px;
+  background: #E2EFF9;
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.mini-bar-base {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  background: rgba(0, 101, 189, 0.30);
+  border-radius: 999px;
+}
+.mini-bar-sim {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* 7 Dimensions Cards */
+.dims-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+.dim-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--dcol, var(--ypf-blue));
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dim-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.dim-card-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.dim-weight-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ypf-sky-tint);
+  color: var(--ypf-blue-dark);
+  border: 1px solid var(--ypf-sky-border);
+  white-space: nowrap;
+}
+.dim-score-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+.dim-big-score {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--dcol, var(--ypf-blue));
+}
+.dim-contrib {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.dim-findings {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dim-findings code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--ypf-sky-tint);
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--ypf-blue-dark);
+}
+.pen-tag {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ypf-red-text);
+}
+
+/* Simulator ROI */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.wave-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.sim-summary-strip {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ypf-blue-dark);
+  background: var(--ypf-sky-soft);
+  border: 1px solid var(--ypf-sky-border);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.sim-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .sim-list { grid-template-columns: 1fr; }
+}
+.sim-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.sim-item:hover { border-color: var(--ypf-blue); }
+.sim-item.checked {
+  background: #F0FBF6;
+  border-color: var(--ypf-green);
+  box-shadow: 0 2px 10px rgba(0, 184, 107, 0.10);
+}
+.sim-item input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ypf-green);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.sim-body { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.sim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sim-id-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wave-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.wave-P0 { background: var(--ypf-red-bg); color: var(--ypf-red-text); }
+.wave-P1 { background: var(--ypf-orange-bg); color: var(--ypf-orange-text); }
+.wave-P2 { background: var(--ypf-purple-bg); color: var(--ypf-purple-text); }
+.sim-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ypf-blue-dark);
+}
+.sim-hours {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.sim-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sim-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sim-gains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gain-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ypf-green-bg);
+  color: var(--ypf-green-text);
+  border: 1px solid #B5ECD4;
+}
+
+/* Traceability Table */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  background: #FFFFFF;
+}
+table.data-table th {
+  background: var(--ypf-sky-tint);
+  color: var(--ypf-blue-dark);
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-align: left;
+  padding: 11px 14px;
+  border-bottom: 2px solid var(--border);
+}
+table.data-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #E4F0FA;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+table.data-table tr:last-child td { border-bottom: none; }
+table.data-table code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ypf-blue-dark);
+  background: var(--ypf-sky-tint);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+/* Gate Warning Box */
+.gate-callout {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  width: 100%;
+  text-align: left;
+}
+.gate-callout.fail {
+  background: var(--ypf-red-bg);
+  color: var(--ypf-red-text);
+  border: 1px solid #F5B8BF;
+}
+.gate-callout.ok {
+  background: var(--ypf-green-bg);
+  color: var(--ypf-green-text);
+  border: 1px solid #9AE6C6;
+}
+
+footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Print Styles */
+@media print {
+  body { background: #FFFFFF !important; }
+  header { position: static; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .header-nav, .toolbar, .preset-bar { display: none !important; }
+  main { padding: 12px 0; max-width: 100%; }
+  .panel, .hero, .dim-card, .sim-item { break-inside: avoid; box-shadow: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="ypf-logo" aria-label="YPF">YPF</div>
+    <div class="brand-divider" aria-hidden="true"></div>
+    <div class="brand-text">
+      <h1>Scorecard de Calidad y Madurez — Mapeo de Inventario de Reservas</h1>
+      <p>Estándar ISO/IEC 25010 · OWASP ASVS 4.0 · SOLID · BMAD TEA · Metodología Y01 (Zero-Hallucination)</p>
+    </div>
+  </div>
+  <nav class="header-nav" aria-label="Navegación de secciones">
+    <a class="nav-link" href="#indice">Índice Global</a>
+    <a class="nav-link" href="#dimensiones">7 Dimensiones</a>
+    <a class="nav-link" href="#simulador">Simulador ROI</a>
+    <a class="nav-link" href="#fuentes">Trazabilidad</a>
+    <button type="button" class="btn-sky" onclick="window.print()">Imprimir / PDF</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Hero + Presets de Escenario -->
+  <section id="indice" class="hero">
+    <div class="hero-top">
+      <div>
+        <h2>Línea Base As-Is y Simulador de Madurez Productiva</h2>
+        <p>
+          Evaluación objetiva del repositorio <code>new_mapeo</code> (FastAPI + SQLAlchemy Dual-DBMS MariaDB/SQL Server + Polars + React 19/TypeScript) consolidando la auditoría de seguridad BMAD TEA (<code>auditoria_nfr-security-audit-system.md</code>), la revisión arquitectónica SOLID (<code>auditoria_revision_codigo_solid.md</code>) y la metodología ponderada de 7 dimensiones (<code>_Y01 Manual-Metodologia-Metricas-Calidad.md</code>). Probá los escenarios o tildá remediaciones para proyectar el ROI en vivo.
+        </p>
+      </div>
+      <div class="hero-meta">
+        <span class="meta-pill">Fecha corte: 02/12/2026</span>
+        <span class="meta-pill">Post Áreas 2, 3, 4 y 5 · 19 Tablas DER_v1 (0 cambios DDL)</span>
+        <span class="meta-pill danger">As-Is: 86,9 (A-) · Gate Prod: FAIL (Seguridad &lt; 75)</span>
+      </div>
+    </div>
+
+    <div class="preset-bar" role="group" aria-label="Presets de escenarios de remediación">
+      <span class="preset-label">Elegí un escenario:</span>
+      <button type="button" class="pill-btn active" data-preset="asis">Estado Actual (As-Is · 86,9)</button>
+      <button type="button" class="pill-btn" data-preset="p0">Post Ola P0 (Prod Gate ✅ · 24 hs)</button>
+      <button type="button" class="pill-btn" data-preset="p0p1">Post P0 + P1 (Hardening · 44 hs)</button>
+      <button type="button" class="pill-btn" data-preset="all">Plan Completo (To-Be · 50 hs)</button>
+    </div>
+  </section>
+
+  <!-- 2. Grilla Superior: Velocímetro SVG + Radar 7D SVG -->
+  <section class="top-grid" aria-label="Indicadores globales y radar de 7 dimensiones">
+    <div class="panel gauge-wrap" aria-live="polite">
+      <div class="panel-head" style="width:100%; margin-bottom:4px;">
+        <h3>Índice Global Ponderado</h3>
+        <span class="panel-sub">Escala 0–100</span>
+      </div>
+
+      <svg id="gaugeSvg" viewBox="0 0 320 195" role="img" aria-label="Velocímetro semicircular de puntaje global de calidad"></svg>
+
+      <div id="gradePill" class="grade-pill grade-D">Grado D · Requiere Remediación Prioritaria</div>
+
+      <div class="kpi-mini-grid">
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Delta vs As-Is</div>
+          <div id="kpiDelta" class="kpi-mini-val blue">+0,0 pts</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Esfuerzo Simulado</div>
+          <div id="kpiHours" class="kpi-mini-val">0 hs</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Acciones Activas</div>
+          <div id="kpiActions" class="kpi-mini-val">0 / 7</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="kpi-mini-label">Apto Concurrencia/Prod</div>
+          <div id="kpiGate" class="kpi-mini-val fail">No (Bloqueado)</div>
+        </div>
+      </div>
+
+      <div id="gateCallout" class="gate-callout fail">
+        Compuerta no compensable: exige Seguridad ≥ 75 y Concurrencia ≥ 75 simultáneamente.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Radar de 7 Dimensiones ISO/IEC 25010</h3>
+          <span class="panel-sub">Comparativa visual entre Línea Base (As-Is) y Escenario Simulado</span>
+        </div>
+        <div class="radar-legend">
+          <span class="r-leg-item"><span class="r-swatch asis"></span> As-Is (Actual)</span>
+          <span class="r-leg-item"><span class="r-swatch sim"></span> Simulado</span>
+        </div>
+      </div>
+
+      <div class="radar-layout">
+        <svg id="radarSvg" viewBox="0 0 430 350" role="img" aria-label="Gráfico radar de 7 dimensiones de calidad"></svg>
+        <div id="dimMiniList" class="dim-mini-list" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Detalle Ponderado por Dimensión -->
+  <section id="dimensiones" class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Detalle Ponderado por Dimensión (Descuentos por Evidencia Real)</h3>
+        <span class="panel-sub">Cada dimensión parte de 100 y descuenta únicamente por hallazgos verificados (Alto: -6 a -14 · Medio: -4 a -8 · Bajo: -2 a -3)</span>
+      </div>
+      <span class="meta-pill">Suma de pesos: 100%</span>
+    </div>
+    <div id="dimsGrid" class="dims-grid"></div>
+  </section>
+
+  <!-- 4. Simulador Interactivo de Remediaciones (ROI de Calidad) -->
+  <section id="simulador" class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Simulador Interactivo de Remediaciones — ROI de Calidad</h3>
+        <span class="panel-sub">Tildá o destildá acciones para recalcular al vuelo Velocímetro, Radar, Grado, Horas (estimación técnica preliminar PERT) y Compuerta de Producción</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="wave-pills" role="group" aria-label="Filtrar remediaciones por Ola">
+        <button type="button" class="pill-btn active" data-wave="ALL">Todas (7)</button>
+        <button type="button" class="pill-btn" data-wave="P0">Ola P0 · Inmediato (4)</button>
+        <button type="button" class="pill-btn" data-wave="P1">Ola P1 · Corto Plazo (2)</button>
+        <button type="button" class="pill-btn" data-wave="P2">Ola P2 · Estructural (1)</button>
+      </div>
+      <div id="roiStrip" class="sim-summary-strip" aria-live="polite">ROI actual: 0,0 pts / 10 hs</div>
+    </div>
+
+    <div id="simList" class="sim-list"></div>
+  </section>
+
+  <!-- 5. Trazabilidad contra Reportes Auditados -->
+  <section id="fuentes" class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Trazabilidad contra Reportes y Evidencia del Repositorio</h3>
+        <span class="panel-sub">Regla Zero-Hallucination: cada penalización y acción de remediación referencia un artefacto verificado en disco</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Artefacto / Fuente Real</th>
+            <th>Rol en el Scorecard</th>
+            <th>Dimensiones Impactadas</th>
+            <th>Hallazgos Clave Incorporados</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>docs/auditoria_nfr-security-audit-system.md</code></td>
+            <td>Auditoría de Seguridad BMAD TEA (Murat, <code>bmad-tea-nfr</code>)</td>
+            <td>Seguridad, Concurrencia, Operabilidad, Testabilidad</td>
+            <td>Gate <code>FAIL</code>: 3 BLOCK (<code>SEC-01</code> sin Auth/RBAC, <code>SEC-02</code> password en <code>settings.py:56</code>, <code>SEC-03</code> parquets/backup en Git), 6 MITIGATE (<code>SEC-04..09</code>), 3 MONITOR (<code>SEC-10..12</code>).</td>
+          </tr>
+          <tr>
+            <td><code>docs/auditoria_revision_codigo_solid.md</code></td>
+            <td>Revisión Arquitectónica SOLID y Mejores Prácticas</td>
+            <td>Funcionalidad, Concurrencia, Mantenibilidad, Confiabilidad, Testabilidad</td>
+            <td><strong>RESUELTO (Áreas 2–5 · 100/100):</strong> Split de <code>PozosTipoTab</code>, <code>MapeoTab</code>, <code>Sidebar</code>, <code>ResRecCharts</code>, <code>mastersApi.ts</code>, <code>calculation_engines</code>, <code>masters_filesystem_adapters</code> y <code>masters_pipeline</code>; 9 repos unificados en <code>sqlalchemy_repositories/</code> (0 DDL); 10 módulos + CSS en <code>@mapeo/shared</code>; <code>SqlAlchemyUnitOfWork</code> ACID; 4 JSON estáticos movidos a <code>tests/fixtures/</code>; <code>/validation/qaqc/audit</code> operativo.</td>
+          </tr>
+          <tr>
+            <td><code>docs/_Y01 Manual-Metodologia-Metricas-Calidad.md</code></td>
+            <td>Marco Metodológico ISO/IEC 25010 + OWASP + SOLID + PMI</td>
+            <td>Todas (7 dimensiones)</td>
+            <td>Pesos exactos (20/20/15/15/15/10/5%), rúbrica de descuento desde techo 100, escala de grados (A a D), ROI por 10 hs y compuerta no compensable (<code>Seguridad ≥ 75</code> y <code>Concurrencia ≥ 75</code>).</td>
+          </tr>
+          <tr>
+            <td><code>backend/src/**</code> · <code>backend/tests/</code> · <code>pytest.ini</code></td>
+            <td>Evidencia de Código Backend y Pruebas</td>
+            <td>Funcionalidad, Concurrencia, Confiabilidad, Operabilidad, Testabilidad</td>
+            <td>19 tablas <code>DER_v1</code>, 9 routers FastAPI, 12 archivos de test en <code>backend/tests/</code> omitidos por <code>pytest.ini</code> (operación nativa local Windows + wheels offline según <code>ADR-021</code>; sin CI/CD).</td>
+          </tr>
+          <tr>
+            <td><code>frontend/mapeo-frontend/src/**</code> · <code>frontend/loader/src/**</code> · <code>frontend/packages/shared/**</code></td>
+            <td>Evidencia de Frontends React 19 / TypeScript</td>
+            <td>Funcionalidad, Concurrencia, Mantenibilidad, Confiabilidad, Testabilidad</td>
+            <td><code>strict: true</code> sin <code>@ts-ignore</code>, build <code>tsc -b &amp;&amp; vite build</code> verde (<code>5,22 s</code>), 10 módulos + CSS unificados en <code>@mapeo/shared</code>, linters locales (<code>eslint.config.js</code>), <code>&lt;SectionErrorBoundary&gt;</code>; pendiente suite unitaria Vitest en <code>src/</code>.</td>
+          </tr>
+          <tr>
+            <td><code>docs/adr/ADR-001..031</code> · <code>docs/specs/SPEC*.md</code></td>
+            <td>Lineamiento de Negocio y Decisiones Arquitectónicas Aceptadas/Diferidas</td>
+            <td>Todas (Validación de Alcance y Exclusiones)</td>
+            <td>Valida que <code>packages/*.whl</code> (<code>ADR-021</code>), Dual-Frontend (<code>ADR-028</code>), 1-admin secuencial y driver <code>pyodbc</code> (<code>ADR-027</code>) son diseño aprobado; reclasifica SSO (<code>ADR-022</code> L19/30), Redis (<code>ADR-022</code> L21), Playwright CI (<code>ADR-022</code> L24) y <code>load_inventory_deduplicated.py</code> (<code>ADR-030</code> L14) como <code>Deferred</code>; y confirma violaciones directas a <code>ADR-017/022/023/024/025</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Scorecard de Calidad y Madurez · Repositorio <strong>new_mapeo</strong> (Mapeo de Inventario de Reservas) · Estándar de Diseño <strong>YPF v1.1</strong> · 100% Offline &amp; Zero-Hallucination · Conciliado con <code>_bmad-output/Scorecard-Calidad-Proyecto.md</code>.
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const DIMENSIONS = [
+    {
+      id: "func",
+      short: "Funcionalidad",
+      name: "1. Adecuación Funcional y Negocio",
+      weight: 0.20,
+      base: 100,
+      color: "#0065BD",
+      findings: [
+        { pen: "0", text: "RESUELTO (Área 2 · 02/12/2026): PozosTipoTab y ResRecTab conectados 100% a API real (/masters/pozos-tipo y /masters/resrec); 4 JSON estáticos (1,94 MB) movidos a tests/fixtures/." },
+        { pen: "0", text: "RESUELTO (Área 2): GET /api/v1/validation/qaqc/audit operativo (HTTP 200), proyección eur_oil/eur_gas en Polars y detección de outliers > P99 y < P1 (5/5 tests PASS)." },
+        { pen: "0", text: "RESUELTO (Área 2): colorMode en dependencias de getLegendsAndBalance (App.tsx) + React.useId(), rango dinámico y Blob PNG en ContinuousGeoMap.tsx." }
+      ]
+    },
+    {
+      id: "sec",
+      short: "Seguridad",
+      name: "2. Seguridad OWASP Top 10 / ASVS",
+      weight: 0.20,
+      base: 50,
+      color: "#DC3545",
+      findings: [
+        { pen: "-4",  text: "PARCIAL SEC-02 (settings.py:56): default ya es vacío (''), pero falta @model_validator fail-fast fuera de entorno test y rotación confirmada en servidores BD." },
+        { pen: "-10", text: "PENDIENTE SEC-03: Reglas .gitignore para .cache_polars_parquet/, backups/, .env.* y purga en historial remoto Git corporativo." },
+        { pen: "-10", text: "DEFERRED PROD GATE SEC-01 (ADR-022 L19/30): Integración Azure AD / SSO + RBAC (viewer/admin) obligatoria para salida a producción." },
+        { pen: "-6",  text: "PENDIENTE SEC-04 (ADR-024 L21): PATCH /api/v1/config sin schema extra='forbid' + cierre/gate QA/QC en /promote/{release_id}/step4." },
+        { pen: "-8",  text: "PENDIENTE SEC-06/09 (SPEC-011 L42): Uploads sin límite/magic bytes, KMZ Zip Bomb/ReDoS e inyección de fórmulas CSV/Excel (CWE-1236)." },
+        { pen: "-6",  text: "PENDIENTE SEC-08: database_trust_server_certificate=True por defecto en settings.py:73." },
+        { pen: "-6",  text: "PENDIENTE SEC-10..12: sys.path externo (cash_call), fuga de error.stack/excepciones y headers HTTP de seguridad." }
+      ]
+    },
+    {
+      id: "perf",
+      short: "Concurrencia",
+      name: "3. Concurrencia y Rendimiento",
+      weight: 0.15,
+      base: 100,
+      color: "#F77F00",
+      findings: [
+        { pen: "0", text: "RESUELTO (Área 3 · 02/12/2026): TTLCache(128, 300s) en masters_pipeline.py, purga 24h + heartbeat SSE 15s en job_repository_adapter.py y limpieza staging en finally." },
+        { pen: "0", text: "RESUELTO (Área 3): check_db_connection() no bloqueante, App_config sin polling SQL en @property, QueuePool(10, 20) en SQL Server y resolución lazy cacheada en container.py (8/8 tests incl. 10 VUs PASS)." },
+        { pen: "0", text: "RESUELTO (Área 3): Carga lazy por pestaña mainTab + AbortController en App.tsx/mastersApi.ts, sin doble fetch en TecnicosTab y memoización O(N) en MapeoTab y AppConfigContext." }
+      ]
+    },
+    {
+      id: "maint",
+      short: "Mantenibilidad",
+      name: "4. Mantenibilidad y SOLID",
+      weight: 0.15,
+      base: 100,
+      color: "#7D50A5",
+      findings: [
+        { pen: "0", text: "RESUELTO (Área 5 — Split BE): calculation_engines.py -> analytics/ (7 módulos), masters_filesystem_adapters.py -> 7 loaders + technical_volumes_parser.py, masters_pipeline.py -> 8 routers + schemas en interfaces/http/, todos < 450 LOC." },
+        { pen: "0", text: "RESUELTO (Área 5 — DRY/Strategy): 9 repositorios SQLAlchemy unificados en sqlalchemy_repositories/ sobre IDialectWriteStrategy (0 cambios DDL, ~3.200 LOC duplicadas eliminadas, 82/82 tests PASS)." },
+        { pen: "0", text: "RESUELTO (Área 5 — Hexagonal/OCP/ISP/LSP): 9 routers en interfaces/http/, Composition Root en bootstrap/container.py, IMasterIngestionHandler OCP en async_ingestion.py, ISP/LSP y SHA-256 explícito." },
+        { pen: "0", text: "RESUELTO (Área 5 — FE & Linters): 10 módulos + CSS en @mapeo/shared, split de PozosTipoTab/MapeoTab/Sidebar/ResRecCharts/mastersApi.ts (tsc -b && vite build PASS) y linters locales (pyproject.toml ruff/mypy + eslint.config.js)." }
+      ]
+    },
+    {
+      id: "rel",
+      short: "Confiabilidad",
+      name: "5. Confiabilidad e Integridad de Datos",
+      weight: 0.15,
+      base: 100,
+      color: "#0F766E",
+      findings: [
+        { pen: "0", text: "RESUELTO (Área 4 · 02/12/2026): IUnitOfWork + SqlAlchemyUnitOfWork ACID en rollover trimestral + on_committed() post-commit (0 cambios DDL)." },
+        { pen: "0", text: "RESUELTO (Área 4): ValidationFailedError preserva HTTP 422 en /load-inventory, parquet único por UUID/job_id e invalidate_db_cache() post-BD en async_ingestion.py (10/10 tests PASS)." },
+        { pen: "0", text: "RESUELTO (Área 4): Eliminados .catch(() => {}) silenciosos (banner con Reintentar), descargas centralizadas en utils/download.ts y SectionErrorBoundary en las 4 pestañas." }
+      ]
+    },
+    {
+      id: "ops",
+      short: "Operabilidad",
+      name: "6. Operabilidad, Despliegue y Continuidad",
+      weight: 0.10,
+      base: 83,
+      color: "#0295CC",
+      findings: [
+        { pen: "-6",  text: "PENDIENTE (SEC-08): /package-lock.json ignorado en .gitignore:127 (wheels offline ADR-021 conservados; sin CI/CD por arquitectura corporativa)." },
+        { pen: "-5",  text: "PENDIENTE: /docs abierto en production y hack sys.modules en backend/main.py:12-20." },
+        { pen: "-6",  text: "PENDIENTE (ADR-031): Rutas Windows hardcodeadas (C:/proyectos/...), shim raíz main.py y falta de .env.example." }
+      ]
+    },
+    {
+      id: "test",
+      short: "Testabilidad",
+      name: "7. Testabilidad y Documentación SDD",
+      weight: 0.05,
+      base: 72,
+      color: "#4A6572",
+      findings: [
+        { pen: "-8",  text: "PARCIAL (SPEC.md §4): 82 tests backend PASS (incl. paridad MariaDB/SQL Server y suites de Áreas 2–5), pero pytest.ini aún apunta a tests/ en lugar de backend/tests/." },
+        { pen: "-8",  text: "PENDIENTE: 0 tests unitarios Vitest activos en src/ de ambos frontends (Playwright E2E Deferred en ADR-022 L24)." },
+        { pen: "-10", text: "PENDIENTE (SEC-12): 0% cobertura automatizada de tests NFR de seguridad (test_security_nfr.py) y sin auditoría local periódica con pip-audit / npm audit." },
+        { pen: "-2",  text: "PENDIENTE: Falta PDF oficial en marca/ (excelente base SDD con 31 ADRs + SPECs + 6 HTMLs interactivos)." }
+      ]
+    }
+  ];
+
+  const ACTIONS = [
+    // OLA P0 — Seguridad Crítica + pytest.ini (24 hs -> Habilita Gate Prod)
+    {
+      id: "REM-P0-01", wave: "P0", hours: 2,
+      refs: "SEC-02 · SEC-03 · ADR-022 L23",
+      title: "Validador fail-fast en settings.py, blindar .gitignore y purgar remoto Git",
+      desc: "Agregar @model_validator en settings.py para exigir DATABASE_PASSWORD fuera de test, añadir .cache_polars_parquet/ y backups/ a .gitignore y rotar credencial.",
+      gains: { sec: 14, ops: 2 }
+    },
+    {
+      id: "REM-P0-02", wave: "P0", hours: 16,
+      refs: "SEC-01 · SEC-04 · ADR-022 L19/30 · ADR-024 L21",
+      title: "Integrar Azure AD/SSO + RBAC (viewer/admin), allowlist /config y cerrar /step4",
+      desc: "Proteger los 9 routers con JWT/JWKS y 2 roles reales (viewer/admin), restringir PATCH /config con extra='forbid' y cerrar bypass /step4.",
+      gains: { sec: 16 }
+    },
+    {
+      id: "REM-P0-04", wave: "P0", hours: 2,
+      refs: "SPEC.md §4 · SEC-12",
+      title: "Reparar pytest.ini y agregar suite local test_security_nfr.py",
+      desc: "Apuntar pytest.ini a backend/tests (pythonpath = backend) y sumar tests locales 401/403, validación /config y límites de upload (sin CI/CD).",
+      gains: { test: 12 }
+    },
+    {
+      id: "REM-P0-05", wave: "P0", hours: 4,
+      refs: "SEC-06 · SEC-08 · SPEC-011 L42",
+      title: "Hardening TLS SQL Server y límites de upload + anti Zip Bomb en KMZ",
+      desc: "Fijar TrustServerCertificate=False por defecto, imponer MAX_UPLOAD_BYTES + magic bytes y tope de descompresión en KMZ (CORS dev restringido).",
+      gains: { sec: 10 }
+    },
+
+    // OLA P1 — Hardening Avanzado y Operabilidad Local (20 hs)
+    {
+      id: "REM-P1-03", wave: "P1", hours: 12,
+      refs: "SEC-09..12 · AUDITORIA_SEGURIDAD.md",
+      title: "Anti Formula Injection (CSV/XLSX), defusedxml, headers HTTP y error handler global",
+      desc: "Neutralizar =/+/-/@ en exportaciones, quitar sys.path a cash_call, validar Content-Disposition/DDL, añadir headers de seguridad y ocultar error.stack en prod.",
+      gains: { sec: 10, ops: 7 }
+    },
+    {
+      id: "REM-P1-04", wave: "P1", hours: 8,
+      refs: "ADR-031 · SEC-08 · SOLID-M6",
+      title: "Higiene local (lockfiles, pip/npm audit manual), /docs off en prod y .env.example",
+      desc: "Versionar package-lock.json (conservando wheels offline ADR-021), retirar hack sys.modules en main.py, deshabilitar /docs en prod y crear .env.example.",
+      gains: { ops: 8, test: 6 }
+    },
+
+    // OLA P2 — Cobertura de Tests y Vitest (6 hs — REM-P2-01..03 completadas en Área 5)
+    {
+      id: "REM-P2-04", wave: "P2", hours: 6,
+      refs: "TEST-02",
+      title: "Cobertura backend >= 80% y suite unitaria Vitest en src/",
+      desc: "Agregar tests unitarios Vitest en frontend/mapeo-frontend/src y cobertura pytest >= 80% ejecutable localmente (sin CI/CD).",
+      gains: { test: 8 }
+    }
+  ];
+
+  const selectedIds = new Set();
+  let activeWaveFilter = "ALL";
+  const fmtEs = (n, d = 1) => n.toFixed(d).replace(".", ",");
+
+  function computeState() {
+    const scores = {};
+    const gainsByDim = {};
+    DIMENSIONS.forEach(d => { scores[d.id] = d.base; gainsByDim[d.id] = 0; });
+
+    let totalHours = 0;
+    ACTIONS.forEach(a => {
+      if (selectedIds.has(a.id)) {
+        totalHours += a.hours;
+        Object.entries(a.gains).forEach(([dimId, val]) => {
+          gainsByDim[dimId] += val;
+        });
+      }
+    });
+
+    let baseGlobal = 0;
+    let simGlobal = 0;
+    DIMENSIONS.forEach(d => {
+      const simVal = Math.min(100, d.base + gainsByDim[d.id]);
+      scores[d.id] = simVal;
+      baseGlobal += d.base * d.weight;
+      simGlobal += simVal * d.weight;
+    });
+
+    const gatePass = scores.sec >= 75 && scores.perf >= 75;
+    return { scores, baseGlobal, simGlobal, delta: simGlobal - baseGlobal, totalHours, gatePass };
+  }
+
+  function classifyGrade(score) {
+    if (score >= 90) return { code: "A",  label: "Producción Empresarial Robusta", cls: "grade-A", color: "#00B86B" };
+    if (score >= 82) return { code: "A-", label: "Madurez Productiva Muy Alta",    cls: "grade-A", color: "#00B86B" };
+    if (score >= 75) return { code: "B+", label: "Madurez Productiva Alta",        cls: "grade-B", color: "#0065BD" };
+    if (score >= 70) return { code: "B",  label: "Estable con Mejoras Acotadas",   cls: "grade-B", color: "#0295CC" };
+    if (score >= 65) return { code: "C+", label: "Operativo con Riesgo Controlado",cls: "grade-C", color: "#F77F00" };
+    if (score >= 55) return { code: "C",  label: "Requiere Remediación Prioritaria",cls: "grade-D", color: "#DC3545" };
+    return                  { code: "D",  label: "Riesgo Operativo Elevado",       cls: "grade-D", color: "#DC3545" };
+  }
+
+  function renderGauge(simGlobal, grade) {
+    const svg = document.getElementById("gaugeSvg");
+    const cx = 160, cy = 158, r = 118;
+    const pct = Math.max(0, Math.min(100, simGlobal)) / 100;
+    const startAngle = Math.PI;
+    const endAngle = Math.PI * (1 - pct);
+    const x1 = cx + r * Math.cos(startAngle), y1 = cy - r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle),   y2 = cy - r * Math.sin(endAngle);
+    const needleR = 92;
+    const nx = cx + needleR * Math.cos(endAngle), ny = cy - needleR * Math.sin(endAngle);
+
+    // Threshold tick at 75
+    const tAngle = Math.PI * (1 - 0.75);
+    const tx1 = cx + (r - 12) * Math.cos(tAngle), ty1 = cy - (r - 12) * Math.sin(tAngle);
+    const tx2 = cx + (r + 12) * Math.cos(tAngle), ty2 = cy - (r + 12) * Math.sin(tAngle);
+
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="gaugeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#DC3545" stop-opacity="0.22"/>
+          <stop offset="65%" stop-color="#F77F00" stop-opacity="0.22"/>
+          <stop offset="80%" stop-color="#0065BD" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#00B86B" stop-opacity="0.25"/>
+        </linearGradient>
+      </defs>
+      <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="url(#gaugeTrackGrad)" stroke-width="22" stroke-linecap="round"/>
+      ${pct > 0.005 ? `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${grade.color}" stroke-width="22" stroke-linecap="round"/>` : ""}
+      <line x1="${tx1.toFixed(1)}" y1="${ty1.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}" stroke="#0F2537" stroke-width="2" stroke-dasharray="3 2"/>
+      <text x="${(tx2 + 6).toFixed(1)}" y="${(ty2 - 4).toFixed(1)}" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="#3A546A">75</text>
+      <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#0F2537" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="7" fill="#0F2537"/>
+      <circle cx="${cx}" cy="${cy}" r="3" fill="#03BFFE"/>
+      <text x="${cx}" y="${cy - 34}" text-anchor="middle" font-family="var(--font-mono)" font-size="36" font-weight="800" fill="#0F2537">${fmtEs(simGlobal, 1)}</text>
+      <text x="${cx}" y="${cy - 14}" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="700" fill="#5B768D">sobre 100 puntos</text>
+      <text x="${cx - r}" y="${cy + 22}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="#5B768D">0</text>
+      <text x="${cx}" y="${cy - r - 10}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="#5B768D">50</text>
+      <text x="${cx + r}" y="${cy + 22}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="#5B768D">100</text>
+    `;
+  }
+
+  function renderRadar(scores) {
+    const svg = document.getElementById("radarSvg");
+    const cx = 215, cy = 178, maxR = 122;
+    const n = DIMENSIONS.length;
+
+    const pt = (idx, val) => {
+      const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
+      const r = (val / 100) * maxR;
+      return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
+    };
+
+    const rings = [25, 50, 75, 100].map(lvl => {
+      const pts = DIMENSIONS.map((_, i) => pt(i, lvl).map(v => v.toFixed(1)).join(",")).join(" ");
+      const stroke = lvl === 75 ? "#0295CC" : "#CBE2F2";
+      const dash = lvl === 75 ? 'stroke-dasharray="4 3"' : "";
+      return `<polygon points="${pts}" fill="none" stroke="${stroke}" stroke-width="${lvl === 75 ? 1.4 : 1}" ${dash}/>`;
+    }).join("");
+
+    const axes = DIMENSIONS.map((d, i) => {
+      const [x, y] = pt(i, 100);
+      const [lx, ly] = pt(i, 121);
+      const anchor = Math.abs(lx - cx) < 15 ? "middle" : (lx > cx ? "start" : "end");
+      return `
+        <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#CBE2F2" stroke-width="1"/>
+        <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" font-size="11.5" font-weight="700" font-family="var(--font-body)" fill="#0F2537">${d.short}</text>
+      `;
+    }).join("");
+
+    const basePts = DIMENSIONS.map((d, i) => pt(i, d.base).map(v => v.toFixed(1)).join(",")).join(" ");
+    const simPts  = DIMENSIONS.map((d, i) => pt(i, scores[d.id]).map(v => v.toFixed(1)).join(",")).join(" ");
+
+    const simDots = DIMENSIONS.map((d, i) => {
+      const [x, y] = pt(i, scores[d.id]);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="#00B86B" stroke="#FFFFFF" stroke-width="1.5"/>`;
+    }).join("");
+
+    svg.innerHTML = `
+      ${rings}
+      ${axes}
+      <polygon points="${basePts}" fill="rgba(0, 101, 189, 0.14)" stroke="#0065BD" stroke-width="2" stroke-dasharray="5 4"/>
+      <polygon points="${simPts}" fill="rgba(0, 184, 107, 0.22)" stroke="#00B86B" stroke-width="2.5"/>
+      ${simDots}
+      <text x="${cx + 4}" y="${cy - (0.75 * maxR) + 12}" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="#0295CC">75</text>
+    `;
+  }
+
+  function renderMiniList(scores) {
+    const el = document.getElementById("dimMiniList");
+    el.innerHTML = DIMENSIONS.map(d => {
+      const sim = scores[d.id];
+      const delta = sim - d.base;
+      const barCol = sim >= 75 ? "var(--ypf-green)" : (sim >= 60 ? "var(--ypf-orange)" : "var(--ypf-red)");
+      return `
+        <div class="dim-mini-row">
+          <div class="dim-mini-top">
+            <span>${d.short} <span style="color:var(--text-muted);font-weight:600">(${Math.round(d.weight * 100)}%)</span></span>
+            <span class="dim-mini-nums">
+              <span>${d.base} → <strong>${sim}</strong></span>
+              ${delta > 0 ? `<span class="delta-tag">+${delta}</span>` : ""}
+            </span>
+          </div>
+          <div class="mini-track">
+            <div class="mini-bar-base" style="width:${d.base}%"></div>
+            <div class="mini-bar-sim" style="width:${sim}%; background:${barCol}"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderDimCards(scores) {
+    const grid = document.getElementById("dimsGrid");
+    grid.innerHTML = DIMENSIONS.map(d => {
+      const sim = scores[d.id];
+      const delta = sim - d.base;
+      const contrib = sim * d.weight;
+      return `
+        <article class="dim-card" style="--dcol:${d.color}">
+          <div class="dim-card-head">
+            <div class="dim-card-title">${d.name}</div>
+            <span class="dim-weight-badge">Peso ${Math.round(d.weight * 100)}%</span>
+          </div>
+          <div class="dim-score-line">
+            <div>
+              <span class="dim-big-score">${sim}</span>
+              <span style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)">/ 100</span>
+              ${delta > 0 ? `<span class="delta-tag" style="margin-left:6px">+${delta} pts</span>` : ""}
+            </div>
+            <div class="dim-contrib">Aporte: <strong>${fmtEs(contrib, 2)} pts</strong></div>
+          </div>
+          <ul class="dim-findings">
+            ${d.findings.map(f => `<li><span class="pen-tag">${f.pen}</span> · ${f.text}</li>`).join("")}
+          </ul>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function renderSimList() {
+    const list = document.getElementById("simList");
+    const dimMap = Object.fromEntries(DIMENSIONS.map(d => [d.id, d.short]));
+    const visible = ACTIONS.filter(a => activeWaveFilter === "ALL" || a.wave === activeWaveFilter);
+
+    list.innerHTML = visible.map(a => {
+      const isChecked = selectedIds.has(a.id);
+      const gainChips = Object.entries(a.gains)
+        .map(([k, v]) => `<span class="gain-chip">${dimMap[k]} +${v}</span>`)
+        .join("");
+      return `
+        <label class="sim-item ${isChecked ? "checked" : ""}">
+          <input type="checkbox" data-action-id="${a.id}" ${isChecked ? "checked" : ""} />
+          <div class="sim-body">
+            <div class="sim-head">
+              <div class="sim-id-wrap">
+                <span class="wave-badge wave-${a.wave}">${a.wave}</span>
+                <span class="sim-code">${a.id}</span>
+                <span style="font-size:11px;color:var(--text-muted)">(${a.refs})</span>
+              </div>
+              <span class="sim-hours">${a.hours} hs</span>
+            </div>
+            <div class="sim-title">${a.title}</div>
+            <div class="sim-desc">${a.desc}</div>
+            <div class="sim-gains">${gainChips}</div>
+          </div>
+        </label>
+      `;
+    }).join("");
+
+    list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener("change", () => {
+        const id = cb.getAttribute("data-action-id");
+        if (cb.checked) selectedIds.add(id);
+        else selectedIds.delete(id);
+        clearActivePreset();
+        updateAll();
+      });
+    });
+  }
+
+  function clearActivePreset() {
+    document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
+  }
+
+  function applyPreset(name) {
+    selectedIds.clear();
+    if (name === "p0") {
+      ACTIONS.filter(a => a.wave === "P0").forEach(a => selectedIds.add(a.id));
+    } else if (name === "p0p1") {
+      ACTIONS.filter(a => a.wave === "P0" || a.wave === "P1").forEach(a => selectedIds.add(a.id));
+    } else if (name === "all") {
+      ACTIONS.forEach(a => selectedIds.add(a.id));
+    }
+    document.querySelectorAll("[data-preset]").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-preset") === name);
+    });
+    updateAll();
+  }
+
+  function updateAll() {
+    const st = computeState();
+    const grade = classifyGrade(st.simGlobal);
+
+    renderGauge(st.simGlobal, grade);
+    renderRadar(st.scores);
+    renderMiniList(st.scores);
+    renderDimCards(st.scores);
+    renderSimList();
+
+    const gradeEl = document.getElementById("gradePill");
+    gradeEl.className = `grade-pill ${grade.cls}`;
+    gradeEl.textContent = `Grado ${grade.code} · ${grade.label}`;
+
+    document.getElementById("kpiDelta").textContent = `+${fmtEs(st.delta, 1)} pts`;
+    document.getElementById("kpiHours").textContent = `${st.totalHours} hs`;
+    document.getElementById("kpiActions").textContent = `${selectedIds.size} / ${ACTIONS.length}`;
+
+    const gateEl = document.getElementById("kpiGate");
+    const callout = document.getElementById("gateCallout");
+    if (st.gatePass) {
+      gateEl.textContent = "Sí (Listo)";
+      gateEl.className = "kpi-mini-val ok";
+      callout.className = "gate-callout ok";
+      callout.textContent = `Compuerta habilitada: Seguridad (${st.scores.sec}) ≥ 75 y Concurrencia (${st.scores.perf}) ≥ 75.`;
+    } else {
+      gateEl.textContent = "No (Bloqueado)";
+      gateEl.className = "kpi-mini-val fail";
+      callout.className = "gate-callout fail";
+      callout.textContent = `Compuerta bloqueada: Seguridad = ${st.scores.sec} (req. ≥ 75) · Concurrencia = ${st.scores.perf} (req. ≥ 75).`;
+    }
+
+    const roi10 = st.totalHours > 0 ? (st.delta / st.totalHours) * 10 : 0;
+    document.getElementById("roiStrip").textContent =
+      `ROI simulado: +${fmtEs(roi10, 1)} pts / 10 hs (${fmtEs(st.baseGlobal, 1)} → ${fmtEs(st.simGlobal, 1)})`;
+  }
+
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => applyPreset(btn.getAttribute("data-preset")));
+  });
+
+  document.querySelectorAll("[data-wave]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeWaveFilter = btn.getAttribute("data-wave");
+      document.querySelectorAll("[data-wave]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderSimList();
+    });
+  });
+
+  updateAll();
+})();
+</script>
+</body>
+</html>

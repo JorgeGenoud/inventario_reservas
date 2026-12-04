@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+import logging
+import sqlite3
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from src.loaders.inventory_upload import (
+    InventoryUploadError,
+    list_inventory_uploads,
+    save_inventory_upload,
+)
+from src.loaders.source_versions import CURRENT_VERSION_LABEL, HISTORY_FOLDER_NAME
+
+logger = logging.getLogger(__name__)
+
+
+def render_inventory_upload(
+    data_dir: Path, *, show_history: bool = True, history_only: bool = False
+) -> None:
+    """Render inventory upload and upload-history controls."""
+    if history_only:
+        _render_upload_history(data_dir)
+        return
+    st.caption(
+        "Guardá un conjunto completo en una nueva versión histórica. "
+        "Se comprueba la estructura básica; no se reemplaza Inventario ACTUAL "
+        "ni se ejecuta la transformación al subir los Excel."
+    )
+    st.caption(
+        "El usuario ingresado queda registrado como dato declarado; "
+        "la aplicación no verifica su identidad."
+    )
+    st.caption(
+        "La completitud del período la confirma quien carga; "
+        "la comprobación no valida todas las filas ni detecta áreas faltantes."
+    )
+    with st.form("inventory_upload_form"):
+        actor = st.text_input(
+            "Usuario que realiza la carga", max_chars=200, key="inventory_upload_actor"
+        )
+        year = st.text_input(
+            "Año", max_chars=4, placeholder="2026", key="inventory_upload_year"
+        )
+        version = st.text_input(
+            "Versión", max_chars=200, placeholder="Q4-2026", key="inventory_upload_version"
+        )
+        files = st.file_uploader(
+            "Archivos de Inventario",
+            type=["xlsx", "xlsm"],
+            accept_multiple_files=True,
+            key="inventory_upload_files",
+            help="Se conserva el nombre y contenido original de cada libro.",
+        )
+        confirmed = st.checkbox(
+            "Confirmo que los archivos corresponden al conjunto completo del período",
+            key="inventory_upload_confirmed",
+        )
+        submitted = st.form_submit_button("Guardar nueva versión")
+
+    if submitted:
+        try:
+            with st.spinner("Validando y guardando la versión histórica..."):
+                result = save_inventory_upload(
+                    data_dir,
+                    files or [],
+                    actor,
+                    year,
+                    version,
+                    confirmed,
+                )
+        except InventoryUploadError as exc:
+            st.error(str(exc))
+        except (OSError, sqlite3.Error) as exc:
+            logger.exception("No se pudo guardar o registrar la carga de Inventario.")
+            st.error(f"No se pudo guardar o registrar la carga: {exc}")
+        else:
+            active_sources = st.session_state.get("active_source_metadata", {})
+            inventory_source = active_sources.get("Inventario", {})
+            if (
+                inventory_source.get("mode") == CURRENT_VERSION_LABEL
+                and st.session_state.get("source_mode_inventory") == HISTORY_FOLDER_NAME
+            ):
+                st.session_state["source_mode_inventory"] = CURRENT_VERSION_LABEL
+            st.session_state["inventory_upload_success"] = (
+                f"Se guardaron {result.file_count} archivo(s) en {result.destination}. "
+                "La versión no se activó automáticamente ni cambió ACTUAL. "
+                "Para consultarla, seleccioná la versión histórica y volvé al tablero; "
+                "no es necesario presionar 'Actualizar Inventario'."
+            )
+            st.rerun()
+
+    success = st.session_state.pop("inventory_upload_success", None)
+    if success:
+        st.success(success)
+
+    if show_history and st.toggle("Mostrar historial de cargas", key="inventory_upload_show_history"):
+        _render_upload_history(data_dir)
+
+
+def _render_upload_history(data_dir: Path) -> None:
+    st.subheader("Historial de cargas")
+    try:
+        uploads = list_inventory_uploads(data_dir)
+    except (OSError, sqlite3.Error) as exc:
+        logger.exception("No se pudo consultar el historial de cargas.")
+        st.error(f"No se pudo consultar el historial de cargas: {exc}")
+        return
+    if not uploads:
+        st.info("Todavía no hay cargas registradas.")
+        return
+    rows = []
+    for upload in uploads:
+        files_info = upload["files"]
+        rows.append(
+            {
+                "Fecha y hora (UTC)": upload["created_at"],
+                "Usuario declarado": upload["actor"],
+                "Año": upload["year"],
+                "Versión": upload["version"],
+                "Estado": upload["status"],
+                "Archivos": ", ".join(item["name"] for item in files_info),
+                "Destino": upload["destination"],
+                "Detalle": upload["detail"],
+                "Identificador": upload["id"],
+            }
+        )
+    st.dataframe(pd.DataFrame(rows), hide_index=True)
+    file_rows = [
+        {
+            "Identificador de carga": upload["id"],
+            "Archivo": item["name"],
+            "Tamaño (bytes)": item["size_bytes"],
+            "SHA-256": item["sha256"],
+        }
+        for upload in uploads
+        for item in upload["files"]
+    ]
+    if file_rows:
+        st.caption("Detalle de archivos y huellas de contenido")
+        st.dataframe(pd.DataFrame(file_rows), hide_index=True)

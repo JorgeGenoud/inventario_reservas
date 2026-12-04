@@ -1,0 +1,478 @@
+"""HTML table builder for RES-REC volume summaries."""
+
+from collections.abc import Callable
+import html as html_lib
+
+import pandas as pd
+
+
+def build_resrec_volume_summary_html(
+    grouped: pd.DataFrame | None,
+    title: str,
+    volume_label: str,
+    *,
+    order_products: Callable[[list[str]], list[str]],
+    resrec_group_sort_token: Callable[[str], tuple[int, str]],
+    category_sort_token: Callable[[str], tuple[int, str]],
+    unit_for_product: Callable[[str, str], str],
+    format_volume: Callable[[object], str],
+) -> tuple[str, int]:
+    """
+    Renderiza tabla RES-REC estilo pivot.
+
+    Mejoras:
+    - Autoajuste horizontal sin scroll interno.
+    - Diferencia visual clara entre Área y Res/Rec.
+    - Categorías alternadas blanco/gris.
+    - Total general solo visible para BOE Gross / BOE Net.
+    - Unidades visibles en encabezados por producto.
+    """
+
+    if grouped is None or grouped.empty:
+        return "<p>Sin datos para mostrar.</p>", 90
+
+    products = order_products(
+        grouped["__product__"]
+        .dropna()
+        .astype(str)
+        .unique()
+        .tolist()
+    )
+
+    if not products:
+        return "<p>Sin productos para mostrar.</p>", 90
+
+    label_upper = str(volume_label or "").upper()
+    show_total_general = "BOE" in label_upper
+
+    def _header_label_with_unit(product_name):
+        unit = unit_for_product(
+            volume_label,
+            product_name
+        )
+
+        if unit:
+            return f"{product_name} [{unit}]"
+
+        return str(product_name)
+
+    def _sum_by_product(df_part):
+        vals = {}
+
+        for prod in products:
+            vals[prod] = float(
+                df_part.loc[
+                    df_part["__product__"].astype(str) == str(prod),
+                    "__volume__"
+                ].sum()
+            )
+
+        vals["Total general"] = sum(vals.values())
+
+        return vals
+
+    header_cells = [
+        """
+        <th class="col-label">
+            AdR / Cat. RES
+        </th>
+        """
+    ]
+
+    for prod in products:
+        header_cells.append(
+            f"""
+            <th class="col-num">
+                {html_lib.escape(_header_label_with_unit(str(prod)))}
+            </th>
+            """
+        )
+
+    if show_total_general:
+        header_cells.append(
+            """
+            <th class="col-num col-total">
+                Total general [KBOE]
+            </th>
+            """
+        )
+
+    rows_html = []
+
+    grand = _sum_by_product(grouped)
+
+    for adr in sorted(grouped["__adr__"].astype(str).unique().tolist()):
+        g_adr = grouped[
+            grouped["__adr__"].astype(str) == str(adr)
+        ].copy()
+
+        vals_adr = _sum_by_product(g_adr)
+
+        # =====================================================
+        # Fila AREA
+        # =====================================================
+        row_cells = [
+            f"""
+            <td class="area-label">
+                ▣ {html_lib.escape(str(adr))}
+            </td>
+            """
+        ]
+
+        for prod in products:
+            row_cells.append(
+                f"""
+                <td class="area-num">
+                    {format_volume(vals_adr[prod])}
+                </td>
+                """
+            )
+
+        if show_total_general:
+            row_cells.append(
+                f"""
+                <td class="area-total">
+                    {format_volume(vals_adr["Total general"])}
+                </td>
+                """
+            )
+
+        rows_html.append(
+            f"<tr>{''.join(row_cells)}</tr>"
+        )
+
+        resrec_values = (
+            g_adr["__resrec__"]
+            .dropna()
+            .astype(str)
+            .unique()
+            .tolist()
+        )
+
+        resrec_values = sorted(
+            resrec_values,
+            key=resrec_group_sort_token
+        )
+
+        for resrec in resrec_values:
+            g_resrec = g_adr[
+                g_adr["__resrec__"].astype(str) == str(resrec)
+            ].copy()
+
+            vals_resrec = _sum_by_product(g_resrec)
+
+            # =====================================================
+            # Fila RES / REC
+            # =====================================================
+            row_cells = [
+                f"""
+                <td class="resrec-label">
+                    ▢ {html_lib.escape(str(resrec))}
+                </td>
+                """
+            ]
+
+            for prod in products:
+                row_cells.append(
+                    f"""
+                    <td class="resrec-num">
+                        {format_volume(vals_resrec[prod])}
+                    </td>
+                    """
+                )
+
+            if show_total_general:
+                row_cells.append(
+                    f"""
+                    <td class="resrec-total">
+                        {format_volume(vals_resrec["Total general"])}
+                    </td>
+                    """
+                )
+
+            rows_html.append(
+                f"<tr>{''.join(row_cells)}</tr>"
+            )
+
+            cat_values = (
+                g_resrec["__cat__"]
+                .dropna()
+                .astype(str)
+                .unique()
+                .tolist()
+            )
+
+            cat_values = sorted(
+                cat_values,
+                key=category_sort_token
+            )
+
+            for idx_cat, cat in enumerate(cat_values):
+                g_cat = g_resrec[
+                    g_resrec["__cat__"].astype(str) == str(cat)
+                ].copy()
+
+                vals_cat = _sum_by_product(g_cat)
+
+                zebra_class = "cat-even" if idx_cat % 2 == 0 else "cat-odd"
+
+                row_cells = [
+                    f"""
+                    <td class="cat-label {zebra_class}">
+                        {html_lib.escape(str(cat))}
+                    </td>
+                    """
+                ]
+
+                for prod in products:
+                    row_cells.append(
+                        f"""
+                        <td class="cat-num {zebra_class}">
+                            {format_volume(vals_cat[prod])}
+                        </td>
+                        """
+                    )
+
+                if show_total_general:
+                    row_cells.append(
+                        f"""
+                        <td class="cat-total {zebra_class}">
+                            {format_volume(vals_cat["Total general"])}
+                        </td>
+                        """
+                    )
+
+                rows_html.append(
+                    f"<tr>{''.join(row_cells)}</tr>"
+                )
+
+    # =====================================================
+    # Total general final solo para BOE
+    # =====================================================
+    if show_total_general:
+        total_cells = [
+            """
+            <td class="grand-label">
+                Total general
+            </td>
+            """
+        ]
+
+        for prod in products:
+            total_cells.append(
+                f"""
+                <td class="grand-num">
+                    {format_volume(grand[prod])}
+                </td>
+                """
+            )
+
+        total_cells.append(
+            f"""
+            <td class="grand-final">
+                {format_volume(grand["Total general"])}
+            </td>
+            """
+        )
+
+        rows_html.append(
+            f"<tr>{''.join(total_cells)}</tr>"
+        )
+
+    html = f"""
+    <html>
+    <head>
+        <style>
+            body {{
+                margin:0;
+                padding:0;
+                background:white;
+                font-family:Arial, sans-serif;
+            }}
+
+            .table-title {{
+                font-weight:900;
+                color:#156082;
+                margin-bottom:8px;
+                font-size:15px;
+            }}
+
+            .table-wrap {{
+                width:100%;
+                border:1px solid #8FB6C3;
+                border-radius:8px;
+                overflow-x:hidden;
+                overflow-y:visible;
+                box-shadow:0 1px 4px rgba(15,76,102,0.12);
+            }}
+
+            table {{
+                border-collapse:collapse;
+                width:100%;
+                table-layout:auto;
+                font-size:11.2px;
+                color:#111827;
+            }}
+
+            th {{
+                background:#156082;
+                color:white;
+                padding:5px 5px;
+                border-bottom:2px solid #0F4C66;
+                border-right:1px solid rgba(255,255,255,0.22);
+                line-height:1.15;
+                vertical-align:middle;
+            }}
+
+            td {{
+                padding:3px 5px;
+                border-bottom:1px solid #D9E7EC;
+                border-right:1px solid #E5EEF2;
+                line-height:1.15;
+                vertical-align:middle;
+            }}
+
+            .col-label {{
+                text-align:left;
+                width:28%;
+            }}
+
+            .col-num {{
+                text-align:right;
+            }}
+
+            .col-total {{
+                font-weight:900;
+            }}
+
+            .area-label {{
+                background:#0F5F73;
+                color:white;
+                font-weight:900;
+                border-top:3px solid #063B49;
+                border-bottom:2px solid #063B49;
+            }}
+
+            .area-num {{
+                background:#0F5F73;
+                color:white;
+                text-align:right;
+                font-weight:850;
+                border-top:3px solid #063B49;
+                border-bottom:2px solid #063B49;
+            }}
+
+            .area-total {{
+                background:#083E4C;
+                color:white;
+                text-align:right;
+                font-weight:900;
+                border-top:3px solid #063B49;
+                border-bottom:2px solid #063B49;
+            }}
+
+            .resrec-label {{
+                background:#C9EEF4;
+                color:#0F3440;
+                font-weight:900;
+                padding-left:22px;
+                border-top:2px solid #8FB6C3;
+                border-bottom:1.5px solid #8FB6C3;
+            }}
+
+            .resrec-num {{
+                background:#C9EEF4;
+                color:#0F3440;
+                text-align:right;
+                font-weight:800;
+                border-top:2px solid #8FB6C3;
+                border-bottom:1.5px solid #8FB6C3;
+            }}
+
+            .resrec-total {{
+                background:#B5E5EE;
+                color:#0F3440;
+                text-align:right;
+                font-weight:900;
+                border-top:2px solid #8FB6C3;
+                border-bottom:1.5px solid #8FB6C3;
+            }}
+
+            .cat-label {{
+                padding-left:46px;
+                font-weight:550;
+            }}
+
+            .cat-num {{
+                text-align:right;
+                font-weight:500;
+            }}
+
+            .cat-total {{
+                text-align:right;
+                font-weight:900;
+            }}
+
+            .cat-even {{
+                background:#FFFFFF;
+            }}
+
+            .cat-odd {{
+                background:#F3F6F8;
+            }}
+
+            .grand-label {{
+                background:#111827;
+                color:white;
+                font-weight:900;
+                border-top:3px solid #000000;
+            }}
+
+            .grand-num {{
+                background:#111827;
+                color:white;
+                text-align:right;
+                font-weight:900;
+                border-top:3px solid #000000;
+            }}
+
+            .grand-final {{
+                background:#000000;
+                color:white;
+                text-align:right;
+                font-weight:900;
+                border-top:3px solid #000000;
+            }}
+        </style>
+    </head>
+
+    <body>
+        <div class="table-title">
+            {html_lib.escape(str(title))}
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        {''.join(header_cells)}
+                    </tr>
+                </thead>
+                <tbody>
+                    {''.join(rows_html)}
+                </tbody>
+            </table>
+        </div>
+    </body>
+    </html>
+    """
+
+    height = min(
+        720,
+        max(
+            220,
+            75 + len(rows_html) * 18
+        )
+    )
+
+    return html, height

@@ -1,0 +1,246 @@
+from __future__ import annotations
+
+import logging
+import sqlite3
+from collections.abc import Callable
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from src.loaders.inventory_promotion import (
+    PromotionError,
+    build_promotion_plan,
+    inventory_files,
+    list_promotions,
+    pending_publication,
+    promote_inventory,
+    recover_interrupted_promotion,
+)
+from src.loaders.source_versions import HISTORY_FOLDER_NAME, history_versions, history_years
+from src.loaders.inventory_upload import InventoryUploadError
+from src.ui.sections.inventory_upload import render_inventory_upload
+
+logger = logging.getLogger(__name__)
+
+
+def _render_promotions(
+    data_dir: Path,
+    hub_lookup: pd.DataFrame,
+    normalize_hub_name: Callable[[str], str],
+    on_change: Callable[[], None],
+) -> None:
+    st.subheader("Convertir una versión histórica en ACTUAL")
+    st.caption(
+        "Los Excel históricos originales se conservan. Revisá qué archivo actual "
+        "reemplaza cada libro y qué hacer con los archivos sin correspondencia."
+    )
+    pending = pending_publication(data_dir)
+    if pending:
+        st.error(
+            "Hay una promoción interrumpida. ACTUAL permanece bloqueado hasta "
+            "restaurar el respaldo o revisar el estado manualmente."
+        )
+        if st.button("Restaurar el ACTUAL anterior", key="recover_inventory"):
+            try:
+                recover_interrupted_promotion(data_dir)
+                on_change()
+                st.success("Se restauró el respaldo. Volvé a preparar el mapeo.")
+                st.rerun()
+            except (PromotionError, OSError, sqlite3.Error) as exc:
+                logger.exception("No se pudo recuperar Inventario ACTUAL.")
+                st.error(str(exc))
+        return
+
+    history = data_dir / "01-Inventarios" / HISTORY_FOLDER_NAME
+    years = history_years(history)
+    if not years:
+        st.info("No hay versiones históricas de Inventario disponibles.")
+        return
+    year = st.selectbox("Año histórico", years, key="promotion_year")
+    versions = history_versions(history, year)
+    version = st.selectbox("Versión histórica", versions, key="promotion_version")
+    try:
+        current, historical = inventory_files(data_dir, year, version)
+    except (PromotionError, InventoryUploadError, OSError, ValueError) as exc:
+        st.error(f"No se pudo examinar la versión: {exc}")
+        return
+
+    st.caption(
+        f"ACTUAL: {len(current)} archivo(s). Versión {year} / {version}: "
+        f"{len(historical)} archivo(s)."
+    )
+    st.info("No se proponen reemplazos automáticos: elegí cada correspondencia.")
+    add_label = "Agregar como archivo nuevo"
+    undecided_label = "Seleccionar una acción"
+    mapping = {}
+    with st.form("inventory_promotion_mapping"):
+        for index, name in enumerate(historical):
+            selection = st.selectbox(
+                f"Archivo histórico: {name}",
+                [undecided_label, add_label, *current],
+                key=f"promotion_map_{year}_{version}_{index}",
+                help="Elegí el archivo ACTUAL a reemplazar o agregalo como nuevo.",
+            )
+            mapping[name] = selection
+        st.markdown("**Archivos actuales sin correspondencia**")
+        st.caption(
+            "Si el archivo está mapeado para reemplazo, se reemplazará. "
+            "En los demás, marcá para conservar o desmarcá para retirar de ACTUAL."
+        )
+        keep_choices = {
+            name: st.checkbox(
+                f"Conservar si no se reemplaza: {name}",
+                value=True,
+                key=f"promotion_keep_{year}_{version}_{index}",
+            )
+            for index, name in enumerate(current)
+        }
+        actor = st.text_input(
+            "Usuario que realiza la promoción",
+            max_chars=200,
+            key="promotion_actor",
+            help="Es un dato declarado; la aplicación no verifica la identidad.",
+        )
+        review = st.form_submit_button("Revisar cambios")
+
+    if review:
+        st.session_state.pop("inventory_promotion_review", None)
+        if not actor.strip():
+            st.error("Ingresá el usuario que realiza la promoción.")
+        elif any(value == undecided_label for value in mapping.values()):
+            st.error("Seleccioná una acción para cada archivo histórico.")
+        else:
+            mapped = {
+                name: None if value == add_label else value
+                for name, value in mapping.items()
+            }
+            replaced = {value for value in mapped.values() if value is not None}
+            keep = [name for name in current if name not in replaced and keep_choices[name]]
+            try:
+                plan = build_promotion_plan(data_dir, year, version, mapped, keep)
+                st.session_state["inventory_promotion_review"] = (plan, actor.strip())
+            except (PromotionError, InventoryUploadError, OSError, ValueError) as exc:
+                st.error(f"No se pudo preparar el mapeo: {exc}")
+
+    reviewed = st.session_state.get("inventory_promotion_review")
+    if not reviewed:
+        return
+    plan, reviewed_actor = reviewed
+    if (plan.year, plan.version) != (year, version):
+        st.session_state.pop("inventory_promotion_review", None)
+        return
+    rows = [
+        {
+            "Archivo histórico": name,
+            "Acción": "Agregar" if target is None else "Reemplazar",
+            "Archivo ACTUAL": target or "—",
+        }
+        for name, target in plan.mapping.items()
+    ]
+    replaced = {target for target in plan.mapping.values() if target is not None}
+    for name in plan.current_hashes:
+        if name not in replaced:
+            rows.append({
+                "Archivo histórico": "—",
+                "Acción": "Conservar" if name in plan.keep else "Retirar de ACTUAL",
+                "Archivo ACTUAL": name,
+            })
+    st.markdown("### Revisión antes de confirmar")
+    st.dataframe(pd.DataFrame(rows), hide_index=True)
+    st.caption(f"Usuario declarado: {reviewed_actor}. Los archivos históricos no se modifican.")
+    if plan.keep:
+        st.warning(
+            "Se conservarán archivos actuales sin reemplazo: el resultado puede "
+            "combinar períodos. Revisá que sea lo esperado."
+        )
+    if hub_lookup is None or hub_lookup.empty:
+        st.warning("No se pudo comprobar el pivot HUB/AdR. Revisá sus correspondencias antes de continuar.")
+    else:
+        file_keys = set(hub_lookup["__hub_archivo_key__"])
+        missing = [
+            name for name in plan.mapping
+            if normalize_hub_name(name) not in file_keys
+        ]
+        if missing:
+            st.warning(
+                "No se encontró el nombre de estos archivos en el pivot HUB/AdR: "
+                + ", ".join(missing)
+                + ". Aun cuando coincida el nombre, también debe coincidir UMR."
+            )
+        else:
+            st.caption("Los nombres figuran en HUB/AdR; la coincidencia por UMR no se verificó aquí.")
+    with st.form("inventory_promotion_confirm"):
+        confirmed = st.checkbox(
+            "Revisé el mapeo y confirmo la actualización de Inventario ACTUAL"
+        )
+        submit = st.form_submit_button("Convertir en ACTUAL")
+    if submit:
+        if not confirmed:
+            st.error("Confirmá el mapeo antes de actualizar ACTUAL.")
+            return
+        try:
+            with st.spinner("Guardando respaldo y actualizando Inventario ACTUAL..."):
+                promotion_id = promote_inventory(data_dir, plan, reviewed_actor)
+        except (PromotionError, InventoryUploadError, OSError, sqlite3.Error, ValueError) as exc:
+            logger.exception("No se pudo promover Inventario ACTUAL.")
+            st.error(str(exc))
+        else:
+            st.session_state.pop("inventory_promotion_review", None)
+            st.session_state["inventory_management_success"] = (
+                f"Inventario ACTUAL actualizado. Identificador: {promotion_id}. "
+                "El histórico se conserva; el respaldo anterior está registrado."
+            )
+            try:
+                on_change()
+            except (OSError, sqlite3.Error, RuntimeError) as exc:
+                logger.exception("La promoción se guardó, pero falló la actualización de la sesión.")
+                st.session_state["inventory_management_warning"] = (
+                    "La promoción se guardó, pero no se pudo actualizar la sesión: "
+                    f"{exc}. Volvé a cargar el tablero antes de consultar ACTUAL."
+                )
+            else:
+                st.session_state["inventory_management_success"] += (
+                    " Volvé al tablero para consultar ACTUAL: no es necesario presionar "
+                    "'Actualizar Inventario'; los datos se cargarán al volver."
+                )
+            st.rerun()
+
+
+def render_inventory_management(
+    data_dir: Path,
+    hub_lookup: pd.DataFrame,
+    normalize_hub_name: Callable[[str], str],
+    on_change: Callable[[], None],
+) -> None:
+    st.title("Gestión de Inventario")
+    st.caption("La carga crea históricos; la promoción actualiza ACTUAL solo después de una revisión.")
+    success = st.session_state.pop("inventory_management_success", None)
+    if success:
+        st.success(success)
+    warning = st.session_state.pop("inventory_management_warning", None)
+    if warning:
+        st.warning(warning)
+    section = st.radio(
+        "Operación",
+        ["Cargar versión", "Convertir en ACTUAL", "Historial"],
+        horizontal=True,
+        key="inventory_management_section",
+    )
+    if section == "Cargar versión":
+        render_inventory_upload(data_dir, show_history=False)
+    elif section == "Convertir en ACTUAL":
+        _render_promotions(data_dir, hub_lookup, normalize_hub_name, on_change)
+    else:
+        render_inventory_upload(data_dir, history_only=True)
+        st.subheader("Promociones a ACTUAL")
+        try:
+            promotions = list_promotions(data_dir)
+        except (OSError, sqlite3.Error) as exc:
+            logger.exception("No se pudo consultar el historial de promociones.")
+            st.error(f"No se pudo consultar el historial de promociones: {exc}")
+            return
+        if not promotions:
+            st.info("Todavía no hay promociones registradas.")
+        else:
+            st.dataframe(pd.DataFrame(promotions), hide_index=True)

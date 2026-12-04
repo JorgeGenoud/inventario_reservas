@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Modelo DER - App Mapeo Inventario Reservas",
+    "subtitle": "Entidades de datos y relaciones - Epica 356065",
+    "output": "der-mapeo.html",
+    "quality_profile": "showcase",
+    "visual_preset": "blueprint",
+    "viewBox": [2000, 1400]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [0, 0],
+    "cols": 12,
+    "gapX": 40,
+    "gapY": 30,
+    "cellW": 180,
+    "cellH": 100
+  },
+  "components": [
+    {
+      "id": "usuario_datos",
+      "type": "external",
+      "label": "Usuario de Datos",
+      "sublabel": "Declara periodo, lote, promociona",
+      "icon": "person",
+      "pos": [80, 160],
+      "size": [200, 80]
+    },
+    {
+      "id": "usuario_consultor",
+      "type": "external",
+      "label": "Usuario Consultor",
+      "sublabel": "Filtra, visualiza, exporta",
+      "icon": "person",
+      "pos": [80, 1280],
+      "size": [200, 80]
+    },
+    {
+      "id": "inventario_actual",
+      "type": "database",
+      "label": "Inventario ACTUAL",
+      "sublabel": "01-Inventarios/ (fuente de verdad)",
+      "icon": "database",
+      "pos": [480, 240],
+      "size": [220, 100]
+    },
+    {
+      "id": "inventario_historico",
+      "type": "database",
+      "label": "Inventario HISTORICO",
+      "sublabel": "01-Inventarios/HISTORICO/<ano>/<version>",
+      "icon": "database",
+      "pos": [400, 400],
+      "size": [220, 100]
+    },
+    {
+      "id": "carga_inventario",
+      "type": "backend",
+      "label": "Carga de Inventario",
+      "sublabel": "Validacion estructural, lote completo",
+      "icon": "calendar",
+      "pos": [800, 160],
+      "size": [220, 100]
+    },
+    {
+      "id": "promocion_inventario",
+      "type": "backend",
+      "label": "Promocion a ACTUAL",
+      "sublabel": "Mapeo 1:1, respaldos, SHA-256",
+      "icon": "flag",
+      "pos": [950, 320],
+      "size": [220, 100]
+    },
+    {
+      "id": "validacion_sha256",
+      "type": "security",
+      "label": "Validacion SHA-256",
+      "sublabel": "Firmas de origen, pivot HUB/AdR",
+      "icon": "security",
+      "pos": [1300, 320],
+      "size": [220, 100]
+    },
+    {
+      "id": "marcador_interrupcion",
+      "type": "messagebus",
+      "label": "Marcador Interrupcion",
+      "sublabel": ".carga_inventario_en_curso",
+      "icon": "clock",
+      "pos": [1300, 160],
+      "size": [220, 80]
+    },
+    {
+      "id": "historial_sqlite",
+      "type": "database",
+      "label": "Historial SQLite",
+      "sublabel": ".mapeo_ingesta/historial_inventario.sqlite3",
+      "icon": "database",
+      "pos": [800, 480],
+      "size": [220, 80]
+    },
+    {
+      "id": "respaldos_promocion",
+      "type": "cloud",
+      "label": "Respaldos Promocion",
+      "sublabel": ".mapeo_ingesta/respaldos/<id>/",
+      "icon": "cloud",
+      "pos": [1300, 480],
+      "size": [220, 80]
+    },
+    {
+      "id": "pozos_tipo",
+      "type": "database",
+      "label": "Pozos Tipo",
+      "sublabel": "02-Agrupa Pozos/ (SEC/PRMS, curvas)",
+      "icon": "database",
+      "pos": [480, 640],
+      "size": [220, 100]
+    },
+    {
+      "id": "res_rec",
+      "type": "database",
+      "label": "RES-REC Volumenes",
+      "sublabel": "03-RES-REC/ (reservas, recursos)",
+      "icon": "database",
+      "pos": [480, 800],
+      "size": [220, 100]
+    },
+    {
+      "id": "hub_adr_pivot",
+      "type": "database",
+      "label": "Pivot HUB/AdR",
+      "sublabel": "00-Archivos_Pivot/01_Hub y AdR.xlsx",
+      "icon": "database",
+      "pos": [800, 800],
+      "size": [220, 100]
+    },
+    {
+      "id": "plan_anual",
+      "type": "database",
+      "label": "Plan Anual (PA)",
+      "sublabel": "05-PA/DATOS PA.xlsx",
+      "icon": "database",
+      "pos": [1300, 800],
+      "size": [200, 80]
+    },
+    {
+      "id": "poligonos_kmz",
+      "type": "database",
+      "label": "Poligonos KMZ",
+      "sublabel": "04-Poligonos KMZ/ (geometrias)",
+      "icon": "database",
+      "pos": [1300, 960],
+      "size": [200, 80]
+    },
+    {
+      "id": "firmas_cache",
+      "type": "security",
+      "label": "Firmas de Cache",
+      "sublabel": "Metadatos: ruta, nombre, tamaño, mtime_ns",
+      "icon": "security",
+      "pos": [1550, 800],
+      "size": [220, 100]
+    },
+    {
+      "id": "cache_pkl",
+      "type": "cloud",
+      "label": "Cache Persistente (.pkl)",
+      "sublabel": ".cache_mapa_inventario/ + .mapeo_ingesta/",
+      "icon": "cloud",
+      "pos": [1550, 960],
+      "size": [220, 100]
+    },
+    {
+      "id": "session_state",
+      "type": "backend",
+      "label": "Estado Sesion (41 keys)",
+      "sublabel": "st.session_state - navegacion, filtros, datos",
+      "icon": "calendar",
+      "pos": [480, 1120],
+      "size": [220, 100]
+    },
+    {
+      "id": "motor_exportacion",
+      "type": "backend",
+      "label": "Motores Exportacion",
+      "sublabel": "openpyxl, pandas, pyxlsb, BytesIO",
+      "icon": "briefcase",
+      "pos": [80, 1120],
+      "size": [220, 100]
+    },
+    {
+      "id": "settings_config",
+      "type": "backend",
+      "label": "Configuracion (AppSettings)",
+      "sublabel": "MAPEO_DATA_DIR, MAPEO_CACHE_DIR, defaults",
+      "icon": "briefcase",
+      "pos": [80, 480],
+      "size": [220, 80]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Dominio: Inventario (Carga y Promocion)",
+      "wraps": ["inventario_actual", "inventario_historico", "carga_inventario", "promocion_inventario", "validacion_sha256", "marcador_interrupcion", "historial_sqlite", "respaldos_promocion"],
+      "pad": 30
+    },
+    {
+      "kind": "region",
+      "label": "Dominio: Datos Tecnicos de Referencia",
+      "wraps": ["pozos_tipo", "res_rec", "hub_adr_pivot", "plan_anual", "poligonos_kmz"],
+      "pad": 30
+    },
+    {
+      "kind": "region",
+      "label": "Infraestructura: Cache y Configuracion",
+      "wraps": ["firmas_cache", "cache_pkl", "session_state", "settings_config"],
+      "pad": 30
+    },
+    {
+      "kind": "region",
+      "label": "Actores y Exportacion",
+      "wraps": ["usuario_datos", "usuario_consultor", "motor_exportacion"],
+      "pad": 30
+    }
+  ],
+  "connections": [
+    {
+      "id": "usuario_carga",
+      "from": "usuario_datos",
+      "to": "carga_inventario",
+      "label": "Selecciona archivos, declara periodo/lote",
+      "variant": "emphasis"
+    },
+    {
+      "id": "carga_valida",
+      "from": "carga_inventario",
+      "to": "inventario_historico",
+      "label": "Guarda en HISTORICO/<ano>/<version>",
+      "variant": "default",
+      "labelAt": [703, 354]
+    },
+    {
+      "id": "carga_marcador",
+      "from": "carga_inventario",
+      "to": "marcador_interrupcion",
+      "label": "Crea .carga_inventario_en_curso",
+      "variant": "dashed",
+      "labelDy": -40
+    },
+    {
+      "id": "carga_historial",
+      "from": "carga_inventario",
+      "to": "historial_sqlite",
+      "label": "Registra intento de carga",
+      "variant": "default",
+      "labelAt": [910, 274]
+    },
+    {
+      "id": "usuario_promociona",
+      "from": "usuario_datos",
+      "to": "promocion_inventario",
+      "label": "Elige version, mapea libros, confirma",
+      "variant": "emphasis"
+    },
+    {
+      "id": "promocion_lee_historico",
+      "from": "promocion_inventario",
+      "to": "inventario_historico",
+      "label": "Lee libros historicos seleccionados",
+      "variant": "default",
+      "labelAt": [909, 434]
+    },
+    {
+      "id": "promocion_actualiza_actual",
+      "from": "promocion_inventario",
+      "to": "inventario_actual",
+      "label": "Publica copias (nombres historicos)",
+      "variant": "emphasis",
+      "labelAt": [880, 274]
+    },
+    {
+      "id": "promocion_respaldos",
+      "from": "promocion_inventario",
+      "to": "respaldos_promocion",
+      "label": "Guarda respaldo ACTUAL anterior",
+      "variant": "default"
+    },
+    {
+      "id": "promocion_sha256",
+      "from": "promocion_inventario",
+      "to": "validacion_sha256",
+      "label": "Verifica firmas contra pivot HUB/AdR",
+      "variant": "security",
+      "labelAt": [1194, 434]
+    },
+    {
+      "id": "promocion_historial",
+      "from": "promocion_inventario",
+      "to": "historial_sqlite",
+      "label": "Registra resultado promocion",
+      "variant": "default"
+    },
+    {
+      "id": "recuperacion_marcador",
+      "from": "marcador_interrupcion",
+      "to": "promocion_inventario",
+      "label": "Recupera promocion interrumpida",
+      "variant": "dashed"
+    },
+    {
+      "id": "pivot_valida_nombre",
+      "from": "validacion_sha256",
+      "to": "hub_adr_pivot",
+      "label": "Comprueba claves validas (nombre + UMR)",
+      "variant": "security"
+    },
+    {
+      "id": "consultor_selecciona",
+      "from": "usuario_consultor",
+      "to": "inventario_actual",
+      "label": "Selecciona ACTUAL o HISTORICO",
+      "variant": "emphasis"
+    },
+    {
+      "id": "consultor_filtros",
+      "from": "usuario_consultor",
+      "to": "session_state",
+      "label": "Aplica filtros (HUB, AdR, fluido, etc.)",
+      "variant": "default"
+    },
+    {
+      "id": "inventario_enriquece_hub",
+      "from": "inventario_actual",
+      "to": "hub_adr_pivot",
+      "label": "Cruza por nombre archivo + UMR ID",
+      "variant": "default"
+    },
+    {
+      "id": "inventario_usa_pozos_tipo",
+      "from": "inventario_actual",
+      "to": "pozos_tipo",
+      "label": "Consolida parametros SEC/PRMS",
+      "variant": "default"
+    },
+    {
+      "id": "inventario_usa_resrec",
+      "from": "inventario_actual",
+      "to": "res_rec",
+      "label": "Suma volumenes reservas/recursos",
+      "variant": "default"
+    },
+    {
+      "id": "inventario_usa_pa",
+      "from": "inventario_actual",
+      "to": "plan_anual",
+      "label": "Cruce con Plan Anual",
+      "variant": "default"
+    },
+    {
+      "id": "mapa_usa_poligonos",
+      "from": "inventario_actual",
+      "to": "poligonos_kmz",
+      "label": "Capas geograficas en mapa",
+      "variant": "default"
+    },
+    {
+      "id": "firmas_validan_cache",
+      "from": "firmas_cache",
+      "to": "cache_pkl",
+      "label": "Invalidan/validan cache .pkl",
+      "variant": "security"
+    },
+    {
+      "id": "cache_almacena_datos",
+      "from": "cache_pkl",
+      "to": "inventario_actual",
+      "label": "Serializa DataFrames procesados",
+      "variant": "dashed"
+    },
+    {
+      "id": "settings_rutas",
+      "from": "settings_config",
+      "to": "inventario_actual",
+      "label": "Resuelve rutas de datos (data_dir)",
+      "variant": "default"
+    },
+    {
+      "id": "exportacion_genera",
+      "from": "motor_exportacion",
+      "to": "usuario_consultor",
+      "label": "Descarga 14 Excel + 2 TXT",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Flujo Principal: Carga -> Historial -> Promocion",
+      "items": [
+        "Usuario declara lote -> Validacion estructural -> Guarda en HISTORICO",
+        "Usuario elige version historica -> Mapea libros 1:1 -> Promueve a ACTUAL",
+        "SHA-256 verifica integridad -> Respaldos -> Registra en SQLite"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Entidades de Datos Tecnicos (Solo Lectura para Consulta)",
+      "items": [
+        "Pozos Tipo: curvas SEC/PRMS, parametros de conversion",
+        "RES-REC: volumenes por fluido y categoria",
+        "HUB/AdR: pivot de enriquecimiento (clave: nombre archivo + UMR)",
+        "Plan Anual: cruce con inventario",
+        "Poligonos KMZ: geometrias para visualizacion en mapa"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Integridad y Recuperacion",
+      "items": [
+        "Marcador .carga_inventario_en_curso detecta interrupciones",
+        "Recuperacion guiada restaura ACTUAL anterior desde respaldos",
+        "Firmas de cache (nombre, tamaño, mtime) invalidan .pkl stale",
+        "SHA-256 en promocion advierte (no bloquea) nombres no en pivot"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Configuracion y Estado",
+      "items": [
+        "AppSettings: MAPEO_DATA_DIR (override), default = raiz proyecto",
+        "7 variables de entorno mapeadas en RELEVAMIENTO_config.md",
+        "41 keys session_state: navegacion, filtros, datos, version seleccionada",
+        "Cache .pkl en .cache_mapa_inventario/ y .mapeo_ingesta/"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+from __future__ import annotations
+
+import hashlib
+import logging
+from pathlib import Path
+
+import pandas as pd
+
+from src.cache.pickle_store import load_pickle_cache, save_pickle_cache
+from src.cache.source_signatures import (
+    SourceSignature,
+    build_pozos_tipo_signature,
+    build_source_signature,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _ensure_cache_dir(cache_dir: str | Path) -> Path:
+    path = Path(cache_dir)
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        logger.exception("No se pudo crear la carpeta de caché local: %s", path)
+    return path
+
+
+def inventory_source_signature(excel_path: str | Path) -> SourceSignature:
+    """Build and log the metadata signature used by inventory-related caches.
+
+    Args:
+        excel_path: Inventory workbook or source folder.
+
+    Returns:
+        Metadata signature for the source.
+
+    Raises:
+        OSError: If source metadata cannot be read.
+        ValueError: If the source exists but is neither a file nor a directory.
+    """
+    try:
+        return build_source_signature(excel_path)
+    except OSError:
+        logger.exception(
+            "No se pudo calcular la firma de la fuente de inventario: %s",
+            excel_path,
+        )
+        raise
+
+
+def _source_path_hash(excel_path: str | Path) -> str:
+    return hashlib.md5(
+        str(Path(excel_path)).encode("utf-8", errors="ignore")
+    ).hexdigest()[:12]
+
+
+def inventory_disk_cache_file(
+    excel_path: str | Path,
+    cache_dir: str | Path,
+) -> Path:
+    """Return the persistent cache path for normalized inventory data.
+
+    Args:
+        excel_path: Inventory workbook or source folder.
+        cache_dir: Root directory for persistent application caches.
+
+    Returns:
+        Path containing the source-specific inventory cache key.
+    """
+    signature = inventory_source_signature(excel_path)
+    path_hash = _source_path_hash(excel_path)
+    return _ensure_cache_dir(cache_dir) / (
+        f"inventory_v2_umr_id_{path_hash}_{signature['digest']}.pkl"
+    )
+
+
+def load_inventory_disk_cache(
+    excel_path: str | Path,
+    cache_dir: str | Path,
+) -> tuple[pd.DataFrame | None, pd.DataFrame | None, bool, str]:
+    """Load cached inventory data when its payload contains valid dataframes.
+
+    Args:
+        excel_path: Inventory workbook or source folder.
+        cache_dir: Root directory for persistent application caches.
+
+    Returns:
+        Wells dataframe, polygon dataframe, hit flag, and cache path.
+    """
+    cache_file = inventory_disk_cache_file(excel_path, cache_dir)
+    if not cache_file.exists():
+        return None, None, False, str(cache_file)
+
+    try:
+        payload = load_pickle_cache(cache_file)
+        wells_df = payload.get("wells_df")
+        polygon_df = payload.get("polygon_df")
+        if isinstance(wells_df, pd.DataFrame) and isinstance(
+            polygon_df, pd.DataFrame
+        ):
+            return wells_df, polygon_df, True, str(cache_file)
+    except Exception:
+        logger.warning(
+            "No se pudo leer la caché de inventario %s; se volverá a cargar la fuente.",
+            cache_file,
+            exc_info=True,
+        )
+
+    return None, None, False, str(cache_file)
+
+
+def save_inventory_disk_cache(
+    excel_path: str | Path,
+    cache_dir: str | Path,
+    wells_df: pd.DataFrame,
+    polygon_df: pd.DataFrame,
+) -> str | None:
+    """Persist normalized inventory data without interrupting source loading.
+
+    Args:
+        excel_path: Inventory workbook or source folder.
+        cache_dir: Root directory for persistent application caches.
+        wells_df: Normalized inventory wells.
+        polygon_df: Inventory polygon coordinates.
+
+    Returns:
+        Cache path when saved, or ``None`` when the cache could not be saved.
+    """
+    cache_file = inventory_disk_cache_file(excel_path, cache_dir)
+    try:
+        payload = {
+            "created_at": pd.Timestamp.now().isoformat(),
+            "source_signature": inventory_source_signature(excel_path),
+            "wells_df": wells_df,
+            "polygon_df": polygon_df,
+        }
+        save_pickle_cache(payload, cache_file)
+        return str(cache_file)
+    except Exception:
+        logger.warning(
+            "No se pudo guardar la caché de inventario %s; se continuará sin caché persistente.",
+            cache_file,
+            exc_info=True,
+        )
+        return None
+
+
+def pozos_tipo_disk_cache_file(
+    excel_path: str | Path,
+    cache_dir: str | Path,
+) -> Path:
+    """Return the persistent cache path for consolidated Pozos Tipo data.
+
+    Args:
+        excel_path: Inventory workbook or source folder used by consolidation.
+        cache_dir: Root directory for persistent application caches.
+
+    Returns:
+        Path containing the source-specific Pozos Tipo cache key.
+    """
+    signature = build_pozos_tipo_signature(excel_path)
+    path_hash = _source_path_hash(excel_path)
+    return _ensure_cache_dir(cache_dir) / (
+        f"pozos_tipo_v2_{path_hash}_{signature}.pkl"
+    )
+
+
+def load_pozos_tipo_disk_cache(
+    excel_path: str | Path,
+    cache_dir: str | Path,
+) -> tuple[pd.DataFrame | None, bool, str]:
+    """Load cached Pozos Tipo data when the payload contains a dataframe.
+
+    Args:
+        excel_path: Inventory workbook or source folder used by consolidation.
+        cache_dir: Root directory for persistent application caches.
+
+    Returns:
+        Pozos Tipo dataframe, hit flag, and cache path.
+    """
+    cache_file = pozos_tipo_disk_cache_file(excel_path, cache_dir)
+    if not cache_file.exists():
+        return None, False, str(cache_file)
+
+    try:
+        payload = load_pickle_cache(cache_file)
+        df_pt = payload.get("pozos_tipo_df")
+        if isinstance(df_pt, pd.DataFrame):
+            return df_pt, True, str(cache_file)
+    except Exception:
+        logger.warning(
+            "No se pudo leer la caché de Pozos Tipo %s; se volverá a consolidar la fuente.",
+            cache_file,
+            exc_info=True,
+        )
+
+    return None, False, str(cache_file)
+
+
+def save_pozos_tipo_disk_cache(
+    excel_path: str | Path,
+    cache_dir: str | Path,
+    df_pt: pd.DataFrame,
+) -> str | None:
+    """Persist consolidated Pozos Tipo data without interrupting loading.
+
+    Args:
+        excel_path: Inventory workbook or source folder used by consolidation.
+        cache_dir: Root directory for persistent application caches.
+        df_pt: Consolidated Pozos Tipo dataframe.
+
+    Returns:
+        Cache path when saved, or ``None`` when the cache could not be saved.
+    """
+    cache_file = pozos_tipo_disk_cache_file(excel_path, cache_dir)
+    try:
+        payload = {
+            "created_at": pd.Timestamp.now().isoformat(),
+            "source_signature": inventory_source_signature(excel_path),
+            "pozos_tipo_df": df_pt,
+            "pozos_tipo_source_digest": build_pozos_tipo_signature(excel_path),
+        }
+        save_pickle_cache(payload, cache_file)
+        return str(cache_file)
+    except Exception:
+        logger.warning(
+            "No se pudo guardar la caché de Pozos Tipo %s; se continuará sin caché persistente.",
+            cache_file,
+            exc_info=True,
+        )
+        return None
+
+
+def clear_inventory_disk_cache(cache_dir: str | Path) -> None:
+    """Delete only persistent inventory and Pozos Tipo cache files.
+
+    Args:
+        cache_dir: Root directory for persistent application caches.
+    """
+    resolved_cache_dir = _ensure_cache_dir(cache_dir)
+    for pattern in ("inventory_*.pkl", "pozos_tipo_*.pkl"):
+        for cache_file in resolved_cache_dir.glob(pattern):
+            try:
+                cache_file.unlink()
+            except OSError:
+                logger.exception(
+                    "No se pudo eliminar la caché persistente: %s",
+                    cache_file,
+                )

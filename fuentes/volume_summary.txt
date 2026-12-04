@@ -1,0 +1,298 @@
+"""Pure data preparation for RES-REC volume summaries."""
+
+import re
+from collections.abc import Sequence
+from typing import Any
+
+import pandas as pd
+
+
+RESREC_PRODUCT_COL_CANDIDATES = [
+    # Prefer descriptive labels; coded columns are fallbacks.
+    "Fluido",
+    "Producto",
+    "Descripción de Fluido",
+    "Descripcion de Fluido",
+    "Nombre de Fluido",
+    "Nombre Fluido",
+    "Tipo de Fluido",
+    "Fluido Descripción",
+    "Fluido Descripcion",
+    "Liquido o Gas",
+    "Líquido o Gas",
+    "Código de Fluido",
+    "Codigo de Fluido",
+]
+
+RESREC_CATEGORY_COL_CANDIDATES = [
+    # Prefer explicit reserve-category columns.
+    "Categoría Reservas",
+    "Categoria Reservas",
+    "Cat. RES",
+    "Cat RES",
+    "Cat_RES",
+    "CAT_RES",
+    "CatRes",
+    "Categoria RES",
+    "Categoría RES",
+    "Categoría de Reservas",
+    "Categoria de Reservas",
+    "Categoría de Reserva",
+    "Categoria de Reserva",
+    "Categoria",
+    "Categoría",
+    "Clase RES",
+    "Clase Reserva",
+    # `Tipo_res` is last because it can contain generic values such as S/C.
+    "Tipo_res",
+    "Tipo Res",
+]
+
+RESREC_ZERO_TOL = 0.005
+
+
+def normalize_resrec_group(value: object) -> str:
+    """Normalize Res/Rec labels while preserving other group names."""
+    text = str(value or "").strip()
+    text_upper = text.upper()
+
+    if text_upper in ["RES", "RESERVA", "RESERVAS"]:
+        return "Res"
+
+    if text_upper in ["REC", "RECURSO", "RECURSOS"]:
+        return "Rec"
+
+    return text
+
+
+def normalize_column_key_for_match(column: object) -> str:
+    """Normalize a column label for tolerant RES-REC column matching."""
+    text = str(column or "").strip().upper()
+    text = text.replace("Á", "A").replace("É", "E").replace("Í", "I")
+    text = text.replace("Ó", "O").replace("Ú", "U").replace("Ñ", "N")
+    return re.sub(r"[^A-Z0-9]", "", text)
+
+
+def find_resrec_column(
+    dataframe: pd.DataFrame | None,
+    candidates: Sequence[str],
+) -> str | None:
+    """Find a dataframe column using normalized candidate labels."""
+    if dataframe is None or dataframe.empty:
+        return None
+
+    columns_by_normalized_key = {
+        normalize_column_key_for_match(column): column
+        for column in dataframe.columns
+    }
+
+    for candidate in candidates:
+        normalized_key = normalize_column_key_for_match(candidate)
+
+        if normalized_key in columns_by_normalized_key:
+            return columns_by_normalized_key[normalized_key]
+
+    return None
+
+
+def build_resrec_volume_summary(
+    dataframe: pd.DataFrame | None,
+    volume_column: str,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Aggregate RES-REC volumes by area, Res/Rec, category, and product.
+
+    Args:
+        dataframe: Source RES-REC rows.
+        volume_column: Selected volume column to aggregate.
+
+    Returns:
+        The grouped dataframe and a diagnostic mapping. Error results contain
+        only ``error``; successful results also include detected columns and
+        an optional category warning.
+    """
+    if dataframe is None or dataframe.empty:
+        return pd.DataFrame(), {
+            "error": "Sin datos RES-REC para resumir."
+        }
+
+    product_column = find_resrec_column(
+        dataframe,
+        RESREC_PRODUCT_COL_CANDIDATES,
+    )
+
+    if product_column is None:
+        return pd.DataFrame(), {
+            "error": (
+                "No se encontró una columna de producto/fluido. "
+                "Columnas esperadas: Código de Fluido, Fluido, Producto o similar."
+            )
+        }
+
+    if volume_column not in dataframe.columns:
+        return pd.DataFrame(), {
+            "error": f"No existe la columna de volumen seleccionada: {volume_column}"
+        }
+
+    area_column = None
+
+    for candidate in [
+        "AdR_Inventario",
+        "Área de Reservas",
+        "Area_Inventario",
+        "Area",
+    ]:
+        if candidate in dataframe.columns:
+            area_column = candidate
+            break
+
+    if area_column is None:
+        return pd.DataFrame(), {
+            "error": "No se encontró columna de AdR / Área para agrupar."
+        }
+
+    resrec_column = find_resrec_column(
+        dataframe,
+        ["ResRec", "Res Rec", "Res-ReC"],
+    )
+
+    if resrec_column is None:
+        return pd.DataFrame(), {
+            "error": "No se encontró columna ResRec."
+        }
+
+    category_column = find_resrec_column(
+        dataframe,
+        RESREC_CATEGORY_COL_CANDIDATES,
+    )
+
+    if category_column is None:
+        return pd.DataFrame(), {
+            "error": (
+                "No se encontró columna de categoría RES. "
+                "Columnas esperadas: Cat. RES, Categoría RES, CatRes, Tipo_res o similar."
+            )
+        }
+
+    category_preview_values = (
+        dataframe[category_column]
+        .dropna()
+        .astype(str)
+        .str.strip()
+        .unique()
+        .tolist()
+    )
+    category_preview_values_upper = {
+        str(value).upper()
+        for value in category_preview_values
+    }
+    category_warning = None
+
+    if category_preview_values_upper and category_preview_values_upper.issubset(
+        {"S", "C", "S/C", "SC"}
+    ):
+        category_warning = (
+            f"La columna detectada como categoría fue '{category_column}', "
+            "pero sus valores parecen genéricos. Revisar si existe otra columna "
+            "tipo 'Cat. RES' o 'Categoría RES'."
+        )
+
+    work = dataframe[
+        [
+            area_column,
+            resrec_column,
+            category_column,
+            product_column,
+            volume_column,
+        ]
+    ].copy()
+    work = work.rename(
+        columns={
+            area_column: "__adr__",
+            resrec_column: "__resrec__",
+            category_column: "__cat__",
+            product_column: "__product__",
+            volume_column: "__volume__",
+        }
+    )
+
+    for column in ["__adr__", "__resrec__", "__cat__", "__product__"]:
+        work[column] = (
+            work[column]
+            .fillna("(vacío)")
+            .astype(str)
+            .str.strip()
+            .replace("", "(vacío)")
+        )
+
+    work["__resrec__"] = work["__resrec__"].map(normalize_resrec_group)
+    work["__volume__"] = pd.to_numeric(
+        work["__volume__"],
+        errors="coerce",
+    ).fillna(0)
+
+    grouped = (
+        work
+        .groupby(
+            [
+                "__adr__",
+                "__resrec__",
+                "__cat__",
+                "__product__",
+            ],
+            dropna=False,
+        )["__volume__"]
+        .sum()
+        .reset_index()
+    )
+    grouped["__volume__"] = pd.to_numeric(
+        grouped["__volume__"],
+        errors="coerce",
+    ).fillna(0)
+    grouped = grouped[
+        grouped["__volume__"].abs() >= RESREC_ZERO_TOL
+    ].copy()
+
+    if not grouped.empty:
+        category_totals = (
+            grouped
+            .groupby(
+                [
+                    "__adr__",
+                    "__resrec__",
+                    "__cat__",
+                ],
+                dropna=False,
+            )["__volume__"]
+            .apply(lambda values: values.abs().sum())
+            .reset_index(name="__abs_total__")
+        )
+        category_totals = category_totals[
+            category_totals["__abs_total__"] >= RESREC_ZERO_TOL
+        ]
+        valid_category_keys = set(
+            zip(
+                category_totals["__adr__"].astype(str),
+                category_totals["__resrec__"].astype(str),
+                category_totals["__cat__"].astype(str),
+            )
+        )
+        grouped_keys = pd.MultiIndex.from_arrays(
+            [
+                grouped["__adr__"].astype(str),
+                grouped["__resrec__"].astype(str),
+                grouped["__cat__"].astype(str),
+            ]
+        )
+        grouped = grouped[
+            grouped_keys.isin(list(valid_category_keys))
+        ].copy()
+
+    return grouped.reset_index(drop=True), {
+        "error": None,
+        "warning": category_warning,
+        "adr_col": area_column,
+        "resrec_col": resrec_column,
+        "cat_col": category_column,
+        "product_col": product_column,
+        "volume_col": volume_column,
+    }

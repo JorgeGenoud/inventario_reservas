@@ -1,0 +1,27 @@
+﻿Etapa,Segundos
+Tiempo no medido / otras secciones,31.76
+Preparacion Volumenes Tecnicos,10.635
+Mapeo - tab Mapa completo,8.143
+Base Pozos Tipo preparada,2
+PT - filtros y merge curvas,0.628
+PT cache figuras - disco,0.599
+PT - preparación curvas,0.507
+st.plotly_chart mapa,0.376
+Carga inventario,0.375
+Mapa EUR - construcción figuras,0.342
+Aplicación filtros,0.328
+Mapa GOR PoTi - construcción figura,0.322
+Carga Pozos Tipo,0.287
+PT - variante unidad/escenario,0.086
+Opciones filtros,0.073
+Resumen cambios - tabla,0.055
+PT - render Plotly curvas,0.046
+Mapa EUR - render Plotly,0.043
+Filtro base RES-REC por UMR ID,0.04
+Construcción view_df,0.036
+Carga base RES-REC,0.019
+Mapa GOR PoTi - render Plotly,0.01
+Carga base Volumenes Tecnicos - memoria,0.002
+Mapeo - tab Gun Barrel omitido,0.001
+Mapeo - tab Gun Barrel completo,0.001
+PT - figuras curvas desde cache,0

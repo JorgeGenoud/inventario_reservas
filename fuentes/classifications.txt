@@ -1,0 +1,616 @@
+"""Category, landing, and well-level classification conventions."""
+
+import pandas as pd
+
+from src.plots.gun_barrel_plot import DEFAULT_GUN_LANDING_ORDER
+from src.plots.map_plot import (
+    DEFAULT_CATEGORY_COLORS,
+    DEFAULT_LANDING_COLORS,
+    FALLBACK_COLORS,
+)
+
+# =====================================================
+# PALETA CATEGÓRICA DE ALTO CONTRASTE
+# =====================================================
+# Acá configurás los colores automáticos para AREA / POTI / AÑO.
+# Se aplica in-place para que build_map_figure use estos mismos colores.
+ENHANCED_FALLBACK_COLORS = [
+    "#0072B2",  # azul fuerte
+    "#E69F00",  # naranja
+    "#009E73",  # verde
+    "#D55E00",  # rojo/naranja
+    "#CC79A7",  # magenta
+    "#56B4E9",  # celeste
+    "#F0E442",  # amarillo
+    "#7F3C8D",  # violeta oscuro
+    "#11A579",  # verde petróleo
+    "#3969AC",  # azul acero
+    "#E73F74",  # rosa fuerte
+    "#80BA5A",  # verde claro
+    "#E68310",  # naranja oscuro
+    "#008695",  # teal
+    "#CF1C90",  # fucsia
+    "#F97B72",  # salmón
+    "#4B4B8F",  # índigo
+    "#A5AA99",  # gris oliva
+    "#000000",  # negro
+    "#F2B701",  # dorado
+]
+
+# =====================================================
+# ORDEN Y COLORES CAT_RES / CAT_PRMS
+# =====================================================
+# Orden oficial para categorías.
+# Se usa para ordenar leyendas y mantener consistencia visual.
+CAT_RES_ORDER = [
+    "PD",
+    "CDEP",
+    "PDNP",
+    "CDNP",
+    "PND",
+    "CND",
+    "PRO",
+    "POS",
+    "PND_J",
+    "PRO_J",
+    "POS_J",
+    "C1",
+    "C2",
+    "C3",
+    "C1_P",
+    "C1-P",
+    "C2_P",
+    "C2-P",
+    "C3_P",
+    "C3-P",
+    "C1_E",
+    "C2_E",
+    "C3_E",
+    "C1_NV",
+    "U1",
+    "C2_NV",
+    "U2",
+    "C3_NV",
+    "U3",
+    "C1_SD",
+    "C1-SD",
+    "C2_SD",
+    "C2-SD",
+    "C3_SD",
+    "C3-SD",
+    "UPS",
+    "RecProsp",
+]
+
+CAT_RES_COLORS_OIL = {
+    "PD": "#A3FF73",
+    "CDEP": "#A3FF73",
+    "PDNP": "#A3FF73",
+    "CDNP": "#A3FF73",
+    "PND": "#00A884",
+    "CND": "#00A884",
+    "PRO": "#A8A800",
+    "POS": "#E9FFBE",
+    "PND_J": "#00A884",
+    "PRO_J": "#A8A800",
+    "POS_J": "#E9FFBE",
+    "C1": "#686868",
+    "C2": "#B2B2B2",
+    "C3": "#E1E1E1",
+    "C1_P": "#8C4A2F",
+    "C1-P": "#8C4A2F",
+    "C2_P": "#C97A40",
+    "C2-P": "#C97A40",
+    "C3_P": "#E8B07A",
+    "C3-P": "#E8B07A",
+    "C1_E": "#686868",
+    "C2_E": "#B2B2B2",
+    "C3_E": "#E1E1E1",
+    "C1_NV": "#393939",
+    "U1": "#393939",
+    "C2_NV": "#808080",
+    "U2": "#808080",
+    "C3_NV": "#BFBFBF",
+    "U3": "#E1E1E1",
+    "C1_SD": "#393939",
+    "C1-SD": "#393939",
+    "C2_SD": "#808080",
+    "C2-SD": "#808080",
+    "C3_SD": "#E1E1E1",
+    "C3-SD": "#E1E1E1",
+    "UPS": "#FFFFFF",
+    "RecProsp": "#E1E1E1",
+}
+
+CAT_RES_COLORS_GAS = {
+    "PD": "#FFBEBE",
+    "CDEP": "#FFBEBE",
+    "PDNP": "#FFBEBE",
+    "CDNP": "#FFBEBE",
+    "PND": "#E64C00",
+    "CND": "#E64C00",
+    "PRO": "#FFAA00",
+    "POS": "#FFEBAF",
+    "PND_J": "#E64C00",
+    "PRO_J": "#FFAA00",
+    "POS_J": "#FFEBAF",
+    "C1": "#6677CD",
+    "C2": "#9EBBD7",
+    "C3": "#BEE8FF",
+    "C1_P": "#6677CD",
+    "C1-P": "#6677CD",
+    "C2_P": "#9EBBD7",
+    "C2-P": "#9EBBD7",
+    "C3_P": "#BEE8FF",
+    "C3-P": "#BEE8FF",
+    "C1_E": "#6677CD",
+    "C2_E": "#9EBBD7",
+    "C3_E": "#BEE8FF",
+    "C1_NV": "#6677CD",
+    "U1": "#6677CD",
+    "C2_NV": "#9EBBD7",
+    "U2": "#9EBBD7",
+    "C3_NV": "#BEE8FF",
+    "U3": "#BEE8FF",
+    "C1_SD": "#393939",
+    "C1-SD": "#393939",
+    "C2_SD": "#808080",
+    "C2-SD": "#808080",
+    "C3_SD": "#E1E1E1",
+    "C3-SD": "#E1E1E1",
+    "UPS": "#FFFFFF",
+    "RecProsp": "#BEE8FF",
+}
+
+# Paleta base histórica.
+# Se mantiene como fallback para casos donde no haya Fluido Principal.
+CAT_RES_COLORS = CAT_RES_COLORS_OIL.copy()
+
+# Claves visuales combinadas para CAT_RES por fluido.
+# La leyenda queda del tipo:
+# Oil | PD
+# Gas | PD
+CAT_RES_FLUID_ORDER = []
+
+for cat in CAT_RES_ORDER:
+    CAT_RES_FLUID_ORDER.append(f"Oil | {cat}")
+    CAT_RES_FLUID_ORDER.append(f"Gas | {cat}")
+
+CAT_RES_FLUID_COLORS = {}
+
+for cat in CAT_RES_ORDER:
+    CAT_RES_FLUID_COLORS[f"Oil | {cat}"] = CAT_RES_COLORS_OIL.get(
+        cat,
+        CAT_RES_UNKNOWN_COLOR if "CAT_RES_UNKNOWN_COLOR" in globals() else "#A5A5A5"
+    )
+
+    CAT_RES_FLUID_COLORS[f"Gas | {cat}"] = CAT_RES_COLORS_GAS.get(
+        cat,
+        CAT_RES_UNKNOWN_COLOR if "CAT_RES_UNKNOWN_COLOR" in globals() else "#A5A5A5"
+    )
+
+CAT_RES_UNKNOWN_COLOR = "#A5A5A5"
+
+def _cat_res_sort_token(value):
+    """
+    Token de orden para categorías simples y combinadas.
+
+    Soporta:
+    - PD
+    - PND
+    - Oil | PD
+    - Gas | PD
+    """
+
+    txt = str(value).strip()
+
+    if " | " in txt:
+        fluid, cat = txt.split(" | ", 1)
+        fluid = fluid.strip()
+        cat = cat.strip()
+
+        fluid_order = {
+            "Oil": 0,
+            "Gas": 1,
+        }.get(fluid, 9)
+
+    else:
+        cat = txt
+        fluid_order = 0
+
+    cat_order = {
+        c: i
+        for i, c in enumerate(CAT_RES_ORDER)
+    }.get(cat, 9999)
+
+    return f"{cat_order:04d}_{fluid_order:02d}_{txt}"
+
+
+def _cat_res_activity_sort_token(value):
+    """
+    Orden específico para el gráfico de Actividad por Año.
+
+    Objetivo:
+    - Mostrar primero todas las categorías Oil en horizontal.
+    - Luego todas las categorías Gas en horizontal.
+    - Dentro de cada fluido, respetar CAT_RES_ORDER.
+    - No agrega categorías inexistentes.
+    """
+
+    txt = str(value).strip()
+
+    if " | " in txt:
+        fluid, cat = txt.split(" | ", 1)
+        fluid = fluid.strip()
+        cat = cat.strip()
+    else:
+        fluid = ""
+        cat = txt
+
+    fluid_order = {
+        "Oil": 0,
+        "Gas": 1,
+    }.get(fluid, 9)
+
+    cat_order = {
+        c: i
+        for i, c in enumerate(CAT_RES_ORDER)
+    }.get(cat, 9999)
+
+    return f"{fluid_order:02d}_{cat_order:04d}_{txt}"
+
+
+
+def _norm_fluido_principal_for_color(value):
+    """
+    Normaliza Fluido Principal para color por CAT_RES.
+
+    Regla:
+    - Si contiene GAS -> Gas
+    - Si contiene OIL / OI / PETROLEO / PETRÓLEO -> Oil
+    - Si no reconoce -> Oil como fallback conservador
+    """
+
+    if pd.isna(value):
+        return "Oil"
+
+    txt = str(value).strip().upper()
+
+    if "GAS" in txt:
+        return "Gas"
+
+    if (
+        "OIL" in txt
+        or txt in ["OI", "O"]
+        or "PETROLEO" in txt
+        or "PETRÓLEO" in txt
+    ):
+        return "Oil"
+
+    return "Oil"
+
+
+def _build_cat_res_fluid_key_series(df: pd.DataFrame, cat_col: str):
+    """
+    Construye clave visual:
+    Fluido Principal | Categoría
+
+    Ejemplo:
+    Oil | PND
+    Gas | PD
+
+    Se usa solo para color_mode == CAT_RES.
+    """
+
+    if df is None or df.empty or cat_col not in df.columns:
+        return pd.Series([], dtype="object")
+
+    cat_series = (
+        df[cat_col]
+        .fillna("(vacío)")
+        .astype(str)
+        .str.strip()
+    )
+
+    if "Fluido Principal" not in df.columns:
+        return cat_series
+
+    fluid_series = (
+        df["Fluido Principal"]
+        .map(_norm_fluido_principal_for_color)
+        .astype(str)
+    )
+
+    return fluid_series + " | " + cat_series
+
+
+def _get_cat_res_color_ref(values=None):
+    """
+    Paleta CAT_RES consistente para mapa y leyenda.
+
+    Soporta:
+    - Categorías simples: PD, PND, C1...
+    - Categorías por fluido: Oil | PD, Gas | PD...
+    """
+
+    color_ref = {}
+
+    # Fallback histórico por categoría simple.
+    color_ref.update(CAT_RES_COLORS)
+
+    # Nueva lógica por fluido + categoría.
+    color_ref.update(CAT_RES_FLUID_COLORS)
+
+    if values is not None:
+        for v in values:
+            txt = str(v).strip()
+
+            if txt == "" or txt.lower() in ["nan", "none"]:
+                txt = "(vacío)"
+
+            if txt in color_ref:
+                continue
+
+            # Si viene como Oil | Categoria o Gas | Categoria
+            if " | " in txt:
+                fluid, cat = txt.split(" | ", 1)
+                fluid = fluid.strip()
+                cat = cat.strip()
+
+                if fluid == "Gas":
+                    color_ref[txt] = CAT_RES_COLORS_GAS.get(
+                        cat,
+                        CAT_RES_UNKNOWN_COLOR
+                    )
+                else:
+                    color_ref[txt] = CAT_RES_COLORS_OIL.get(
+                        cat,
+                        CAT_RES_UNKNOWN_COLOR
+                    )
+
+            else:
+                color_ref[txt] = CAT_RES_COLORS.get(
+                    txt,
+                    CAT_RES_UNKNOWN_COLOR
+                )
+
+    DEFAULT_CATEGORY_COLORS.clear()
+    DEFAULT_CATEGORY_COLORS.update(color_ref)
+
+    return color_ref
+
+
+# =====================================================
+# ORDEN Y COLORES LANDING - DINÁMICO
+# =====================================================
+LANDING_ORDER = [
+    "Cocina",
+    "Oinf",
+    "Omed",
+]
+
+LANDING_COLORS_BASE = {
+    "Cocina": "#0072B2",
+    "Oinf": "#E69F00",
+    "Omed": "#009E73",
+}
+
+LANDING_FALLBACK_COLORS = [
+    "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#7F3C8D",
+    "#11A579", "#3969AC", "#E73F74", "#80BA5A", "#E68310",
+    "#008695", "#CF1C90", "#F97B72", "#4B4B8F", "#A5AA99",
+    "#F2B701", "#6F4E37", "#8B0000", "#2E8B57", "#483D8B",
+    "#FF7F50", "#20B2AA", "#B8860B", "#708090", "#DC143C",
+    "#00CED1", "#9ACD32", "#BA55D3", "#CD5C5C", "#4682B4",
+    "#006400", "#FF1493", "#1E90FF", "#DAA520", "#9932CC",
+]
+
+LANDING_COLORS = LANDING_COLORS_BASE.copy()
+
+
+def _sort_landing_values(values):
+    order_map = {landing: i for i, landing in enumerate(LANDING_ORDER)}
+    return sorted([str(v) for v in values], key=lambda x: (order_map.get(str(x), 999999), str(x)))
+
+
+def _get_landing_color_ref(values=None):
+    global LANDING_COLORS
+    color_ref = LANDING_COLORS_BASE.copy()
+    clean_values = []
+    if values is not None:
+        for v in values:
+            txt = str(v).strip()
+            if txt == "" or txt.lower() in ["nan", "none", "<na>"]:
+                txt = "(vacío)"
+            clean_values.append(txt)
+    extras = [v for v in _sort_landing_values(set(clean_values)) if v not in color_ref]
+    for i, val in enumerate(extras):
+        color_ref[val] = LANDING_FALLBACK_COLORS[i % len(LANDING_FALLBACK_COLORS)]
+    LANDING_COLORS = color_ref.copy()
+    DEFAULT_LANDING_COLORS.clear()
+    DEFAULT_LANDING_COLORS.update(LANDING_COLORS)
+    return color_ref
+
+
+# =====================================================
+# EQUIVALENCIAS NIVEL / LANDING
+# =====================================================
+NIVEL_EQUIV_ROWS = [
+    {"Nivel_Valido": "2DACOCINA", "Nivel": "2dacocina", "Nivel_Orden": 1, "Color_Hexa": "#FF00FF"},
+    {"Nivel_Valido": "BERR SUP", "Nivel": "Berrias sup", "Nivel_Orden": 2, "Color_Hexa": "#7030A0"},
+    {"Nivel_Valido": "BERR INF", "Nivel": "Berr Inf", "Nivel_Orden": 3, "Color_Hexa": "#8C5A00"},
+    {"Nivel_Valido": "BERRIAS", "Nivel": "Berrias", "Nivel_Orden": 4, "Color_Hexa": "#7030A0"},
+    {"Nivel_Valido": "OSUP3", "Nivel": "OSup3", "Nivel_Orden": 5, "Color_Hexa": "#B4C7E7"},
+    {"Nivel_Valido": "OSUP2", "Nivel": "OSup2", "Nivel_Orden": 6, "Color_Hexa": "#B4C7E7"},
+    {"Nivel_Valido": "OSUP1", "Nivel": "OSup1", "Nivel_Orden": 7, "Color_Hexa": "#B4C7E7"},
+    {"Nivel_Valido": "OSUP", "Nivel": "OSup", "Nivel_Orden": 8, "Color_Hexa": "#B4C7E7"},
+    {"Nivel_Valido": "OMED1", "Nivel": "OMed1", "Nivel_Orden": 9, "Color_Hexa": "#FFFF99"},
+    {"Nivel_Valido": "OMED", "Nivel": "OMed", "Nivel_Orden": 10, "Color_Hexa": "#FFFF99"},
+    {"Nivel_Valido": "OINF", "Nivel": "OInf", "Nivel_Orden": 11, "Color_Hexa": "#FF7C80"},
+    {"Nivel_Valido": "OINF B", "Nivel": "OIB", "Nivel_Orden": 12, "Color_Hexa": "#B4C7E7"},
+    {"Nivel_Valido": "OSUP A", "Nivel": "OSA", "Nivel_Orden": 13, "Color_Hexa": "#FF7C80"},
+    {"Nivel_Valido": "OMED A", "Nivel": "OMA", "Nivel_Orden": 14, "Color_Hexa": "#FF7C80"},
+    {"Nivel_Valido": "OINF A", "Nivel": "OIA", "Nivel_Orden": 15, "Color_Hexa": "#FF7C80"},
+    {"Nivel_Valido": "COCINA3", "Nivel": "Cocina3", "Nivel_Orden": 16, "Color_Hexa": "#B5E6A2"},
+    {"Nivel_Valido": "COCINA2", "Nivel": "Cocina2", "Nivel_Orden": 17, "Color_Hexa": "#B5E6A2"},
+    {"Nivel_Valido": "COCINA1", "Nivel": "Cocina1", "Nivel_Orden": 18, "Color_Hexa": "#B5E6A2"},
+    {"Nivel_Valido": "COCINA", "Nivel": "Cocina", "Nivel_Orden": 19, "Color_Hexa": "#B5E6A2"},
+]
+
+
+def _norm_nivel_key(x):
+    """
+    Normaliza textos de Nivel para matchear variantes:
+    - mayúsculas/minúsculas
+    - espacios
+    - guiones
+    - underscores
+    """
+    if pd.isna(x):
+        return ""
+
+    txt = str(x).strip().upper()
+    txt = txt.replace("_", "")
+    txt = txt.replace("-", "")
+    txt = txt.replace(" ", "")
+
+    return txt
+
+
+# Diccionario de equivalencias.
+# Mapea tanto Nivel_Valido como Nivel amigable hacia la fila canónica.
+NIVEL_EQUIV_MAP = {}
+
+for row in NIVEL_EQUIV_ROWS:
+    for alias in [row["Nivel_Valido"], row["Nivel"]]:
+        NIVEL_EQUIV_MAP[_norm_nivel_key(alias)] = row
+
+
+# Colores oficiales por Nivel_Valido
+NIVEL_COLOR_MAP = {
+    row["Nivel_Valido"]: row["Color_Hexa"]
+    for row in NIVEL_EQUIV_ROWS
+}
+
+
+def _nivel_color(x):
+    """
+    Devuelve el color oficial del Nivel según tabla de equivalencias.
+    """
+    key = _norm_nivel_key(x)
+    row = NIVEL_EQUIV_MAP.get(key)
+
+    if row:
+        return row.get("Color_Hexa", "#A5A5A5")
+
+    return "#A5A5A5"
+
+
+# Orden para filtros: menor a mayor, 1 -> 19
+NIVEL_ORDER_VALIDO = [
+    row["Nivel_Valido"]
+    for row in sorted(
+        NIVEL_EQUIV_ROWS,
+        key=lambda r: r["Nivel_Orden"]
+    )
+]
+
+# Orden para Gun Barrel:
+# El primer elemento queda abajo.
+# Para que COCINA quede abajo, usamos Nivel_Orden descendente: 19 -> 1.
+NIVEL_ORDER_GUN_BARREL = [
+    row["Nivel_Valido"]
+    for row in sorted(
+        NIVEL_EQUIV_ROWS,
+        key=lambda r: r["Nivel_Orden"],
+        reverse=True
+    )
+]
+
+def _nivel_display(x):
+    """
+    Devuelve Nivel_Valido para mostrar en el filtro,
+    sin cambiar el valor interno usado por los filtros.
+    """
+    key = _norm_nivel_key(x)
+    row = NIVEL_EQUIV_MAP.get(key)
+
+    if row:
+        return row["Nivel_Valido"]
+
+    return str(x).strip() if pd.notna(x) else ""
+
+
+def _nivel_order(x):
+    """
+    Devuelve Nivel_Orden para ordenar el filtro Nivel.
+    Si no encuentra equivalencia, lo manda al final.
+    """
+    key = _norm_nivel_key(x)
+    row = NIVEL_EQUIV_MAP.get(key)
+
+    if row:
+        return row["Nivel_Orden"]
+
+    return 999999
+
+def _aplicar_equivalencia_nivel(df: pd.DataFrame):
+    """
+    Crea:
+    - Nivel_Original
+    - Nivel_Valido
+    - Nivel_Orden
+
+    Y reemplaza la columna Nivel por Nivel_Valido para que
+    filtros, mapas y tablas usen la nomenclatura válida.
+    """
+    if df is None or df.empty or "Nivel" not in df.columns:
+        return df
+
+    out = df.copy()
+
+    if "Nivel_Original" not in out.columns:
+        out["Nivel_Original"] = out["Nivel"]
+
+    def _get_nivel_valido(x):
+        key = _norm_nivel_key(x)
+        row = NIVEL_EQUIV_MAP.get(key)
+
+        if row:
+            return row["Nivel_Valido"]
+
+        return str(x).strip() if pd.notna(x) else ""
+
+    def _get_nivel_orden(x):
+        key = _norm_nivel_key(x)
+        row = NIVEL_EQUIV_MAP.get(key)
+
+        if row:
+            return row["Nivel_Orden"]
+
+        return 999999
+
+    out["Nivel_Valido"] = out["Nivel"].apply(_get_nivel_valido)
+    out["Nivel_Orden"] = out["Nivel"].apply(_get_nivel_orden)
+
+    # Pedido explícito:
+    # mostrar Nivel_Valido como columna Nivel.
+    out["Nivel"] = out["Nivel_Valido"]
+
+    return out
+
+
+def initialize_classification_palettes() -> None:
+    """Apply classification palettes to the shared plotting defaults."""
+    FALLBACK_COLORS[:] = ENHANCED_FALLBACK_COLORS
+
+    DEFAULT_CATEGORY_COLORS.clear()
+    DEFAULT_CATEGORY_COLORS.update(CAT_RES_COLORS)
+    DEFAULT_CATEGORY_COLORS.update(CAT_RES_FLUID_COLORS)
+    _get_cat_res_color_ref(CAT_RES_ORDER)
+
+    _get_landing_color_ref(LANDING_ORDER)
+    LANDING_COLORS_BASE.update(NIVEL_COLOR_MAP)
+    DEFAULT_LANDING_COLORS.clear()
+    DEFAULT_LANDING_COLORS.update(NIVEL_COLOR_MAP)
+    DEFAULT_GUN_LANDING_ORDER[:] = NIVEL_ORDER_GUN_BARREL

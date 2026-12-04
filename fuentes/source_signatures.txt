@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import hashlib
+import stat
+from pathlib import Path
+from typing import Collection, TypedDict
+
+from src.loaders.source_versions import HISTORY_FOLDER_NAME
+
+DEFAULT_EXCEL_EXTENSIONS = frozenset({".xlsx", ".xlsm"})
+
+
+def list_pozos_tipo_sources(source_path: str | Path) -> list[Path]:
+    """List the workbooks scanned for Pozos Tipo without nested histories."""
+    source = Path(source_path)
+    if source.is_file():
+        return [] if source.name.startswith("~$") else [source]
+    if not source.is_dir():
+        return []
+    files = []
+    for entry in source.iterdir():
+        if entry.is_file() and entry.match("*.xls*") and not entry.name.startswith("~$"):
+            files.append(entry)
+        elif (
+            entry.is_dir()
+            and not entry.is_symlink()
+            and entry.name.casefold() != HISTORY_FOLDER_NAME.casefold()
+        ):
+            files.extend(
+                file
+                for file in entry.rglob("*.xls*")
+                if file.is_file() and not file.name.startswith("~$")
+            )
+    return files
+
+
+def build_pozos_tipo_signature(source_path: str | Path) -> str:
+    """Hash metadata for exactly the workbooks scanned by Pozos Tipo."""
+    source = Path(source_path).expanduser().resolve(strict=True)
+    files = sorted(
+        list_pozos_tipo_sources(source),
+        key=lambda file: str(file).casefold(),
+    )
+    items = []
+    for file in files:
+        metadata = file.stat()
+        items.append(
+            (
+                str(file) if source.is_file() else str(file.relative_to(source)),
+                int(metadata.st_size),
+                int(metadata.st_mtime_ns),
+            )
+        )
+    return hashlib.blake2b(
+        repr(("pozos-tipo-source-v2", str(source), items)).encode("utf-8"),
+        digest_size=20,
+    ).hexdigest()
+
+
+class SourceSignature(TypedDict):
+    path: str
+    exists: bool
+    digest: str
+    items: list[tuple[str, int, int]]
+    n_files: int
+    files: tuple[str, ...]
+
+
+def build_source_signature(
+    source_path: str | Path,
+    extensions: Collection[str] = DEFAULT_EXCEL_EXTENSIONS,
+    *,
+    missing_ok: bool = False,
+) -> SourceSignature:
+    """Build a metadata signature for a file or a directory of source files.
+
+    Directory signatures include only top-level files with a requested
+    extension and exclude Office lock files. Modification times use
+    nanosecond metadata so same-size updates within one second invalidate the
+    cache when the filesystem preserves that precision. This is metadata-based:
+    a replacement preserving both size and timestamp cannot be detected without
+    reading and hashing the full source contents.
+
+    Args:
+        source_path: Source file or directory.
+        extensions: File extensions to include for directory sources.
+        missing_ok: Return a stable absent-source signature instead of raising
+            when the path does not exist.
+
+    Returns:
+        A signature dictionary containing the resolved source path, digest,
+        metadata items, and included file names.
+
+    Raises:
+        FileNotFoundError: If the source is absent and ``missing_ok`` is false.
+        OSError: If source metadata cannot be read.
+        ValueError: If the source exists but is neither a file nor a directory.
+    """
+    source = Path(source_path).expanduser()
+    normalized_extensions = {extension.lower() for extension in extensions}
+
+    try:
+        resolved_source = source.resolve(strict=True)
+    except FileNotFoundError:
+        if not missing_ok:
+            raise
+        return _absent_signature(source)
+
+    source_stat = resolved_source.stat()
+    if stat.S_ISREG(source_stat.st_mode):
+        items = [
+            (
+                str(resolved_source),
+                int(source_stat.st_size),
+                int(source_stat.st_mtime_ns),
+            )
+        ]
+        files = (resolved_source.name,)
+    elif stat.S_ISDIR(source_stat.st_mode):
+        entries = sorted(
+            resolved_source.iterdir(),
+            key=lambda entry: entry.name.casefold(),
+        )
+        items = []
+        files_list = []
+        for entry in entries:
+            if entry.name.startswith("~$") or entry.suffix.lower() not in normalized_extensions:
+                continue
+
+            entry_stat = entry.stat()
+            if not stat.S_ISREG(entry_stat.st_mode):
+                continue
+
+            items.append(
+                (
+                    entry.name,
+                    int(entry_stat.st_size),
+                    int(entry_stat.st_mtime_ns),
+                )
+            )
+            files_list.append(entry.name)
+        files = tuple(files_list)
+    else:
+        raise ValueError(f"Source must be a file or directory: {source}")
+
+    digest_input = repr(("source-signature-v2", str(resolved_source), items))
+    digest = hashlib.blake2b(
+        digest_input.encode("utf-8"),
+        digest_size=20,
+    ).hexdigest()
+
+    return {
+        "path": str(source),
+        "exists": True,
+        "digest": digest,
+        "items": items,
+        "n_files": len(files),
+        "files": files,
+    }
+
+
+def _absent_signature(source: Path) -> SourceSignature:
+    resolved = source.resolve(strict=False)
+    digest = hashlib.blake2b(
+        repr(("source-signature-v2", str(resolved), "missing")).encode("utf-8"),
+        digest_size=20,
+    ).hexdigest()
+    return {
+        "path": str(source),
+        "exists": False,
+        "digest": digest,
+        "items": [],
+        "n_files": 0,
+        "files": (),
+    }

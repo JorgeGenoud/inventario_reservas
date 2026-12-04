@@ -1,0 +1,326 @@
+"""Reviewed promotion of an inventory version into the current source folder."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+from contextlib import contextmanager, closing
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterator, Mapping
+from uuid import uuid4
+
+from src.cache.source_signatures import build_source_signature
+from src.loaders.inventory_upload import (
+    UPLOAD_DIRECTORY_NAME,
+    _database_path,
+    _initialize_database,
+    _validate_component,
+    _validate_upload_name,
+    _validate_workbook,
+)
+from src.loaders.source_versions import HISTORY_FOLDER_NAME, INCOMPLETE_UPLOAD_MARKER
+
+PROMOTION_MARKER = "promocion_en_curso.json"
+
+
+class PromotionError(Exception):
+    """A promotion or its recovery could not be completed safely."""
+
+
+@dataclass(frozen=True)
+class PromotionPlan:
+    year: str
+    version: str
+    mapping: dict[str, str | None]
+    keep: tuple[str, ...]
+    current_hashes: dict[str, str]
+    source_hashes: dict[str, str]
+
+
+def _management_root(data_dir: Path) -> Path:
+    return data_dir / UPLOAD_DIRECTORY_NAME
+
+
+@contextmanager
+def inventory_publication_lock(data_dir: str | Path) -> Iterator[None]:
+    """Coordinate application reads and publication across local processes."""
+    root = _management_root(Path(data_dir).resolve())
+    root.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(root / "bloqueo_inventario.sqlite3", timeout=30)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        finally:
+            db.rollback()
+
+
+def pending_publication(data_dir: str | Path) -> Path | None:
+    marker = _management_root(Path(data_dir).resolve()) / PROMOTION_MARKER
+    return marker if marker.exists() else None
+
+
+def _files(directory: Path) -> dict[str, Path]:
+    if not directory.is_dir() or directory.is_symlink():
+        raise PromotionError(f"No existe o no es segura la carpeta: {directory}")
+    result: dict[str, Path] = {}
+    for path in directory.iterdir():
+        if path.name.startswith("~$"):
+            continue
+        if path.suffix.lower() not in {".xlsx", ".xlsm"}:
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise PromotionError(f"El archivo no es seguro: {path.name}")
+        _validate_upload_name(path.name)
+        if path.name.casefold() in {name.casefold() for name in result}:
+            raise PromotionError("Hay nombres de archivos duplicados sin distinguir mayúsculas.")
+        result[path.name] = path
+    return result
+
+
+def _hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _hashes(files: Mapping[str, Path]) -> dict[str, str]:
+    return {name: _hash(path) for name, path in files.items()}
+
+
+def inventory_files(data_dir: str | Path, year: str, version: str) -> tuple[list[str], list[str]]:
+    root = Path(data_dir).resolve() / "01-Inventarios"
+    if not year.isascii() or not year.isdigit() or len(year) != 4:
+        raise PromotionError("El año debe tener cuatro dígitos.")
+    _validate_component(version, "La versión")
+    history = root / HISTORY_FOLDER_NAME / year / version
+    if any(path.is_symlink() for path in (root, root / HISTORY_FOLDER_NAME, history.parent, history)):
+        raise PromotionError("La fuente no puede contener enlaces simbólicos.")
+    if (history / INCOMPLETE_UPLOAD_MARKER).exists():
+        raise PromotionError("La versión histórica está incompleta.")
+    current, historical = _files(root), _files(history)
+    if not historical:
+        raise PromotionError("La versión histórica no contiene archivos .xlsx o .xlsm.")
+    return sorted(current, key=str.casefold), sorted(historical, key=str.casefold)
+
+
+def build_promotion_plan(
+    data_dir: str | Path,
+    year: str,
+    version: str,
+    mapping: Mapping[str, str | None],
+    keep: list[str],
+) -> PromotionPlan:
+    """Validate an explicit mapping and snapshot the files under review."""
+    data = Path(data_dir).resolve()
+    current_names, source_names = inventory_files(data, year, version)
+    if set(mapping) != set(source_names):
+        raise PromotionError("Indicá una acción para cada archivo de la versión histórica.")
+    mapped = [value for value in mapping.values() if value is not None]
+    if len(set(mapped)) != len(mapped) or any(value not in current_names for value in mapped):
+        raise PromotionError("Cada archivo actual puede reemplazarse una sola vez.")
+    unmatched = set(current_names) - set(mapped)
+    if not set(keep).issubset(unmatched) or len(set(keep)) != len(keep):
+        raise PromotionError("La lista de archivos a conservar no es válida.")
+    final_names = list(keep) + list(source_names)
+    if len({name.casefold() for name in final_names}) != len(final_names):
+        raise PromotionError(
+            "El resultado tendría nombres repetidos. Mapeá el archivo existente "
+            "como reemplazo o retiralo explícitamente."
+        )
+    root = data / "01-Inventarios"
+    history = root / HISTORY_FOLDER_NAME / year / version
+    current = _files(root)
+    source = _files(history)
+    return PromotionPlan(
+        year, version, dict(mapping), tuple(keep), _hashes(current), _hashes(source)
+    )
+
+
+def _audit_init(data: Path) -> Path:
+    database = _database_path(data)
+    _initialize_database(database)
+    with closing(sqlite3.connect(database, timeout=30)) as db:
+        with db:
+            db.execute(
+                """CREATE TABLE IF NOT EXISTS inventory_promotions (
+                    id TEXT PRIMARY KEY, created_at TEXT NOT NULL, actor TEXT NOT NULL,
+                    year TEXT NOT NULL, version TEXT NOT NULL, status TEXT NOT NULL,
+                    backup TEXT NOT NULL, plan TEXT NOT NULL, detail TEXT NOT NULL
+                )"""
+            )
+    return database
+
+
+def _audit_update(database: Path, promotion_id: str, status: str, detail: str) -> None:
+    with closing(sqlite3.connect(database, timeout=30)) as db:
+        with db:
+            db.execute(
+                "UPDATE inventory_promotions SET status=?, detail=? WHERE id=?",
+                (status, detail, promotion_id),
+            )
+
+
+def _restore_backup(root: Path, backup: Path, before: Mapping[str, str], after: Mapping[str, str]) -> None:
+    """Restore only files that still match the recorded before/after state."""
+    existing = _files(root)
+    for name, path in existing.items():
+        actual = _hash(path)
+        if actual not in {before.get(name), after.get(name)}:
+            raise PromotionError(f"El archivo {name!r} cambió externamente; requiere revisión manual.")
+    for name, digest in before.items():
+        if _hash(backup / name) != digest:
+            raise PromotionError(f"La copia de respaldo de {name!r} no coincide.")
+    for name, path in existing.items():
+        if name not in before:
+            path.unlink()
+    for name in before:
+        temporary = backup / (name + ".restaurando")
+        shutil.copyfile(backup / name, temporary)
+        os.replace(temporary, root / name)
+
+
+def recover_interrupted_promotion(data_dir: str | Path) -> str:
+    """Restore a verified backup after an interrupted promotion."""
+    data = Path(data_dir).resolve()
+    with inventory_publication_lock(data):
+        marker = pending_publication(data)
+        if marker is None:
+            raise PromotionError("No hay una promoción pendiente de recuperación.")
+        try:
+            manifest = json.loads(marker.read_text(encoding="utf-8"))
+            promotion_id = str(manifest["id"])
+            if not re_hex_id(promotion_id):
+                raise ValueError("Identificador de promoción inválido.")
+            backup = (_management_root(data) / "respaldos" / promotion_id).resolve()
+            if str(backup) != manifest["backup"]:
+                raise ValueError("La ubicación del respaldo no coincide.")
+            before, after = manifest["before"], manifest["after"]
+            if not isinstance(before, dict) or not isinstance(after, dict):
+                raise ValueError("El detalle de archivos es inválido.")
+            for name in set(before) | set(after):
+                _validate_upload_name(name)
+            _restore_backup(data / "01-Inventarios", backup, before, after)
+            _audit_update(_database_path(data), promotion_id, "revertida", "Recuperación manual.")
+            marker.unlink()
+            return promotion_id
+        except (OSError, sqlite3.Error, KeyError, TypeError, ValueError) as exc:
+            raise PromotionError(
+                f"No se pudo restaurar la promoción interrumpida: {exc}. "
+                "La fuente ACTUAL continúa bloqueada para revisión."
+            ) from exc
+
+
+def re_hex_id(value: str) -> bool:
+    return len(value) == 32 and all(char in "0123456789abcdef" for char in value)
+
+
+def promote_inventory(data_dir: str | Path, plan: PromotionPlan, actor: str) -> str:
+    """Publish a reviewed plan, leaving a recoverable backup and audit trail."""
+    actor = actor.strip()
+    if not actor or len(actor) > 200:
+        raise PromotionError("Ingresá el usuario declarado que realiza la promoción.")
+    data = Path(data_dir).resolve()
+    root = data / "01-Inventarios"
+    historical = root / HISTORY_FOLDER_NAME / plan.year / plan.version
+    with inventory_publication_lock(data):
+        if pending_publication(data):
+            raise PromotionError("Existe una promoción pendiente de revisión; no se puede continuar.")
+        reviewed = build_promotion_plan(data, plan.year, plan.version, plan.mapping, list(plan.keep))
+        if reviewed.current_hashes != plan.current_hashes or reviewed.source_hashes != plan.source_hashes:
+            raise PromotionError("Los archivos cambiaron desde la revisión. Volvé a preparar el mapeo.")
+        initial_signature = build_source_signature(root)["digest"]
+        database = _audit_init(data)
+        promotion_id = uuid4().hex
+        backup = _management_root(data) / "respaldos" / promotion_id
+        staging = _management_root(data) / "promociones" / promotion_id
+        backup.mkdir(parents=True)
+        staging.mkdir(parents=True)
+        final_hashes = {name: plan.current_hashes[name] for name in plan.keep}
+        final_hashes.update(plan.source_hashes)
+        manifest = {
+            "id": promotion_id, "year": plan.year, "version": plan.version,
+            "backup": str(backup), "before": plan.current_hashes, "after": final_hashes,
+            "mapping": plan.mapping, "keep": list(plan.keep),
+        }
+        with closing(sqlite3.connect(database, timeout=30)) as db:
+            with db:
+                db.execute(
+                    "INSERT INTO inventory_promotions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (promotion_id, datetime.now(timezone.utc).isoformat(), actor,
+                     plan.year, plan.version, "preparando", str(backup),
+                     json.dumps(manifest, ensure_ascii=False), ""),
+                )
+        marker = _management_root(data) / PROMOTION_MARKER
+        active = False
+        try:
+            for name, digest in plan.current_hashes.items():
+                shutil.copyfile(root / name, backup / name)
+                if _hash(backup / name) != digest:
+                    raise PromotionError(f"No se pudo verificar el respaldo de {name!r}.")
+            for name, digest in plan.source_hashes.items():
+                _validate_workbook(historical / name)
+                shutil.copyfile(historical / name, staging / name)
+                if _hash(staging / name) != digest:
+                    raise PromotionError(f"El archivo histórico {name!r} cambió durante la copia.")
+            if _hashes(_files(root)) != plan.current_hashes:
+                raise PromotionError("Inventario ACTUAL cambió durante la preparación.")
+            with marker.open("x", encoding="utf-8") as file:
+                active = True
+                json.dump(manifest, file, ensure_ascii=False)
+                file.flush()
+                os.fsync(file.fileno())
+            for name in plan.current_hashes:
+                if name not in plan.keep:
+                    (root / name).unlink()
+            for name in plan.source_hashes:
+                os.replace(staging / name, root / name)
+            if _hashes(_files(root)) != final_hashes:
+                raise PromotionError("Los archivos publicados no coinciden con la revisión.")
+            if (
+                final_hashes != plan.current_hashes
+                and build_source_signature(root)["digest"] == initial_signature
+            ):
+                raise PromotionError(
+                    "La firma de ACTUAL no cambió; no se puede garantizar la actualización de cachés."
+                )
+            _audit_update(database, promotion_id, "completada", "")
+            marker.unlink()
+            return promotion_id
+        except Exception as exc:
+            if active:
+                try:
+                    _restore_backup(root, backup, plan.current_hashes, final_hashes)
+                    _audit_update(database, promotion_id, "revertida", str(exc))
+                    marker.unlink()
+                except Exception as recovery_error:
+                    raise PromotionError(
+                        f"La promoción falló y la restauración automática no se completó: "
+                        f"{recovery_error}. ACTUAL permanece bloqueado; respaldo: {backup}"
+                    ) from exc
+            else:
+                _audit_update(database, promotion_id, "fallida", str(exc))
+            raise PromotionError(f"No se aplicó la promoción: {exc}") from exc
+
+
+def list_promotions(data_dir: str | Path) -> list[dict[str, str]]:
+    database = _database_path(Path(data_dir).resolve())
+    if not database.is_file():
+        return []
+    with closing(sqlite3.connect(database, timeout=30)) as db:
+        exists = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='inventory_promotions'"
+        ).fetchone()
+        if not exists:
+            return []
+        db.row_factory = sqlite3.Row
+        return [dict(row) for row in db.execute(
+            "SELECT id, created_at, actor, year, version, status, backup, plan, detail "
+            "FROM inventory_promotions ORDER BY created_at DESC"
+        )]

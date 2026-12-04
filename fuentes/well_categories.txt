@@ -1,0 +1,66 @@
+"""Pure category summaries used by the well consistency QA/QC view."""
+
+import pandas as pd
+
+
+def build_category_labels_by_well(
+    base_consistency: pd.DataFrame,
+    category_column: str,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Build the sorted, distinct category labels detected for each well.
+
+    Args:
+        base_consistency: Consistency data with normalized string category values.
+        category_column: Column containing the new category values.
+
+    Returns:
+        The valid category rows and a per-well table of displayed category labels.
+    """
+    valid_categories = base_consistency[
+        base_consistency[category_column].ne("")
+        & ~base_consistency[category_column]
+        .str.upper()
+        .isin(["NAN", "NONE", "<NA>"])
+    ].copy()
+
+    categories_by_well = (
+        valid_categories[["Pozo DBU", category_column]]
+        .drop_duplicates()
+        .groupby("Pozo DBU", dropna=False)[category_column]
+        .apply(
+            lambda values: ", ".join(
+                sorted(
+                    values.dropna()
+                    .astype(str)
+                    .str.strip()
+                    .unique()
+                    .tolist()
+                )
+            )
+        )
+        .reset_index(name="Categorías detectadas")
+    )
+
+    return valid_categories, categories_by_well
+
+
+def count_categories_by_well(
+    valid_categories: pd.DataFrame,
+    category_column: str,
+) -> pd.DataFrame:
+    """Count distinct category values for each well.
+
+    Args:
+        valid_categories: Rows already filtered to valid category values.
+        category_column: Column containing the new category values.
+
+    Returns:
+        A per-well table with the number of distinct categories.
+    """
+    return (
+        valid_categories[["Pozo DBU", category_column]]
+        .drop_duplicates()
+        .groupby("Pozo DBU", dropna=False)[category_column]
+        .nunique()
+        .reset_index(name="N Categorías Nueva")
+    )

@@ -1,0 +1,116 @@
+"""Shared Plan Anual (PA) universe preparation."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from src.pa.matching import normalize_pa_key
+from src.visualization.classifications import (
+    _nivel_display,
+    _norm_fluido_principal_for_color,
+)
+
+
+def build_pa_universe(
+    pa_view: pd.DataFrame | None,
+    info: dict[str, Any],
+    marco: str,
+    years: Sequence[int] | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any], dict[str, int]]:
+    """Build the shared PA rows and unique-well view from matched PA records.
+
+    The returned unique-well view is shared by the PA dashboard and the main
+    map overlay. Unmatched PA wells remain countable but are not map matches.
+    """
+    stats = {"rows": 0, "duplicates": 0, "not_found": 0}
+    if pa_view is None or pa_view.empty:
+        return pd.DataFrame(), pd.DataFrame(), info, stats
+
+    rows = pa_view.copy()
+    if years:
+        rows = rows.loc[rows["Año PEM"].isin(years)].copy()
+    if rows.empty:
+        return pd.DataFrame(), pd.DataFrame(), info, stats
+
+    inv_key = (
+        rows.get("INV_Pozo DBU", pd.Series(index=rows.index, dtype="object"))
+        .map(normalize_pa_key)
+        .fillna("")
+    )
+    in_inventory = rows["Estado cruce"].ne("No encontrado") & inv_key.ne("")
+    pa_dbu_key = (
+        rows.get("__pa_dbu__", pd.Series("", index=rows.index))
+        .fillna("")
+        .astype(str)
+    )
+    pozo_pa_key = (
+        rows.get("POZO PA", pd.Series("", index=rows.index))
+        .map(normalize_pa_key)
+        .fillna("")
+    )
+    missing_key = pa_dbu_key.where(pa_dbu_key.ne(""), pozo_pa_key)
+
+    rows["En inventario"] = in_inventory
+    rows["__dbu_key__"] = np.where(
+        in_inventory,
+        inv_key,
+        np.where(missing_key.ne(""), "SIN_CRUCE::" + missing_key, ""),
+    )
+    rows = rows.loc[rows["__dbu_key__"].ne("")].copy()
+
+    category_column = (
+        "INV_CatRes_PRMS_Nueva"
+        if str(marco).upper() == "PRMS"
+        else "INV_CatRes_Nueva"
+    )
+    rows["Categoría"] = (
+        rows.get(category_column, pd.Series(index=rows.index, dtype="object"))
+        .fillna("")
+        .astype(str)
+        .str.strip()
+    )
+    rows.loc[
+        rows["Categoría"].eq("") | ~rows["En inventario"], "Categoría"
+    ] = "Sin categoría"
+    rows["Fluido"] = (
+        rows.get(
+            "INV_Fluido Principal",
+            pd.Series(index=rows.index, dtype="object"),
+        )
+        .map(_norm_fluido_principal_for_color)
+        .fillna("Otros")
+    )
+    rows.loc[~rows["En inventario"], "Fluido"] = "Sin dato"
+    rows["Nivel"] = rows.get(
+        "INV_Nivel",
+        pd.Series(index=rows.index, dtype="object"),
+    ).map(
+        lambda value: (
+            _nivel_display(value)
+            if pd.notna(value) and str(value).strip()
+            else "Sin nivel"
+        )
+    )
+    rows["Es UPS"] = rows["Categoría"].str.upper().eq("UPS")
+    rows["Con categoría"] = (
+        ~rows["Es UPS"] & rows["Categoría"].ne("Sin categoría")
+    )
+
+    stats["rows"] = int(len(rows))
+    stats["duplicates"] = int(rows["__dbu_key__"].duplicated().sum())
+
+    unique = (
+        rows.sort_values("FECHA_PEM_PA", na_position="last")
+        .drop_duplicates("__dbu_key__", keep="first")
+        .copy()
+    )
+    stats["not_found"] = int((~unique["En inventario"]).sum())
+    unique["Serie categoría"] = [
+        f"{fluid} | {category}" if fluid in ("Oil", "Gas") else str(category)
+        for fluid, category in zip(unique["Fluido"], unique["Categoría"])
+    ]
+    return unique, rows, info, stats

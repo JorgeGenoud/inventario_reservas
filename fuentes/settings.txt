@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from src.cache.paths import resolve_cache_dir
+
+
+@dataclass(frozen=True)
+class AppSettings:
+    """Resolved application paths and environment-specific settings."""
+
+    app_dir: Path
+    data_dir: Path
+    cache_dir: Path
+    data_root_override: str
+
+    @classmethod
+    def from_environment(
+        cls,
+        app_dir: str | Path,
+        environ: Mapping[str, str] | None = None,
+    ) -> AppSettings:
+        """Build settings from environment variables and application defaults."""
+        environment = os.environ if environ is None else environ
+        resolved_app_dir = Path(app_dir).resolve()
+
+        data_root_override = environment.get("MAPEO_DATA_DIR", "").strip()
+        data_dir = (
+            Path(data_root_override).expanduser().resolve()
+            if data_root_override
+            else resolved_app_dir
+        )
+        cache_dir = resolve_cache_dir(
+            resolved_app_dir,
+            environment.get("MAPEO_CACHE_DIR"),
+        )
+
+        return cls(
+            app_dir=resolved_app_dir,
+            data_dir=data_dir,
+            cache_dir=cache_dir,
+            data_root_override=data_root_override,
+        )
+
+    @property
+    def pivot_folder(self) -> Path:
+        return self.data_dir / "00-Archivos_Pivot"
+
+    @property
+    def inventory_folder(self) -> Path:
+        return self.data_dir / "01-Inventarios"
+
+    @property
+    def agrupa_pozos_folder(self) -> Path:
+        return self.data_dir / "02-Agrupa Pozos"
+
+    @property
+    def resrec_folder(self) -> Path:
+        return self.data_dir / "03-RES-REC"
+
+    @property
+    def kmz_folder(self) -> Path:
+        return self.data_dir / "04-Poligonos KMZ"

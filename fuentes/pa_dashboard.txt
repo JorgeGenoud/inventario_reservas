@@ -1,0 +1,499 @@
+"""PA dashboard figures and helpers shared with the main map."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from src.utils.export_helpers import dataframe_to_excel_bytes as _df_to_excel_bytes
+from src.visualization.colors import contrast_text_color as _contrast_text_color
+from src.visualization.classifications import (
+    CAT_RES_COLORS_GAS,
+    CAT_RES_COLORS_OIL,
+    CAT_RES_ORDER,
+    _cat_res_activity_sort_token,
+    _nivel_order,
+    _norm_fluido_principal_for_color,
+)
+
+PA_PRIMARY_COLOR = "#156082"
+
+
+PA_NO_CATEGORY_COLOR = "#E67E22"  # Naranja único para "Sin categoría" en RESERVAS vs PA.
+
+
+PA_SMALL_SEGMENT_RATIO = 0.05
+
+
+PA_RESERVE_CATEGORIES = {
+    "PD", "CDEP", "PDNP", "CDNP",
+    "PND", "CND",
+    "PRO", "POS",
+    "PND_J", "PRO_J", "POS_J",
+    "PND-J", "PRO-J", "POS-J",
+}
+
+
+def _pa_category_color(category, fluid):
+    key = str(category or "").strip()
+    if key.lower() in ("sin categoría", "sin categoria", "sin categoría / ups / no encontrado"):
+        return PA_NO_CATEGORY_COLOR
+    palette = CAT_RES_COLORS_GAS if _norm_fluido_principal_for_color(fluid) == "Gas" else CAT_RES_COLORS_OIL
+    return palette.get(key, palette.get(key.replace("-", "_"), "#A5A5A5"))
+
+
+def _pa_series_color(series_name):
+    text = str(series_name)
+    if " | " in text:
+        fluid, category = text.split(" | ", 1)
+    else:
+        fluid, category = "Otros", text
+    if category.strip().lower() in ("sin categoría", "sin categoria"):
+        return PA_NO_CATEGORY_COLOR
+    return _pa_category_color(category, fluid)
+
+
+def _pa_sorted_series(values):
+    """Mismo orden de importancia que la leyenda del mapa: Oil y luego Gas."""
+    return sorted({str(v) for v in values}, key=_cat_res_activity_sort_token)
+
+
+def _pa_category_sort_key(category):
+    order = {str(c).replace("_", "-"): i for i, c in enumerate(CAT_RES_ORDER)}
+    text = str(category).replace("_", "-")
+    return (order.get(text, 9999), text)
+
+
+def _pa_legend_counts(pa_unique):
+    """Conteo PA por fluido/categoría para la columna PA de la leyenda del mapa."""
+    counts_by_fluid = {}
+    if pa_unique is None or pa_unique.empty:
+        return counts_by_fluid
+    visible = pa_unique.loc[~pa_unique["Es UPS"]]
+    for fluid in ["Oil", "Gas", "Otros"]:
+        block = visible.loc[visible["Fluido"].eq(fluid)]
+        raw_counts = block.groupby("Categoría")["__dbu_key__"].nunique().astype(int).to_dict()
+        compatible = {}
+        for raw_category, raw_count in raw_counts.items():
+            base_text = str(raw_category).split("|")[-1].strip()
+            compatible[str(raw_category).strip()] = int(raw_count)
+            compatible[base_text] = int(raw_count)
+            compatible[f"{fluid} | {base_text}"] = int(raw_count)
+        counts_by_fluid[fluid] = compatible
+    return counts_by_fluid
+
+
+def _dim_non_pa_traces(fig, opacity=0.18):
+    """Atenúa los pozos que no están en el PA, sin tocar KMZ ni localizador."""
+    if fig is None:
+        return fig
+    keep_prefixes = ("KMZ", "Polígono", "Localiz", "Pozo localizado", "QA/QC")
+    for trace in fig.data:
+        name = str(getattr(trace, "name", "") or "")
+        if name.startswith(keep_prefixes):
+            continue
+        try:
+            current = trace.opacity if trace.opacity is not None else 1.0
+            trace.opacity = min(float(current), opacity)
+        except Exception:
+            pass
+    return fig
+
+
+def _build_pa_year_category_figure(pa_unique, marco):
+    """Barras apiladas por Año PEM, orden de categorías del mapa y valores chicos visibles."""
+    data = pa_unique.dropna(subset=["Año PEM"]).copy()
+    if data.empty:
+        return None
+    data["Año"] = data["Año PEM"].astype(int).astype(str)
+    counts = data.groupby(["Año", "Serie categoría"])["__dbu_key__"].nunique()
+    years = sorted(data["Año"].unique().tolist(), key=int)
+    series_list = _pa_sorted_series(counts.index.get_level_values("Serie categoría"))
+    totals = counts.groupby(level="Año").sum().reindex(years, fill_value=0)
+    max_total = int(totals.max()) if not totals.empty else 0
+    threshold = max(1.0, max_total * PA_SMALL_SEGMENT_RATIO)
+
+    fig = go.Figure()
+    cumulative = {year: 0 for year in years}
+    small_items = {year: [] for year in years}
+    for series_name in series_list:
+        values = [int(counts.get((year, series_name), 0)) for year in years]
+        if sum(values) == 0:
+            continue
+        color = _pa_series_color(series_name)
+        texts = []
+        for year, value in zip(years, values):
+            if value >= threshold:
+                texts.append(f"<b>{value:,}</b>")
+            else:
+                texts.append("")
+                if value > 0:
+                    small_items[year].append((cumulative[year] + value / 2, value, color))
+            cumulative[year] += value
+        fig.add_trace(go.Bar(
+            x=years,
+            y=values,
+            name=series_name,
+            width=0.48,
+            marker=dict(color=color, line=dict(color="rgba(55,65,81,0.55)", width=0.8)),
+            text=texts,
+            textposition="inside",
+            insidetextanchor="middle",
+            textangle=0,
+            textfont=dict(size=13, color=_contrast_text_color(color), family="Arial"),
+            hovertemplate=f"<b>Año PEM %{{x}}</b><br>{series_name}: %{{y:,}} pozos<extra></extra>",
+        ))
+
+    # Valores chicos: etiqueta al costado con línea guía, alternando lados
+    # para que no se superpongan entre sí.
+    plot_height_px = 480 - 65 - 55
+    y_top = max_total * 1.25 if max_total else 1
+    px_per_unit = plot_height_px / y_top
+    min_gap_px = 17
+    for year, items in small_items.items():
+        last_label_px = {1: None, -1: None}
+        for index, (segment_mid, value, color) in enumerate(items):
+            side = 1 if index % 2 == 0 else -1
+            segment_px = segment_mid * px_per_unit
+            label_px = segment_px
+            if last_label_px[side] is not None:
+                label_px = max(segment_px, last_label_px[side] + min_gap_px)
+            last_label_px[side] = label_px
+            fig.add_annotation(
+                # En ejes de categoría numérica se usa la posición, no el texto del año.
+                x=years.index(year) + 0.24 * side,
+                y=segment_mid,
+                ax=34 * side,
+                ay=-(label_px - segment_px),
+                text=f"<b>{value:,}</b>",
+                showarrow=True,
+                arrowhead=0,
+                arrowwidth=1.2,
+                arrowcolor="#374151",
+                bgcolor="rgba(255,255,255,0.97)",
+                bordercolor=color,
+                borderwidth=1.5,
+                borderpad=2,
+                font=dict(size=12, color="#111827", family="Arial"),
+            )
+
+    for year in years:
+        fig.add_annotation(
+            x=years.index(year),
+            y=int(totals[year]),
+            text=f"<b>Total {int(totals[year]):,}</b>",
+            showarrow=False,
+            yshift=26,
+            font=dict(size=14, color="#111827", family="Arial"),
+        )
+
+    fig.update_layout(
+        title=dict(text=f"<b>Pozos PA por Año PEM y categoría {marco}</b>", x=0.01, font=dict(size=15)),
+        barmode="stack",
+        template="plotly_white",
+        height=480,
+        bargap=0.45,
+        margin=dict(l=60, r=30, t=65, b=55),
+        xaxis=dict(title="Año PEM", type="category"),
+        yaxis=dict(title="N° de Pozos", range=[0, max_total * 1.25 if max_total else 1]),
+        legend=dict(title="Categoría", traceorder="normal", font=dict(size=11)),
+        font=dict(family="Arial", size=13),
+    )
+    return fig
+
+
+def _build_pa_area_coverage_figure(pa_unique):
+    """Cobertura por Área: cantidad dentro de cada tramo y total al final."""
+    work = pa_unique.copy()
+    work["Area"] = (
+        work.get("INV_Area", pd.Series(index=work.index, dtype="object"))
+        .fillna("Sin área").astype(str).str.strip().replace("", "Sin área")
+    )
+    summary = (
+        work.groupby("Area")
+        .agg(Total=("__dbu_key__", "nunique"), Con=("Con categoría", "sum"))
+        .astype(int)
+    )
+    summary["Sin"] = summary["Total"] - summary["Con"]
+    summary = summary.sort_values("Total")
+    max_total = int(summary["Total"].max()) if not summary.empty else 0
+
+    fig = go.Figure()
+    for column, label, color, text_color in [
+        ("Con", "Con categoría", PA_PRIMARY_COLOR, "#FFFFFF"),
+        ("Sin", "Sin categoría / UPS / No encontrado", PA_NO_CATEGORY_COLOR, "#111827"),
+    ]:
+        if summary[column].sum() <= 0:
+            continue
+        values = summary[column].astype(int).tolist()
+        fig.add_trace(go.Bar(
+            y=summary.index.tolist(),
+            x=values,
+            orientation="h",
+            name=label,
+            marker=dict(color=color, line=dict(color="#FFFFFF", width=1)),
+            text=[f"<b>{v:,}</b>" if v > 0 else "" for v in values],
+            textposition="inside",
+            insidetextanchor="middle",
+            textangle=0,
+            textfont=dict(size=12, color=text_color, family="Arial"),
+            constraintext="none",
+            hovertemplate=f"<b>%{{y}}</b><br>{label}: %{{x:,}} pozos<extra></extra>",
+        ))
+
+    for area, row in summary.iterrows():
+        fig.add_annotation(
+            x=int(row["Total"]),
+            y=area,
+            text=f"<b>Total {int(row['Total']):,}</b>",
+            showarrow=False,
+            xanchor="left",
+            xshift=6,
+            font=dict(size=12, color="#111827", family="Arial"),
+        )
+
+    fig.update_layout(
+        title=dict(text="<b>Cobertura PA por Área</b>", x=0.01, font=dict(size=15)),
+        barmode="stack",
+        template="plotly_white",
+        height=max(380, 30 * len(summary) + 120),
+        margin=dict(l=145, r=30, t=65, b=45),
+        xaxis=dict(title="N° de Pozos", range=[0, max_total * 1.22 if max_total else 1]),
+        yaxis=dict(title=""),
+        showlegend=len(fig.data) > 1,
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1),
+        uniformtext=dict(minsize=10, mode="show"),
+        font=dict(family="Arial", size=12),
+    )
+    return fig, summary
+
+
+def _pa_is_reserve_category(series):
+    """True si la categoría es de Reservas (Probadas, Probables o Posibles)."""
+    text = (
+        series.fillna("").astype(str).str.strip().str.upper()
+        .str.split("|").str[-1].str.strip()
+    )
+    return text.isin(PA_RESERVE_CATEGORIES)
+
+
+@st.cache_data(show_spinner=False, max_entries=24)
+def _pa_level_year_base(data_records, fluid_view):
+    """Conteo base Nivel × Año × Categoría (pozos únicos). Cacheado."""
+    data = pd.DataFrame(data_records, columns=["__dbu_key__", "Año", "Fluido", "Categoría", "Nivel"])
+    if fluid_view != "Total":
+        data = data.loc[data["Fluido"].eq(fluid_view)]
+    if data.empty:
+        return pd.DataFrame(columns=["Nivel", "Año", "Categoría", "Pozos"]), [], [], []
+    counts = (
+        data.groupby(["Nivel", "Año", "Categoría"])["__dbu_key__"]
+        .nunique().rename("Pozos").reset_index()
+    )
+    niveles = sorted(counts["Nivel"].unique(), key=lambda v: (_nivel_order(v), str(v)))
+    years = sorted(int(y) for y in counts["Año"].unique())
+    categories = sorted(counts["Categoría"].astype(str).unique(), key=_pa_category_sort_key)
+    return counts, niveles, years, categories
+
+
+@st.cache_data(show_spinner=False, max_entries=24)
+def _pa_level_year_table(counts, niveles, years, categories, layout):
+    """Tabla con subtotales por Nivel y total general. Cacheada."""
+    if layout == "Nivel → Año":
+        second, column_col, column_order = "Año", "Categoría", list(categories)
+    else:
+        second, column_col, column_order = "Categoría", "Año", list(years)
+    pivot = counts.pivot_table(
+        index=["Nivel", second], columns=column_col, values="Pozos",
+        aggfunc="sum", fill_value=0,
+    ).reindex(columns=column_order, fill_value=0)
+    pivot.columns = [str(c) for c in pivot.columns]
+    value_cols = list(pivot.columns)
+    pivot["Total"] = pivot[value_cols].sum(axis=1)
+    pivot = pivot.reset_index()
+    second_order = (
+        {y: i for i, y in enumerate(years)} if second == "Año"
+        else {c: i for i, c in enumerate(categories)}
+    )
+    rows = []
+    for nivel in niveles:
+        block = pivot.loc[pivot["Nivel"].eq(nivel)].copy()
+        if block.empty:
+            continue
+        block = block.sort_values(second, key=lambda s: s.map(second_order))
+        block["__tipo__"] = "fila"
+        rows.append(block)
+        subtotal = {"Nivel": nivel, second: "Subtotal", "__tipo__": "sub"}
+        subtotal.update({c: int(block[c].sum()) for c in value_cols + ["Total"]})
+        rows.append(pd.DataFrame([subtotal]))
+    total = {"Nivel": "TOTAL", second: "", "__tipo__": "total"}
+    total.update({c: int(pivot[c].sum()) for c in value_cols + ["Total"]})
+    rows.append(pd.DataFrame([total]))
+    table = pd.concat(rows, ignore_index=True)
+    table[second] = table[second].astype(str)
+    return table, second, value_cols
+
+
+@st.cache_data(show_spinner=False, max_entries=12)
+def _pa_level_year_excel(table):
+    return _df_to_excel_bytes(table.drop(columns="__tipo__"), sheet_name="PA_Nivel_Anio_Cat")
+
+
+def _pa_level_year_html(table, second, value_cols):
+    """Tabla HTML liviana (mucho más rápida que st.dataframe con estilos)."""
+    head = "".join(
+        f"<th style='padding:6px 10px;text-align:{'left' if c in ('Nivel', second) else 'right'};'>{c}</th>"
+        for c in ["Nivel", second] + value_cols + ["Total"]
+    )
+    body = []
+    previous = None
+    for record in table.to_dict("records"):
+        kind = record["__tipo__"]
+        if kind == "total":
+            style = f"background:{PA_PRIMARY_COLOR};color:#FFFFFF;font-weight:800;"
+        elif kind == "sub":
+            style = "background:#DDEBF0;font-weight:800;"
+        else:
+            style = "background:#FFFFFF;"
+        nivel_text = record["Nivel"] if (kind != "fila" or record["Nivel"] != previous) else ""
+        previous = record["Nivel"] if kind == "fila" else None if kind == "sub" else previous
+        cells = [
+            f"<td style='padding:5px 10px;'>{nivel_text}</td>",
+            f"<td style='padding:5px 10px;'>{record[second]}</td>",
+        ]
+        for col in value_cols + ["Total"]:
+            value = int(record[col])
+            text = "-" if value == 0 else f"{value:,}"
+            bold = "font-weight:800;" if col == "Total" else ""
+            cells.append(f"<td style='padding:5px 10px;text-align:right;{bold}'>{text}</td>")
+        body.append(f"<tr style='{style}border-bottom:1px solid #E5E7EB;'>{''.join(cells)}</tr>")
+    return (
+        "<div style='max-height:560px;overflow:auto;border:1px solid #CBD5E1;border-radius:8px;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:13px;font-family:Arial;'>"
+        f"<thead style='position:sticky;top:0;background:#EAF3F6;color:#0F172A;'><tr>{head}</tr></thead>"
+        f"<tbody>{''.join(body)}</tbody></table></div>"
+    )
+
+
+def _build_pa_level_year_figure(counts, niveles, years, categories, fluid_view):
+    """Barras horizontales apiladas: Nivel en el eje, un panel por Año PEM."""
+    from plotly.subplots import make_subplots
+
+    fig = make_subplots(
+        rows=1, cols=len(years), shared_yaxes=True,
+        subplot_titles=[f"<b>Año PEM {y}</b>" for y in years],
+        horizontal_spacing=0.04,
+    )
+    lookup = counts.set_index(["Nivel", "Año", "Categoría"])["Pozos"].to_dict()
+    totals = counts.groupby(["Nivel", "Año"])["Pozos"].sum().to_dict()
+    max_total = max(totals.values()) if totals else 1
+    fluid_for_color = fluid_view if fluid_view in ("Oil", "Gas") else "Oil"
+
+    for category in categories:
+        color = _pa_category_color(category, fluid_for_color)
+        for col_index, year in enumerate(years, start=1):
+            values = [int(lookup.get((nivel, year, category), 0)) for nivel in niveles]
+            fig.add_trace(go.Bar(
+                y=niveles, x=values, orientation="h", name=str(category),
+                legendgroup=str(category), showlegend=(col_index == 1),
+                marker=dict(color=color, line=dict(color="rgba(55,65,81,0.45)", width=0.6)),
+                text=[f"{v:,}" if v >= max_total * 0.08 else "" for v in values],
+                textposition="inside", insidetextanchor="middle", textangle=0,
+                textfont=dict(size=11, color=_contrast_text_color(color)),
+                hovertemplate=f"<b>%{{y}}</b> · {year}<br>{category}: %{{x:,}} pozos<extra></extra>",
+            ), row=1, col=col_index)
+
+    for col_index, year in enumerate(years, start=1):
+        for nivel in niveles:
+            total = int(totals.get((nivel, year), 0))
+            if total:
+                fig.add_annotation(
+                    x=total, y=nivel, text=f"<b>{total:,}</b>", showarrow=False,
+                    xanchor="left", xshift=4, font=dict(size=11, color="#111827"),
+                    row=1, col=col_index,
+                )
+        fig.update_xaxes(range=[0, max_total * 1.18], title_text="N° de Pozos", row=1, col=col_index)
+
+    fig.update_yaxes(categoryorder="array", categoryarray=list(reversed(niveles)), title_text="Nivel", row=1, col=1)
+    fig.update_layout(
+        barmode="stack", template="plotly_white",
+        height=max(380, 34 * len(niveles) + 150),
+        margin=dict(l=110, r=20, t=70, b=50),
+        legend=dict(title="Categoría", orientation="h", yanchor="bottom",
+                    y=-0.28 if len(niveles) < 6 else -0.16, x=0),
+        font=dict(family="Arial", size=12),
+    )
+    return fig
+
+
+def _pa_no_category_counts(pa_unique):
+    """Devuelve (pozos Sin categoría, de ellos sin cruce con inventario)."""
+    if pa_unique is None or pa_unique.empty or "Categoría" not in pa_unique.columns:
+        return 0, 0
+    sin_cat = pa_unique["Categoría"].astype(str).eq("Sin categoría")
+    if "En inventario" in pa_unique.columns:
+        not_found = sin_cat & ~pa_unique["En inventario"].astype(bool)
+    else:
+        not_found = pd.Series(False, index=pa_unique.index)
+    return int(sin_cat.sum()), int(not_found.sum())
+
+
+def _build_pa_schedule_figure(pa_unique, series_order, color_map):
+    """Calendario PEM mensual: cantidad dentro de cada tramo y total arriba."""
+    work = pa_unique.dropna(subset=["FECHA_PEM_PA"]).copy()
+    if work.empty:
+        return None
+    work["Mes"] = work["FECHA_PEM_PA"].dt.to_period("M").dt.to_timestamp()
+    counts = (
+        work.groupby(["Mes", "Serie categoría"])["__dbu_key__"]
+        .nunique().to_dict()
+    )
+    months = list(pd.DatetimeIndex(work["Mes"].unique()).sort_values())
+    totals = [sum(v for (m, _s), v in counts.items() if m == month) for month in months]
+    max_total = max(totals) if totals else 0
+
+    fig = go.Figure()
+    for series_name in series_order:
+        values = [int(counts.get((month, series_name), 0)) for month in months]
+        if sum(values) == 0:
+            continue
+        color = color_map.get(series_name, _pa_series_color(series_name))
+        fig.add_trace(go.Bar(
+            x=months,
+            y=values,
+            name=series_name,
+            marker=dict(color=color, line=dict(color="rgba(55,65,81,0.45)", width=0.6)),
+            text=[f"<b>{v}</b>" if v > 0 else "" for v in values],
+            textposition="inside",
+            insidetextanchor="middle",
+            textangle=0,
+            constraintext="none",
+            textfont=dict(size=11, color=_contrast_text_color(color), family="Arial"),
+            hovertemplate=f"<b>%{{x|%b-%Y}}</b><br>{series_name}: %{{y:,}} pozos<extra></extra>",
+        ))
+    fig.add_trace(go.Scatter(
+        x=months,
+        y=totals,
+        mode="text",
+        text=[f"<b>{t:,}</b>" if t else "" for t in totals],
+        textposition="top center",
+        textfont=dict(size=12, color="#111827", family="Arial"),
+        showlegend=False,
+        hoverinfo="skip",
+        cliponaxis=False,
+    ))
+    fig.update_layout(
+        title=dict(text="<b>Cronograma mensual de pozos PA por categoría</b>", x=0.01, font=dict(size=15)),
+        barmode="stack",
+        template="plotly_white",
+        height=480,
+        bargap=0.25,
+        margin=dict(l=60, r=30, t=65, b=55),
+        xaxis=dict(title="Mes PEM", tickformat="%b-%y", dtick="M3"),
+        yaxis=dict(title="N° de Pozos", range=[0, max_total * 1.18 if max_total else 1]),
+        legend=dict(title="Categoría", traceorder="normal", font=dict(size=11)),
+        uniformtext=dict(minsize=9, mode="show"),
+        font=dict(family="Arial", size=12),
+    )
+    return fig

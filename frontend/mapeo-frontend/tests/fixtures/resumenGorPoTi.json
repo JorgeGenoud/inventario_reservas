@@ -1,0 +1,1190 @@
+[
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_II_C_3000_HDC1.2_622_Prom_2026-06",
+    "Zona":"Este 2",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_II_Oi (bl)_3000_HDC1.2_520_Prom_2026-06",
+    "Zona":"Este 2",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_I_Oi (ml)_3000_HDC1.2_522_Prom_2026-06",
+    "Zona":"Este 2",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_I_Oi (ml)_3000_HDC1.2_522_Prom_2026-06",
+    "Zona":"Este RP",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_I_Os1_3000_HDC1.2_780_Prom_2026-06",
+    "Zona":"Este",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_I_Os1_3000_HDC1.2_780_Prom_2026-06",
+    "Zona":"Este RP",
+    "Pozos Asociados":10,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_ESTE_I_Os1_3000_HDC1.2_780_Prom_2026-06",
+    "Zona":"Oeste 2",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":60
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_II_C_3000_HDC1.2_909_Prom_2026-06",
+    "Zona":"Oeste 2",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_II_Oi_3000_HDC1.2_756_Prom_2026-06",
+    "Zona":"Oeste 2",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_II_Os1_3000_HDC1.2_690_Prom_2026-06",
+    "Zona":"Oeste 1",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_II_Os1_3000_HDC1.2_690_Prom_2026-06",
+    "Zona":"Oeste 2",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_I_C_3000_HDC1.2_720_Prom_2026-06",
+    "Zona":"Oeste 1",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_I_Oi_3000_HDC1.2_679_Prom_2026-06",
+    "Zona":"Oeste 1",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_I_Os1_3000_HDC1.2_575_Prom_2026-06",
+    "Zona":"Oeste 1",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_Os3_3000_HDC1.2_573_Prom_2026-06",
+    "Zona":"Oeste 1",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PA27_AdCh_OESTE_Os3_3000_HDC1.2_573_Prom_2026-06",
+    "Zona":"Oeste 2",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":80
+  },
+  {
+    "AdR":"AGUADA DEL CHAÑAR",
+    "Area":"ADCH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"Este RP",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"AGUADA PICHANA ESTE",
+    "Area":"APE_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"RES_APE_E_T_2500_HDC1.2_20000_118_346_CSG_P90_24-06",
+    "Zona":"Este",
+    "Pozos Asociados":157,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"AGUADA VILLANUEVA",
+    "Area":"AV_VM_LNG",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"AVI_GOR 1000_SC",
+    "Zona":"GOR 1000",
+    "Pozos Asociados":78,
+    "GOR_PoTi [m3\/m3]":1000
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_BAS_C_REC_P50_P3L_2026",
+    "Zona":"CENTRO",
+    "Pozos Asociados":136,
+    "GOR_PoTi [m3\/m3]":240
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_BAS_C_REC_P50_P3L_2026",
+    "Zona":"centro",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":240
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_BAS_OesteCentro_P3L_2025",
+    "Zona":"Oeste Centro",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":350
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_BAS_OesteNorte_P3L_2026",
+    "Zona":"Oeste Norte",
+    "Pozos Asociados":112,
+    "GOR_PoTi [m3\/m3]":300
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_BAS_OesteSur_P3L_2026",
+    "Zona":"Oeste Norte",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":400
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_BAS_OesteSur_P3L_2026",
+    "Zona":"Oeste Sur",
+    "Pozos Asociados":166,
+    "GOR_PoTi [m3\/m3]":400
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"ESTE",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"Este",
+    "Pozos Asociados":15,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"ESTE",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"Este",
+    "Pozos Asociados":5,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P1L",
+    "Zona":"SE",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P2L",
+    "Zona":"SE",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":150
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"ESTE",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"SE",
+    "Pozos Asociados":20,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"ESTE",
+    "Pozos Asociados":36,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"SE",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P2L",
+    "Zona":"ESTE",
+    "Pozos Asociados":18,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"ESTE",
+    "Pozos Asociados":52,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"BANDURRIA SUR",
+    "Area":"BAS_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"SE",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"CN VII\/A",
+    "Area":"CN VII\/A_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_VM_3000mts_CNVII-A_HDC",
+    "Zona":"CNVII - A",
+    "Pozos Asociados":311,
+    "GOR_PoTi [m3\/m3]":315
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"Centro_Oeste",
+    "Pozos Asociados":20,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"Sur",
+    "Pozos Asociados":14,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":14,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"Norte_Este",
+    "Pozos Asociados":7,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"Norte_Oeste",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"Norte_Este",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"Norte_Oeste",
+    "Pozos Asociados":13,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P1L",
+    "Zona":"Sur",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P2L",
+    "Zona":"Sur",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":150
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":5,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"Norte_Este",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"Norte_Oeste",
+    "Pozos Asociados":14,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"Sur",
+    "Pozos Asociados":22,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":19,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"Norte_Este",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"Norte_Oeste",
+    "Pozos Asociados":15,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"Sur",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P2L",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P2L",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"Centro_Centro",
+    "Pozos Asociados":28,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"Centro_Este",
+    "Pozos Asociados":20,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"Norte_Este",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"Norte_Oeste",
+    "Pozos Asociados":28,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA AMARGA CHICA",
+    "Area":"LACH_VM",
+    "Trimestre":"Q4_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"Sur",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LA ANGOSTURA SUR 1",
+    "Area":"LAS1_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"RES_PT_LAS_Centro_C_3000_MDC 1.2_250_746_52_B (P90 Agreg_250 m)_2025-8",
+    "Zona":"LAJE_BASE",
+    "Pozos Asociados":5,
+    "GOR_PoTi [m3\/m3]":530
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-1_GOR 20000 OM_SC",
+    "Zona":"GOR 20000",
+    "Pozos Asociados":36,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-1_GOR 20000 OM_SC",
+    "Zona":null,
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-1_GOR 20000_SC",
+    "Zona":"GOR 20000",
+    "Pozos Asociados":72,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-1_GOR 20000_SC",
+    "Zona":null,
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-2_GOR 18000 OM_SC",
+    "Zona":"GOR 18000",
+    "Pozos Asociados":20,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-2_GOR 18000 OM_SC",
+    "Zona":null,
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-2_GOR 18000_SC",
+    "Zona":"GOR 18000",
+    "Pozos Asociados":44,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-2_GOR 18000_SC",
+    "Zona":null,
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-3_GOR 8000 OM_SC",
+    "Zona":"GOR 8000",
+    "Pozos Asociados":18,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-3_GOR 8000 OM_SC",
+    "Zona":null,
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-3_GOR 8000_SC",
+    "Zona":"GOR 8000",
+    "Pozos Asociados":36,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"LAS TACANAS I",
+    "Area":"LTACI_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-3_GOR 8000_SC",
+    "Zona":null,
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-1_GOR 20000 OM_SC",
+    "Zona":"GOR 20000",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-1_GOR 20000_SC",
+    "Zona":"GOR 20000",
+    "Pozos Asociados":12,
+    "GOR_PoTi [m3\/m3]":20000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-2_GOR 18000 OM_SC",
+    "Zona":"GOR 18000",
+    "Pozos Asociados":18,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-2_GOR 18000_SC",
+    "Zona":"GOR 18000",
+    "Pozos Asociados":152,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-3_GOR 8000 OM_SC",
+    "Zona":"GOR 8000",
+    "Pozos Asociados":8,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-3_GOR 8000_SC",
+    "Zona":"GOR 8000",
+    "Pozos Asociados":158,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"LAS TACANAS II",
+    "Area":"LTACII_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"LTAC-4_GOR 3000_SC",
+    "Zona":"GOR 3000",
+    "Pozos Asociados":126,
+    "GOR_PoTi [m3\/m3]":3000
+  },
+  {
+    "AdR":"LINDERO ATRAVESADO",
+    "Area":"LIND_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_LA_ECh_Oi_3000_MDC_100_84_8_B_2024-9",
+    "Zona":"El Chañar",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":100
+  },
+  {
+    "AdR":"LOMA CAMPANA",
+    "Area":"LC_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"B",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA CAMPANA",
+    "Area":"LC_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"B",
+    "Pozos Asociados":14,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"C",
+    "Pozos Asociados":34,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"D",
+    "Pozos Asociados":11,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_250",
+    "Zona":"E_300-400",
+    "Pozos Asociados":5,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"B",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"C",
+    "Pozos Asociados":13,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_3000_Total_300",
+    "Zona":"D",
+    "Pozos Asociados":33,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"A",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"B",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"C",
+    "Pozos Asociados":18,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"D",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_250",
+    "Zona":"E_300-400",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"A",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"B",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"C",
+    "Pozos Asociados":6,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_RP_C_Oi_BP_3000_Total_300",
+    "Zona":"D",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":130
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P1L",
+    "Zona":"A",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P1L",
+    "Zona":"D",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P2L",
+    "Zona":"A",
+    "Pozos Asociados":3,
+    "GOR_PoTi [m3\/m3]":150
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P2L",
+    "Zona":"D",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":150
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"A",
+    "Pozos Asociados":25,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"B",
+    "Pozos Asociados":10,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Om_3000_P3L",
+    "Zona":"D",
+    "Pozos Asociados":10,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P1L",
+    "Zona":"D",
+    "Pozos Asociados":9,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P2L",
+    "Zona":"A",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P2L",
+    "Zona":"D",
+    "Pozos Asociados":13,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P2L",
+    "Zona":"E_300-400",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"A",
+    "Pozos Asociados":2,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"D",
+    "Pozos Asociados":27,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"LOMA LA LATA NORTE",
+    "Area":"LLN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_ZnRP_Os_3000_P3L",
+    "Zona":"E_300-400",
+    "Pozos Asociados":1,
+    "GOR_PoTi [m3\/m3]":180
+  },
+  {
+    "AdR":"MESETA BUENA ESPERANZA",
+    "Area":"MBESP_II_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"MBE-3_GOR 3000 LP_SC",
+    "Zona":"GOR 3000",
+    "Pozos Asociados":176,
+    "GOR_PoTi [m3\/m3]":3000
+  },
+  {
+    "AdR":"MESETA BUENA ESPERANZA",
+    "Area":"MBESP_II_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"MBE-3_GOR 3000_SC",
+    "Zona":"GOR 3000",
+    "Pozos Asociados":4,
+    "GOR_PoTi [m3\/m3]":3000
+  },
+  {
+    "AdR":"MESETA BUENA ESPERANZA",
+    "Area":"MBESP_I_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"MBE-1_GOR 18000_SC",
+    "Zona":"GOR 18000",
+    "Pozos Asociados":92,
+    "GOR_PoTi [m3\/m3]":18000
+  },
+  {
+    "AdR":"MESETA BUENA ESPERANZA",
+    "Area":"MBESP_I_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"MBE-2_GOR 8000_SC",
+    "Zona":"GOR 8000",
+    "Pozos Asociados":186,
+    "GOR_PoTi [m3\/m3]":8000
+  },
+  {
+    "AdR":"MESETA BUENA ESPERANZA",
+    "Area":"MBESP_I_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"MBE-3_GOR 3000 LP_SC",
+    "Zona":"GOR 3000",
+    "Pozos Asociados":24,
+    "GOR_PoTi [m3\/m3]":3000
+  },
+  {
+    "AdR":"MESETA BUENA ESPERANZA",
+    "Area":"MBESP_I_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"MBE-3_GOR 3000_SC",
+    "Zona":"GOR 3000",
+    "Pozos Asociados":150,
+    "GOR_PoTi [m3\/m3]":3000
+  },
+  {
+    "AdR":"PASO DE LAS BARDAS NORTE",
+    "Area":"PBN_VM",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"PT_VM_3000mts_PBN_HDC",
+    "Zona":"PBN",
+    "Pozos Asociados":78,
+    "GOR_PoTi [m3\/m3]":315
+  },
+  {
+    "AdR":"SAN ROQUE",
+    "Area":"SR_VM_ORIENTAL",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"ASR_ORI_PT_YPF_HDCX_p50_rev03_26",
+    "Zona":"Centro",
+    "Pozos Asociados":73,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"SAN ROQUE",
+    "Area":"SR_VM_ORIENTAL",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"ASR_ORI_PT_YPF_HDCX_p50_rev03_26",
+    "Zona":"Este",
+    "Pozos Asociados":104,
+    "GOR_PoTi [m3\/m3]":160
+  },
+  {
+    "AdR":"SAN ROQUE",
+    "Area":"SR_VM_ORIENTAL",
+    "Trimestre":"Q3_2026",
+    "P Tipo":"ASR_ORI_PT_YPF_HDCX_p50_rev03_26",
+    "Zona":"Norte",
+    "Pozos Asociados":58,
+    "GOR_PoTi [m3\/m3]":160
+  }
+]

@@ -1,0 +1,28 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+def resolve_cache_dir(app_dir: str | Path, override: str | None) -> Path:
+    """Resolve the persistent cache directory.
+
+    Args:
+        app_dir: Application directory used for the backward-compatible default.
+        override: Optional absolute directory from ``MAPEO_CACHE_DIR``.
+
+    Returns:
+        The resolved directory for derived cache files.
+
+    Raises:
+        ValueError: If a non-empty override is not an absolute path.
+    """
+    default_cache_dir = Path(app_dir).resolve() / ".cache_mapa_inventario"
+    override_value = (override or "").strip()
+    if not override_value:
+        return default_cache_dir
+
+    override_path = Path(override_value).expanduser()
+    if not override_path.is_absolute():
+        raise ValueError("MAPEO_CACHE_DIR debe ser una ruta absoluta.")
+
+    return override_path.resolve()

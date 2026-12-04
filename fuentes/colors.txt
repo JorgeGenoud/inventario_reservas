@@ -1,0 +1,17 @@
+"""Shared color helpers for Plotly visualizations."""
+
+from __future__ import annotations
+
+
+def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    try:
+        value = str(hex_color).strip().lstrip("#")
+        return tuple(int(value[index : index + 2], 16) for index in (0, 2, 4))
+    except Exception:
+        return (165, 165, 165)
+
+
+def contrast_text_color(hex_color: str) -> str:
+    red, green, blue = hex_to_rgb(hex_color)
+    luminance = 0.299 * red + 0.587 * green + 0.114 * blue
+    return "black" if luminance > 160 else "white"

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ef7bf041-3cdb-4ec6-a260-f723be7cf593",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\candidate.json",
+  "output": "C:\\proyectos\\App_Mapeo_Inventario_Reservas\\.archify\\architecture-der-mapeo-20261117-143000\\der-mapeo.html",
+  "specification": {
+    "sha256": "53f78271c219a7a8075436eec317103dd4bf30aa9e093dc1e99639672ab6a391",
+    "bytes": 12779
+  },
+  "artifact": {
+    "sha256": "1bd65355267c64746c97e5dc2bc6b7be2cce49bc3a514639e48e3b84ad734439",
+    "bytes": 800609
+  }
+}
